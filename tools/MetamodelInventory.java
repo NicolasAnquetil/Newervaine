@@ -36,7 +36,7 @@ public class MetamodelInventory {
     static final Set<String> externalTraits = new TreeSet<>();
     static final Set<String> findings = new TreeSet<>();
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, InterruptedException {
         Path src = Path.of(args.length > 0 ? args[0] : DEFAULT_DIR);
         try (var a = Files.list(src.resolve("famixjavaentities")); var b = Files.list(src.resolve("famixtraits"))) {
             Set<String> inTraits = b.map(f -> f.getFileName().toString()).collect(Collectors.toSet());
@@ -48,6 +48,7 @@ public class MetamodelInventory {
             }
         }
         String commit = git(root(src), "rev-parse", "--short", "HEAD");
+        if (!git(root(src), "status", "--porcelain").isEmpty()) commit += "-dirty";
 
         List<Decl> entities = decls.values().stream().filter(MetamodelInventory::isEntity).toList();
         Set<String> used = new TreeSet<>();
@@ -58,6 +59,7 @@ public class MetamodelInventory {
         List<Decl> traits = decls.values().stream().filter(d -> !isEntity(d)).toList();
         List<String> unused = traits.stream().map(Decl::name).filter(n -> !used.contains(n)).toList();
         checkOpposites();
+        checkRedeclarations();
 
         Files.createDirectories(Path.of("docs"));
         Files.writeString(Path.of("docs/metamodel.json"), json(0, jsonModel(commit, entities, traits, used, unused)) + "\n");
@@ -83,8 +85,8 @@ public class MetamodelInventory {
         pkg.find();
         List<Prop> props = new ArrayList<>();
         Matcher m = PROP.matcher(text);
-        while (m.find()) props.add(prop(name, m.group(1), m.group(2)));
         name = key(text, dir, name);
+        while (m.find()) props.add(prop(name, m.group(1), m.group(2)));
         if (decls.put(name, new Decl(name, isClass, dir, pkg.group(1), superclass, parents, props)) != null)
             throw new IllegalStateException("duplicate name " + name);
     }
@@ -106,7 +108,7 @@ public class MetamodelInventory {
         boolean many = type.startsWith("Collection<");
         String element = many ? type.substring("Collection<".length(), type.length() - 1) : type;
         return new Prop(owner, a.get("name"), element, many, a.get("opposite"),
-                a.containsKey("derived"), a.containsKey("container"));
+                "true".equals(a.get("derived")), "true".equals(a.get("container")));
     }
 
     // ---- model ----
@@ -173,17 +175,48 @@ public class MetamodelInventory {
             }
     }
 
+    static boolean sameDefinition(Prop a, Prop b) {
+        return a.type().equals(b.type()) && a.many() == b.many() && Objects.equals(a.opposite(), b.opposite())
+                && a.derived() == b.derived() && a.container() == b.container();
+    }
+
+    static String definition(Prop p) {
+        return p.type() + (p.many() ? " many" : " one") + ", opposite " + p.opposite()
+                + ", derived " + p.derived() + ", container " + p.container();
+    }
+
+    /** Reports properties redeclared differently from the one they override, and properties given by several traits to one entity. */
+    static void checkRedeclarations() {
+        for (Decl d : decls.values()) {
+            List<Decl> sources = new ArrayList<>(classChain(d).stream().skip(1).toList());
+            traitsOf(d).stream().filter(decls::containsKey).forEach(t -> sources.add(decls.get(t)));
+            for (Prop p : d.props())
+                for (Decl s : sources)
+                    declaredBy(s, p.name()).filter(q -> !sameDefinition(p, q)).ifPresent(q -> findings.add(
+                            d.name() + "." + p.name() + " redeclared differently from " + s.name() + ": [" + definition(p) + "] vs [" + definition(q) + "]"));
+            if (!isEntity(d)) continue;
+            Set<String> traits = traitsOf(d);
+            Set<String> names = new TreeSet<>();
+            traits.stream().filter(decls::containsKey).forEach(t -> decls.get(t).props().forEach(p -> names.add(p.name())));
+            for (String n : names) {
+                List<String> from = declaringTraits(traits, n);
+                if (from.size() > 1) findings.add(d.name() + "." + n + " provided by several traits: " + String.join(", ", from));
+            }
+        }
+    }
+
     static String root(Path p) {
         Path r = p.toAbsolutePath();
         while (!Files.exists(r.resolve(".git"))) r = r.getParent();
         return r.toString();
     }
 
-    static String git(String repo, String... args) throws IOException {
+    static String git(String repo, String... args) throws IOException, InterruptedException {
         List<String> cmd = new ArrayList<>(List.of("git", "-C", repo));
         cmd.addAll(List.of(args));
-        Process p = new ProcessBuilder(cmd).start();
+        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes()).trim();
+        if (p.waitFor() != 0) throw new IllegalStateException(cmd + " failed: " + out);
         return out;
     }
 
