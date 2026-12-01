@@ -2,10 +2,7 @@
 
 ## Purpose
 
-The programming language in which entities are written (see
-[TSourceLanguage](../traits/TSourceLanguage.md): "It is used for dispatching
-entity actions for specific languages"). No Famix class comment on
-`FamixJavaSourceLanguage`.
+The programming language in which entities are written ([TSourceLanguage](../traits/TSourceLanguage.md)); for FamixJava, Java. It is used to dispatch entity actions that depend on the language.
 
 ## In Java
 
@@ -22,7 +19,7 @@ The language Java itself: the Famix method `name` answers `'Java'`
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| name | String | one | | yes | | Famix comment: "The name of the language"; the method answers `'Java'`. |
+| name | String | one | | yes | | The name of the language; always `'Java'`. |
 
 ## Inherited properties
 

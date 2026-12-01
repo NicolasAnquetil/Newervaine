@@ -2,9 +2,7 @@
 
 ## Purpose
 
-An anchor that holds the source text itself. No Famix class comment; see
-[THasImmediateSource](../traits/THasImmediateSource.md): the source code of
-the entity is "stored directly into its sourceAnchor".
+An anchor that holds the source text itself, as defined by [THasImmediateSource](../traits/THasImmediateSource.md): the source code of the entity is stored directly in the anchor.
 
 ## In Java
 

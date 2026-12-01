@@ -2,10 +2,7 @@
 
 ## Purpose
 
-Abstract. A pointer from a model entity to its source (see
-[TSourceAnchor](../traits/TSourceAnchor.md): "a pointer to a source. The
-source can be identified in multiple ways as specified by the subclasses").
-No Famix class comment on `FamixJavaSourceAnchor`.
+Abstract. A pointer from a model entity to its source, defined by [TSourceAnchor](../traits/TSourceAnchor.md). The source is identified in several ways, as specified by the subclasses.
 
 ## In Java
 

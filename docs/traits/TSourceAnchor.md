@@ -2,10 +2,7 @@
 
 ## Purpose
 
-Famix comment: "FamixTSourceAnchor is an abstract class representing a
-pointer to a source. The source can be identified in multiple ways as
-specified by the subclasses. The famix entity that this class is a source
-pointer for, is accessible via element property."
+A pointer to a source. The source can be identified in several ways, as specified by the entities using the trait. The entity the anchor points for is reachable through `element`.
 
 ## Used by
 
@@ -18,8 +15,8 @@ pointer for, is accessible via element property."
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| element | [TSourceEntity](TSourceEntity.md) | one | sourceAnchor | | | Famix comment: "Enable the accessibility to the famix entity that this class is a source pointer for". Opposite of `sourceAnchor`. |
-| lineCount | Number | one | | yes | | Famix comment: "The number of lines in the source text". |
+| element | [TSourceEntity](TSourceEntity.md) | one | sourceAnchor | | | The entity this anchor is a source pointer for; opposite of `sourceAnchor`. |
+| lineCount | Number | one | | yes | | Number of lines in the source text. |
 
 ## Open questions
 

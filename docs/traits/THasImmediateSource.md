@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Famix comment: "An immediate source is the source code of the entity stored
-directly into its sourceAnchor instead of accessing it (for example in a
-file) through its sourceAnchor". Extends [TSourceAnchor](TSourceAnchor.md).
+An immediate source is the source code of an entity stored directly in its source anchor, instead of being reached (for example in a file) through it. Extends [TSourceAnchor](TSourceAnchor.md).
 
 ## Used by
 
@@ -14,7 +12,7 @@ file) through its sourceAnchor". Extends [TSourceAnchor](TSourceAnchor.md).
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| source | String | one | | | | Famix comment: "Actual source code of the source entity". |
+| source | String | one | | | | Actual source code of the source entity. |
 
 ## Open questions
 

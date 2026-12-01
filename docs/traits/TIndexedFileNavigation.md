@@ -2,8 +2,7 @@
 
 ## Purpose
 
-No Famix trait comment. It extends [TFileAnchor](TFileAnchor.md) with a start
-and an end position, so that an anchor designates a part of a file.
+Extends [TFileAnchor](TFileAnchor.md) with a start and an end position, so that an anchor designates a part of a file. Positions count bytes of the file.
 
 ## Used by
 
@@ -16,8 +15,8 @@ Inherited from [TFileAnchor](TFileAnchor.md): `correspondingFile`,
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| endPos | Number | one | | | | Famix comment: "Stop position in the source". |
-| startPos | Number | one | | | | Famix comment: "Start position in the source". |
+| endPos | Number | one | | | | Stop position in the source, in bytes. |
+| startPos | Number | one | | | | Start position in the source, in bytes; counting starts at 1. |
 
 ## Open questions
 

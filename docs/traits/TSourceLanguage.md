@@ -2,11 +2,7 @@
 
 ## Purpose
 
-Famix comment: "FamixTSourceLanguage represents the programming language in
-which an entity is written. It is used for dispatching entity actions for
-specific languages. For example, formatting a source text will be performed
-according to the language. A project may have multiple languages." and "A
-source language has a name and entities that are written in this language."
+The programming language in which an entity is written. It is used to dispatch entity actions that depend on the language (for example, formatting a source text). A language has a name and the entities written in it.
 
 ## Used by
 
@@ -16,7 +12,7 @@ source language has a name and entities that are written in this language."
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| sourcedEntities | `TWithSourceLanguages` | many | declaredSourceLanguage | yes | | Famix comment: "References to the entities saying explicitly that are written in this language." `TWithSourceLanguages` is a trait that no FamixJava entity implements. |
+| sourcedEntities | `TWithSourceLanguages` | many | declaredSourceLanguage | yes | | The entities explicitly declared as written in this language. `TWithSourceLanguages` is a trait that no FamixJava entity implements. |
 
 ## Open questions
 
