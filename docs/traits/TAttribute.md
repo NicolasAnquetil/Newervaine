@@ -19,18 +19,11 @@ source anchor.
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
 | hierarchyNestingLevel | Number | one | | yes | | Attribute hierarchy nesting level; computed from the parent type's nesting level. |
-| parentType | [TWithAttributes](TWithAttributes.md) | one | attributes | | yes | Type declaring the attribute (Famix: "belongsTo implementation"). |
+| parentType | [TWithAttributes](TWithAttributes.md) | one | attributes | | yes | Type declaring the attribute (Famix: "belongsTo implementation"), including anonymous, local and generic (parametric) classes. |
 
 Inherited from [TStructuralEntity](TStructuralEntity.md) (documented there):
 `name`, `typing`, `incomingAccesses`, `isStub`, `sourceAnchor`,
 `annotationInstances`, ...
-
-## Notes for the parser
-
-- `parentType` is the stored, container side; `attributes` on the parent is
-  its derived opposite.
-- `mooseName` = parent type's mooseName + `.` + `name`.
-- `hierarchyNestingLevel` is derived: not set.
 
 ## Open questions
 

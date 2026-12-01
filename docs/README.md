@@ -3,8 +3,7 @@
 Purpose: describe the FamixJava metamodel precisely enough that someone can
 later write a Java to FamixJava parser (Java source in, FamixJava model out)
 from these pages alone, without reading any existing importer. Phase 1 documents
-the metamodel, not the parser; parser decisions are kept apart in
-"Notes for the parser" sections.
+the metamodel, not the parser.
 
 ## How to read
 
@@ -58,10 +57,6 @@ the entity repeats):
 Grouped by trait (or superclass), each group linking to its page; one line
 of meaning per property, no full copy.
 
-## Notes for the parser
-Optional, short: decisions already known about how a parser builds it. Not a
-specification.
-
 ## Open questions
 Only about the metamodel itself: unclear meaning, contradictions in the sources.
 ````
@@ -81,9 +76,6 @@ Entities implementing the trait (directly or via a super-trait).
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
 
-## Notes for the parser
-Optional.
-
 ## Open questions
 Only about the metamodel itself.
 ````
@@ -91,7 +83,7 @@ Only about the metamodel itself.
 ## Glossary
 
 - **Entity**: a concrete FamixJava class of the model (`Attribute`, `Method`,
-  ...). A parser creates entities. Famix: every fact in the source is a
+  ...). Famix: every fact in the source is a
   sourced entity.
 - **Trait**: a reusable set of properties (a Famix trait, `T...`) composed
   into entities; it carries no instances of its own. A trait may extend
@@ -104,18 +96,16 @@ Only about the metamodel itself.
   `EntityTyping`...). Trait `TAssociation`.
 - **Opposite**: the property at the other end of a relation. Setting one
   side updates the other: `Attribute.parentType` <-> `Type.attributes`.
-  A parser must leave both sides consistent.
+  Both sides always agree.
 - **Multiplicity**: `one` (single value or nil) or `many` (collection).
 - **Container / parent**: property flagged `container` in the metamodel: the
   entity that owns this one (`Attribute.parentType`). Its opposite is the
   owner's collection of children.
 - **Derived**: property flagged `derived`: computed from other state (a
-  metric) or the automatic opposite side of a stored property. A parser sets
-  the non-derived side of a relation and ignores derived metrics, unless a page
-  says otherwise.
+  metric) or the automatic opposite side of a stored property.
 - **Stub**: `isStub` (trait `TCanBeStub`): an entity known to exist because
   it is used, but not declared in the analysed source code (for example, a
-  class or field of a library). The parser side is in Notes for the parser.
+  class or field of a library).
 - **Source anchor**: `sourceAnchor`: a `SourceAnchor` entity linking an
   entity to its location in the source code (`SourceAnchor.element` is the
   opposite).
@@ -126,26 +116,6 @@ Only about the metamodel itself.
   declares a property.
 - **Open question**: a point about the metamodel itself (unclear meaning,
   contradiction in the sources) that the sources do not settle.
-
-## Notes for the parser
-
-Decisions collected for phase 2 (the parser, #19). They are not part of the
-metamodel description; pages repeat only what is specific to them.
-
-- **Stubs**: an entity (attribute, method, class, package...) that is used
-  but not declared in the analysed sources is created with `isStub = true`.
-  If its parent can be deduced (the declaring type of an accessed field, the
-  package of a referenced class), the parent is created too and marked stub;
-  if not, the stub has no parent.
-- **Source anchors** are created by the parser (even though `sourceAnchor` is
-  flagged derived on the entity side; the stored side is
-  `SourceAnchor.element`). Source text is never stored: `sourceText` is
-  computed from the anchor.
-- **Records** are out of scope: they need to be added to Famix first; no
-  mapping yet.
-- **Initialisers**: code executed by field initialisers (accesses,
-  invocations...) belongs to a fake method named `<Initializer>`, an
-  `Initializer` entity.
 
 ## Pages
 

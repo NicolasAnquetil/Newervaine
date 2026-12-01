@@ -55,7 +55,7 @@ Not an `Attribute`: enum constants (`EnumValue`), annotation type elements
 ## Properties
 
 Properties `Attribute` declares itself, with no trait (all metrics, all
-derived; a parser does not set them):
+derived):
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
@@ -101,23 +101,6 @@ From superclasses, via their traits:
 - [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md) (`NamedEntity`): `annotationInstances` (many, opposite `annotatedEntity`, derived), derived `numberOfAnnotationInstances`.
 - [TInvocationsReceiver](../traits/TInvocationsReceiver.md) (`Variable`): `receivingInvocations` (many `Invocation`, opposite `receiver`, derived).
 - `SourcedEntity` (no trait): `numberOfJavaNullChecks` (derived metric).
-
-## Notes for the parser
-
-- One `Attribute` per declarator, each with its own `sourceAnchor` (created
-  by the parser); `int a, b;` repeats modifiers, type base, comments and
-  annotations on both.
-- Set both sides of relations: `parentType` / `parentType.attributes`,
-  `typing` / `EntityTyping.typedEntity`, accesses / `incomingAccesses`.
-- Implicit modifiers apply (interface and annotation-type fields are
-  `static final`, public). Booleans default to `false`.
-- A field used but not declared in the analysed sources gets a stub
-  `Attribute`; see the stub rule in the [README](../README.md#notes-for-the-parser).
-- Code in a field initialiser belongs to the fake `<Initializer>` method of
-  the declaring type (see the README). To settle in phase 2: one
-  `<Initializer>` per class, or one per kind (static / instance)? (#8)
-- Record components: out of scope, no mapping yet.
-- Derived properties (metrics, `hasComments`, `isDead`...) are not set.
 
 ## Open questions
 
