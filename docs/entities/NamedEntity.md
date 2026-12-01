@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Abstract: a source entity that has a name and can carry annotations. No Famix class
-comment; the meaning comes from its traits ([TNamedEntity](../traits/TNamedEntity.md):
+Abstract: a source entity that has a name and can carry annotations. 
+The meaning comes from its traits ([TNamedEntity](../traits/TNamedEntity.md):
 "basic name of the entity, not full reference";
 [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md): "the set
 of annotations associated to the entity").
