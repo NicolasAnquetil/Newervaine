@@ -15,7 +15,8 @@ class A implements I { }   // I is the implementable, A the implementing class
 
 ## Used by
 
-Directly: [Interface](../entities/Interface.md), `AnnotationType`.
+Directly: [Interface](../entities/Interface.md), `AnnotationType`;
+`ParametricInterface` via [Interface](../entities/Interface.md).
 
 ## Properties
 

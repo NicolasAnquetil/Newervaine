@@ -34,11 +34,11 @@ Famix `isInnerClass` is true for any type whose container is not a package
 (so for static member classes too).
 
 What the metamodel offers about where a type lives: the container of a type
-is its `typeContainer` (a `TWithTypes`, opposite `types`). `Class` and
+is its `typeContainer` (a [TWithTypes](../traits/TWithTypes.md), opposite `types`). `Class` and
 `Interface` also have `parentPackage` (through `TPackageable`); `Enum` and
 `PrimitiveType` do not. Famix says the
 container is typically a package, but may also be a class (nested classes) or
-a method (anonymous classes); `TWithTypes` adds that, in Java, types can be
+a method (anonymous classes); [TWithTypes](../traits/TWithTypes.md) adds that, in Java, types can be
 contained in a class or a method (inner classes, for example).
 
 `isInnerClass` is true when the container exists and is not a package. Famix
@@ -54,7 +54,7 @@ class.
 
 - Superclass: [ContainerEntity](ContainerEntity.md).
 - Traits: [TType](../traits/TType.md), `TBound` (Java trait, page pending),
-  `TWithMethods` (page pending, #32).
+  [TWithMethods](../traits/TWithMethods.md).
 - Subclasses: [Class](Class.md), [Interface](Interface.md),
   [Enum](Enum.md), [PrimitiveType](PrimitiveType.md), `AnnotationType`,
   `TypeParameter`, `Wildcard`.
@@ -79,7 +79,7 @@ Properties `Type` declares itself (all derived):
 
 ## Inherited properties
 
-From [TType](../traits/TType.md): `typeContainer` (one `TWithTypes`,
+From [TType](../traits/TType.md): `typeContainer` (one [TWithTypes](../traits/TWithTypes.md),
 container, opposite `types`: the entity that declares this type),
 `incomingTypings` (many `TEntityTyping`, opposite `declaredType`, derived).
 
@@ -98,7 +98,7 @@ From `TBound` (Java trait, page pending): `lowerBoundedWildcards` (many
 bound), `upperBoundedWildcards` (many `TBounded`, opposite `upperBound`,
 derived: wildcards upper bounded by this bound).
 
-From `TWithMethods` (page pending, #32): `methods` (many `TMethod`, opposite
+From [TWithMethods](../traits/TWithMethods.md): `methods` (many `TMethod`, opposite
 `parentType`, derived: methods declared by this type),
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
 `weightedMethodCount` (derived).

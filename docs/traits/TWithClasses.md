@@ -8,7 +8,7 @@ seen as classes.
 
 ## Used by
 
-Directly: `ContainerEntity`, hence [Package](../entities/Package.md), `Method` (page pending), [Type](../entities/Type.md) and its subclasses ([Class](../entities/Class.md), [Interface](../entities/Interface.md), [Enum](../entities/Enum.md), [Exception](../entities/Exception.md), [PrimitiveType](../entities/PrimitiveType.md), `AnnotationType`, `ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`).
+Directly: `ContainerEntity`, hence [Package](../entities/Package.md), `Method` (page pending) and its subclasses `Initializer` and `ParametricMethod`, [Type](../entities/Type.md) and its subclasses ([Class](../entities/Class.md), [Interface](../entities/Interface.md), [Enum](../entities/Enum.md), [Exception](../entities/Exception.md), [PrimitiveType](../entities/PrimitiveType.md), `AnnotationType`, `ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`).
 
 Extends [TWithTypes](TWithTypes.md).
 

@@ -13,6 +13,9 @@ The class that declares an `implements` clause (JLS 8.1.5):
 class A implements I { }   // A is the implementing class, I the implementable
 ```
 
+A Java enum may also have an `implements` clause (JLS 8.9); `Enum` does not use
+`TCanImplement`.
+
 ## Used by
 
 Directly: [Class](../entities/Class.md) and [Exception](../entities/Exception.md).

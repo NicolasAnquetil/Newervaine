@@ -64,7 +64,7 @@ from `TReferenceable` `incomingReferences`; from `TBound`
 `numberOfAnnotationInstances`; from [SourcedEntity](SourcedEntity.md)
 `numberOfJavaNullChecks`.
 
-From `TWithMethods` (page pending, #32): `methods`,
+From [TWithMethods](../traits/TWithMethods.md): `methods`,
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
 `weightedMethodCount`.
 

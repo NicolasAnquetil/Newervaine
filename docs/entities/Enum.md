@@ -16,11 +16,11 @@ public enum Day {
 ```
 
 - The metamodel offers `enumValues` (many `TEnumValue`, opposite
-  `parentEnum`, through `TWithEnumValues`, page pending, #32) for the
+  `parentEnum`, through [TWithEnumValues](../traits/TWithEnumValues.md)) for the
   constants, `attributes` and `methods` for its fields and methods, and
-  inheritance relationships through `TWithInheritances`.
+  inheritance relationships through [TWithInheritances](../traits/TWithInheritances.md).
 - The metamodel has no `TCanBeAbstract`, `TCanBeFinal`, `TCanBeClassSide` nor
-  `TCanImplement` on `Enum`: `isAbstract`, `isFinal`, `isClassSide` and
+  [TCanImplement](../traits/TCanImplement.md) on `Enum`: `isAbstract`, `isFinal`, `isClassSide` and
   `interfaceImplementations` do not exist for an enum. `Enum` has no
   `parentPackage`; its container is `typeContainer`.
 - A nested enum is implicitly static (JLS 8.9); `isInnerClass` follows the
@@ -36,8 +36,7 @@ public enum Day {
   [TImportable](../traits/TImportable.md),
   [TWithComments](../traits/TWithComments.md),
   [TWithImports](../traits/TWithImports.md),
-  `TWithAttributes`, `TWithInheritances`, `TWithMethods` (pages pending,
-  #32), `TInvocationsReceiver`, `TTypeArgument` (pages pending).
+  [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md), `TInvocationsReceiver`, `TTypeArgument` (pages pending).
 - Subclasses: none.
 
 ## Properties
@@ -60,7 +59,7 @@ Properties `Enum` declares itself (all derived metrics):
 ## Inherited properties
 
 From [TEnum](../traits/TEnum.md) (no property of its own) through
-`TWithEnumValues` (page pending, #32): `enumValues`.
+[TWithEnumValues](../traits/TWithEnumValues.md): `enumValues`.
 
 From [Type](Type.md): `isInnerClass`, and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
@@ -87,8 +86,7 @@ opposite `importingEntity`, derived).
 From [TWithComments](../traits/TWithComments.md): `comments`, `hasComments`,
 `numberOfComments`.
 
-From `TWithAttributes`, `TWithInheritances`, `TWithMethods` (pages pending,
-#32): `attributes`, `numberOfAttributes`; `superInheritances`,
+From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md): `attributes`, `numberOfAttributes`; `superInheritances`,
 `subInheritances`, `hierarchyNestingLevel`, `numberOfDirectSubclasses`,
 `numberOfSubclasses`, `subclassHierarchyDepth`; `methods`,
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
