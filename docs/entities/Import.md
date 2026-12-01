@@ -21,11 +21,10 @@ class A { }
 
 Famix describes the ends only: `importingEntity` is a `TWithImports` (`Class`,
 `Enum`, `Interface`) and `importedEntity` a `TImportable` (`Class`, `Enum`,
-`Interface`, `Method`, `Package`). The metamodel has no property telling
-static from non-static, or single from on-demand (see Open questions); the
-types it can designate as imported are those above, so `import java.util.*`
-can target the `Package` `java.util` and `import static java.lang.Math.abs`
-a `Method`. `java.lang` is implicitly imported by every compilation unit
+`Interface`, `Method`, `Package`). The metamodel has no property for `static` nor for the
+on-demand form (`*`), and `Attribute` is not a `TImportable`. The metamodel
+has no compilation-unit entity: imports belong to the importing `Class`,
+`Enum` or `Interface` (`TWithImports`). `java.lang` is implicitly imported by every compilation unit
 (JLS 7.3); that is not an import declaration.
 
 ## Hierarchy
@@ -60,11 +59,4 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-- Import has no property for the `static` modifier nor for the on-demand
-  form (`*`). How does a model tell `import a.B;`, `import a.*;`,
-  `import static a.B.m;` and `import static a.B.*;` apart (beyond the
-  source anchor text)?
-- `Attribute` and nested types of a type are not `TImportable` (only `Class`,
-  `Enum`, `Interface`, `Method`, `Package` are). What does `importedEntity`
-  designate for `import static a.B.FIELD;`, and for a static method name
-  shared by several overloaded methods?
+None.

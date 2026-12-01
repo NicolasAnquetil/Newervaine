@@ -4,7 +4,7 @@
 
 A package in the source language: a means to group entities, without any
 bearing on lexical scoping. A package contains its packageable entities
-(`childEntities`), among them other packages, and can have comments.
+(`childEntities`), among them other packages.
 
 ## In Java
 
@@ -18,16 +18,19 @@ class A { }             // A belongs to the package a.b.c
 ```
 
 - Unnamed (default) package (JLS 7.4.2): a compilation unit without package
-  declaration belongs to an unnamed package, which cannot be imported. The
-  metamodel has no dedicated flag for it (see Open questions).
+  declaration belongs to an unnamed package; a type in it cannot be imported
+  (JLS 7.5). The metamodel has no flag for the unnamed package, and `name` is
+  nil by default in Famix (`mooseNameOn:` and `printOn:` of `FamixJavaPackage`
+  test `name ifNotNil:`).
 - Nested names: in `a.b.c`, JLS 7.1 says that the packages `a`, `a.b` and
   `a.b.c` are unrelated as far as access is concerned, but their names are
   hierarchical. The metamodel offers `parentPackage` (a `TPackage`, opposite
-  `childEntities`), so a package can have a parent package and child
-  packages, and `name` is the basic name, not the full reference (the
-  qualified name is built by walking `parentPackage`).
-- Packages the analysed code only uses (for example `java.util`) are
-  stubs (`isStub`): used but not declared entities.
+  `childEntities`), optional, so a package can have a parent package and
+  child packages. `name` is the basic name, not the full reference; the
+  qualified name is built by `mooseNameOn:` of `FamixJavaPackage`, which
+  writes the parent package's name, a dot, then the name.
+- FamixJava represents Java packages with `Package`; Famix's generic
+  Namespace does not exist in FamixJava.
 
 ## Hierarchy
 
@@ -40,7 +43,7 @@ class A { }             // A belongs to the package a.b.c
 
 ## Properties
 
-Properties `Package` declares itself, with no trait (all derived metrics):
+Properties `Package` declares itself (all derived metrics):
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
@@ -49,19 +52,19 @@ Properties `Package` declares itself, with no trait (all derived metrics):
 | bunchCohesion | Number | one | | yes | | Cohesion of the package, Bunch formula; inner and anonymous classes are considered. |
 | distance | Number | one | | yes | | D = A + I - 1: distance of the package to the main sequence, where A is abstractness and I instability. |
 | efferentCoupling | Number | one | | yes | | Number of classes the package depends upon. |
-| fanIn | Number | one | | yes | | Number of incoming dependencies (metric). |
-| fanOut | Number | one | | yes | | Number of outgoing dependencies (metric). |
+| fanIn | Number | one | | yes | | No Famix comment. |
+| fanOut | Number | one | | yes | | No Famix comment. |
 | instability | Number | one | | yes | | I = Ce / (Ce + Ca) in [0, 1]: 0 means maximally stable, 1 unstable. |
-| isDead | Boolean | one | | yes | | Dead entity (metric). |
-| isRoot | Boolean | one | | yes | | Root of the containment tree (metric). |
+| isDead | Boolean | one | | yes | | No Famix comment. |
+| isRoot | Boolean | one | | yes | | No Famix comment. |
 | martinCohesion | Number | one | | yes | | Cohesion of the package as defined by Robert C. Martin. |
 | numberOfClientPackages | Number | one | | yes | | Number of packages that depend on this package. |
-| numberOfContainedEntities | Number | one | | yes | | Metric. |
-| numberOfDeadChildren | Number | one | | yes | | Metric. |
-| numberOfExternalClients | Number | one | | yes | | Metric. |
-| numberOfExternalProviders | Number | one | | yes | | Metric. |
-| numberOfInternalClients | Number | one | | yes | | Metric. |
-| numberOfInternalProviders | Number | one | | yes | | Metric. |
+| numberOfContainedEntities | Number | one | | yes | | No Famix comment. |
+| numberOfDeadChildren | Number | one | | yes | | No Famix comment. |
+| numberOfExternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfExternalProviders | Number | one | | yes | | No Famix comment. |
+| numberOfInternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfInternalProviders | Number | one | | yes | | No Famix comment. |
 | numberOfMethods | Number | one | | yes | | Number of methods in the package. |
 | relativeImportanceForSystem | Number | one | | yes | | Number of client packages normalized by the total number of packages. |
 
@@ -70,8 +73,7 @@ Properties `Package` declares itself, with no trait (all derived metrics):
 From [TPackage](../traits/TPackage.md): `childEntities` (many
 [TPackageable](../traits/TPackageable.md), opposite `parentPackage`,
 derived: the entities contained in the package), `weightedMethodCount`
-(derived), and through its super-traits `name` (String),
-`isStub` (Boolean).
+(derived).
 
 From [TPackageable](../traits/TPackageable.md): `parentPackage` (one
 `TPackage`, container, opposite `childEntities`: the package containing this
@@ -98,11 +100,4 @@ From [ContainerEntity](ContainerEntity.md): `types`, `numberOfClasses`,
 
 ## Open questions
 
-- The metamodel has no flag or documented value for the unnamed (default)
-  package of JLS 7.4.2: `name` defaults to nil and Famix says nothing about
-  an unnamed package. Is the unnamed package a `Package` (with which `name`),
-  or is it not represented?
-- `name` is the basic name, and `mooseName` prefixes the parent package's
-  name (so `c` with parent `b` with parent `a`). Famix does not say whether a
-  package `a.b.c` without declared `a` and `a.b` must still have parent
-  packages `a.b` and `a`, or may hold `a.b.c` as its name.
+None.
