@@ -2,12 +2,12 @@
 
 ## Purpose
 
-A method that is not declared by a name in the source: it stands for an
-initialization block, or for the definition of the attributes of a class.
+An initialization block, or the definition of the attributes of a class.
 
 ## In Java
 
-A static initializer (JLS 8.7), an instance initializer (JLS 8.6), or the
+An initialization block or the definition of the attributes of a class: a
+static initializer (JLS 8.7), an instance initializer (JLS 8.6), or the
 initializers of the fields of a class (JLS 8.3.2):
 
 ```java
@@ -24,15 +24,14 @@ class A {
   true and the instance one as an initialization block with `isClassSide`
   false.
 - `isInitializationBlock` false: the Initializer represents the definition
-  of the attributes of a class, that is, the field initializers.
-- Name: an Initializer that holds field initializers is named
-  `<Initializer>` (user decision). Famix gives `name` the default value
-  `<Initializer>` on any Initializer.
+  of the attributes of a class, that is, the field initializers. Such an
+  Initializer is named `<Initializer>`.
+- Famix gives `name` the default value `<Initializer>` on any Initializer;
+  on a `Method`, `isInitializationBlock` is defined as the name being
+  `<Initializer>`.
 - An Initializer is a `Method` of its `parentType`: it can contain accesses,
   invocations, references, local variables, and declare or catch exceptions.
-- Constructors (JLS 8.8) are `Method`, not Initializer (see
-  [Method](Method.md)). `isInitializer` is true on Initializer, false on
-  `Method`.
+- `isInitializer` is true on Initializer, false on `Method`.
 
 ## Hierarchy
 
@@ -102,4 +101,5 @@ From [ContainerEntity](ContainerEntity.md): `types`, `numberOfClasses`,
 
 ## Open questions
 
-None.
+How a constructor is identified (`isConstructor`, redefined here): see the open
+question on [Method](Method.md).

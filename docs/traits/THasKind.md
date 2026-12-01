@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Indicator that a method is a setter, getter or constant.
+Indicator that a method is a setter, getter, constant or constructor.
 
 ## In Java
 
@@ -30,7 +30,7 @@ Directly: [Method](../entities/Method.md). Via a super-trait:
 | isGetter | Boolean | one | | yes | | Getter of an attribute. |
 | isSetter | Boolean | one | | yes | | Setter on an attribute. |
 
-`beConstructor` / `isConstructor` are deprecated in Famix's THasKind in favour of the method's own `isConstructor` (deprecation in FamixTHasKind.trait.st).
+Constructor is also a kind: `beConstructor` sets `kind` to constructor and THasKind's `isConstructor` tests it; both are deprecated in favour of a language-specific `isConstructor` on the method.
 
 ## Open questions
 

@@ -14,9 +14,9 @@ class, enum, interface or annotation type.
 
 ```java
 interface I {
-    void abstractOne();                       // abstract interface method (JLS 9.4)
+    void abstractOne();                       // interface method without body (JLS 9.4)
     default void def() { }                    // default method (JLS 9.4)
-    static void util() { }                    // static interface method (JLS 9.4)
+    static void util() { }                    // static method (JLS 9.4)
 }
 abstract class A implements I {
     A(int x) { }                              // constructor (JLS 8.8)
@@ -28,22 +28,23 @@ abstract class A implements I {
 
 What the metamodel offers:
 
-- Modifiers: `isAbstract` (`abstract`), `isClassSide` (`static`), `isFinal`
-  (`final`), `isSynchronized` (`synchronized`) and `visibility`. A
-  `default` method is flagged by `isDefault`, which Famix defines as `kind`
-  equal to default (for the other `kind` values, see
-  [THasKind](../traits/THasKind.md): getter, setter, constant). The metamodel
+- Modifiers: `isAbstract` (`abstract`), `isClassSide` (`static`: Famix says
+  an entity can be declared class side, that is static), `isFinal`
+  (`final`), `isSynchronized` (`synchronized`) and `visibility`. The metamodel
   has nothing for `native` or `strictfp`.
-- Abstract, static and default interface methods (JLS 9.4) are `Method`s
-  whose `parentType` is an [Interface](Interface.md), with `isAbstract`,
-  `isClassSide` and `isDefault` respectively. Famix's
-  `isMethodDefinition` is false for an abstract method and, in an interface,
-  true only for a default or static method.
-- Constructors (JLS 8.8): there is no `Constructor` entity and no `kind`
-  value for them; `isConstructor` is a derived property. In Famix it answers
-  `false` for `Method` (see the open question). Famix's `THasKind` marks
-  `beConstructor` / `isConstructor` as deprecated in favour of the method's
-  own `isConstructor`.
+- Default methods (JLS 9.4): `isDefault`, which Famix defines as `kind` equal
+  to default. [THasKind](../traits/THasKind.md) itself lists getter, setter,
+  constant and constructor as kinds.
+- Interface methods (JLS 9.4) are `Method`s whose `parentType` is an
+  [Interface](Interface.md). Famix's `isMethodDefinition` is false for an
+  abstract method and, in an interface, true only for a default or static
+  method.
+- Constructors (JLS 8.8): there is no `Constructor` entity; `isConstructor`
+  is a derived property. In Famix, `Method>>isConstructor` answers `false`
+  whatever the `kind`. `THasKind` has `beConstructor` (sets `kind` to
+  constructor) and its own `isConstructor` (`kind` equal to constructor),
+  both deprecated in favour of a language-specific `isConstructor` on the
+  method (see the open question).
 - Static and instance initializers (JLS 8.7, 8.6) and field initializers are
   [Initializer](Initializer.md), a subclass of `Method`. A `Method` answers
   `isInitializer` false.
@@ -61,7 +62,7 @@ What the metamodel offers:
 - The body: only the numbers (`numberOfStatements`, `numberOfConditionals`,
   `cyclomaticComplexity`) and the accesses, invocations and references it
   makes; there is no entity for a statement.
-- Local and anonymous classes declared in the body are contained in the
+- Classes declared in the body are contained in the
   method (a `Method` is a [ContainerEntity](ContainerEntity.md): `types`).
 - Signature: `signature` is a `String`; its format is not defined by the
   sources (see the open question).
@@ -102,7 +103,7 @@ Properties `Method` declares itself, from no trait:
 | isOverriding | Boolean | one | | yes | | The method is overriding a method defined in a superclass. |
 | isRoot | Boolean | one | | yes | | No Famix comment. |
 | numberOfAccesses | Number | one | | yes | | The number of accesses from a method. |
-| numberOfConditionals | Number | one | | | | No Famix comment. |
+| numberOfConditionals | Number | one | | | | The number of conditionals in a method. |
 | numberOfContainedEntities | Number | one | | yes | | No Famix comment. |
 | numberOfDeadChildren | Number | one | | yes | | No Famix comment. |
 | numberOfExternalClients | Number | one | | yes | | No Famix comment. |
@@ -190,7 +191,12 @@ From [ContainerEntity](ContainerEntity.md): `types`, `numberOfClasses`,
   to find overriding, overridden and implemented methods; it does not say
   whether the string holds the name alone, the name with the parameter types,
   or also the return type.
-- How is a constructor identified? `isConstructor` is derived and Famix
-  answers `false` for every `Method`; the only criterion in the sources is
-  on `Initializer` (name equal to the parent type's name, and no typing or a
-  declared type named `void`), and `THasKind` has no constructor `kind`.
+- How is a constructor identified? `isConstructor` is derived and the
+  sources disagree on its definition: `FamixJavaInitializer>>isConstructor`
+  computes it (name equal to the parent type's name, and typing nil or a
+  declared type named `void`); `FamixJavaMethod>>isConstructor` answers
+  `false`; `FamixTMethod>>isConstructor` is left to be implemented
+  (`shouldBeImplemented`); `THasKind` has a deprecated constructor `kind`.
+  Famix uses `isConstructor` to count constructors
+  (`numberOfConstructorMethods`) and to exclude them
+  (`methodsWithoutSutbsAndConstructors`).

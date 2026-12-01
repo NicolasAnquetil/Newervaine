@@ -7,8 +7,8 @@ variables defined by the compiler in a context.
 
 ## In Java
 
-The implicit variables of a method are the keywords denoting the current
-object: `this` (JLS 15.8.3) and `super`.
+Implicit variables are variables defined by the compiler in a context. In
+Java, `this` (JLS 15.8.3) and `super` are examples.
 
 ```java
 class B extends A {
