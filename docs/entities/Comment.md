@@ -32,16 +32,16 @@ derived):
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| fanIn | Number | one | | yes | | Number of incoming dependencies (metric). |
-| fanOut | Number | one | | yes | | Number of outgoing dependencies (metric). |
-| isDead | Boolean | one | | yes | | Dead entity (metric). |
-| isRoot | Boolean | one | | yes | | Root of the containment tree (metric). |
-| numberOfContainedEntities | Number | one | | yes | | Metric. |
-| numberOfDeadChildren | Number | one | | yes | | Metric. |
-| numberOfExternalClients | Number | one | | yes | | Metric. |
-| numberOfExternalProviders | Number | one | | yes | | Metric. |
-| numberOfInternalClients | Number | one | | yes | | Metric. |
-| numberOfInternalProviders | Number | one | | yes | | Metric. |
+| fanIn | Number | one | | yes | | No Famix comment. |
+| fanOut | Number | one | | yes | | No Famix comment. |
+| isDead | Boolean | one | | yes | | No Famix comment. |
+| isRoot | Boolean | one | | yes | | No Famix comment. |
+| numberOfContainedEntities | Number | one | | yes | | No Famix comment. |
+| numberOfDeadChildren | Number | one | | yes | | No Famix comment. |
+| numberOfExternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfExternalProviders | Number | one | | yes | | No Famix comment. |
+| numberOfInternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfInternalProviders | Number | one | | yes | | No Famix comment. |
 
 ## Inherited properties
 
