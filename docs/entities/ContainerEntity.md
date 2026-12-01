@@ -22,7 +22,7 @@ class A {                          // Type: contains Inner
 }
 ```
 
-Subclasses: `Package`, `Type`, `Method` (pages pending).
+Subclasses: [Package](Package.md), [Type](Type.md), [Method](Method.md).
 
 ## Hierarchy
 
@@ -31,7 +31,7 @@ Subclasses: `Package`, `Type`, `Method` (pages pending).
   [TWithClasses](../traits/TWithClasses.md) and
   [TWithInterfaces](../traits/TWithInterfaces.md)),
   [TWithAnnotationTypes](../traits/TWithAnnotationTypes.md).
-- Subclasses: `Package`, `Type`, `Method`.
+- Subclasses: [Package](Package.md), [Type](Type.md), [Method](Method.md).
 
 ## Properties
 

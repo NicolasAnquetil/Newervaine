@@ -129,7 +129,7 @@ From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../tra
 `subclass`, derived: known superclasses), `subInheritances` (opposite
 `superclass`, derived: known subclasses), `hierarchyNestingLevel`,
 `numberOfDirectSubclasses`, `numberOfSubclasses`,
-`subclassHierarchyDepth`; `methods` (many `TMethod`, opposite
+`subclassHierarchyDepth`; `methods` (many [TMethod](../traits/TMethod.md), opposite
 `parentType`, derived), `numberOfAbstractMethods`, `numberOfMethods`,
 `tightClassCohesion`, `weightedMethodCount`. From `TWithComments`
 (see [TWithComments](../traits/TWithComments.md)): `comments`,

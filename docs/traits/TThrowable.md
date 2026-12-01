@@ -26,9 +26,9 @@ Extends: nothing.
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| catchingEntities | TWithExceptions | many | caughtExceptions | yes | | The entities that catch this exception. |
-| declaringEntities | TWithExceptions | many | declaredExceptions | yes | | The entities that declare this exception. |
-| throwingEntities | TWithExceptions | many | thrownExceptions | yes | | The entities that throw this exception. |
+| catchingEntities | [TWithExceptions](TWithExceptions.md) | many | caughtExceptions | yes | | The entities that catch this exception. |
+| declaringEntities | [TWithExceptions](TWithExceptions.md) | many | declaredExceptions | yes | | The entities that declare this exception. |
+| throwingEntities | [TWithExceptions](TWithExceptions.md) | many | thrownExceptions | yes | | The entities that throw this exception. |
 
 ## Open questions
 
