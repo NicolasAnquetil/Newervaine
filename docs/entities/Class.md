@@ -33,7 +33,7 @@ What the metamodel offers for each kind (all are `Class`; there is no
 subclass per kind):
 
 - Top-level class: `parentPackage` (a `TPackage`, through `TPackageable`) and
-  `typeContainer` (a `TWithTypes`); `isInnerClass` is false when the
+  `typeContainer` (a [TWithTypes](../traits/TWithTypes.md)); `isInnerClass` is false when the
   container is a package.
 - Nested (static member) class and inner (non-static member) class: the
   container is the enclosing `Class`; `isInnerClass` is true for both. The
@@ -68,7 +68,7 @@ subclass per kind):
   [TImportable](../traits/TImportable.md),
   [TPackageable](../traits/TPackageable.md),
   [TWithImports](../traits/TWithImports.md),
-  `TCanImplement` (page pending, #32), `TTypeArgument`, `TLCOMMetrics`,
+  [TCanImplement](../traits/TCanImplement.md), `TTypeArgument`, `TLCOMMetrics`,
   `TClassMetrics` (Java trait) (pages pending).
 - Subclasses: [Exception](Exception.md), `ParametricClass`.
 
@@ -109,7 +109,7 @@ From [TImportable](../traits/TImportable.md): `incomingImports` (many
 imports of this class). From [TWithImports](../traits/TWithImports.md):
 `imports` (many `TImport`, opposite `importingEntity`, derived).
 
-From `TCanImplement` (page pending, #32): `interfaceImplementations` (many
+From [TCanImplement](../traits/TCanImplement.md): `interfaceImplementations` (many
 `TImplementation`, opposite `implementingClass`, derived: implementation
 relationships).
 
@@ -124,8 +124,7 @@ pending): `numberOfAccessorMethods` (no Famix comment),
 `numberOfProtectedMethods`, `numberOfPublicMethods` (derived; number of
 such methods in the class).
 
-From `TWithAttributes`, `TWithInheritances`, `TWithMethods` (pages pending,
-#32): `attributes` (many `TAttribute`, opposite `parentType`, derived),
+From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md): `attributes` (many `TAttribute`, opposite `parentType`, derived),
 `numberOfAttributes`; `superInheritances` (many `TInheritance`, opposite
 `subclass`, derived: known superclasses), `subInheritances` (opposite
 `superclass`, derived: known subclasses), `hierarchyNestingLevel`,

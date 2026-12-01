@@ -25,9 +25,8 @@ public interface Shape {        // top-level interface
   `isAbstract` on `Interface`, nor anything for `sealed` / `permits`
   (JLS 9.1.1, 9.1.4).
 - For an interface extending other interfaces (JLS 9.1.3) the metamodel offers the
-  inheritance relationships of `TWithInheritances` (`superInheritances`);
-  a class implementing it is linked through `implementations` (`TImplementable`)
-  (both pages pending, #32).
+  inheritance relationships of [TWithInheritances](../traits/TWithInheritances.md) (`superInheritances`);
+  a class implementing it is linked through `implementations` ([TImplementable](../traits/TImplementable.md)).
 - Famix's `Type` answers false to `isInterface` and `Interface` answers true
   (a method, not a property).
 - A parameterized interface is `ParametricInterface` (separate entity).
@@ -44,8 +43,8 @@ public interface Shape {        // top-level interface
   [TPackageable](../traits/TPackageable.md),
   [TWithComments](../traits/TWithComments.md),
   [TWithImports](../traits/TWithImports.md),
-  `TImplementable`, `TWithAttributes`, `TWithInheritances`,
-  `TWithMethods` (pages pending, #32), `TInvocationsReceiver`,
+  [TImplementable](../traits/TImplementable.md), [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md),
+  [TWithMethods](../traits/TWithMethods.md), `TInvocationsReceiver`,
   `TTypeArgument` (pages pending).
 - Subclasses: `ParametricInterface`.
 
@@ -93,12 +92,11 @@ opposite `importingEntity`, derived).
 From [TWithComments](../traits/TWithComments.md): `comments`, `hasComments`,
 `numberOfComments`.
 
-From `TImplementable` (page pending, #32): `implementations` (many
+From [TImplementable](../traits/TImplementable.md): `implementations` (many
 `TImplementation`, opposite `interface`, derived: implementation
 relationships).
 
-From `TWithAttributes`, `TWithInheritances`, `TWithMethods` (pages pending,
-#32): `attributes`, `numberOfAttributes`; `superInheritances`,
+From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md): `attributes`, `numberOfAttributes`; `superInheritances`,
 `subInheritances`, `hierarchyNestingLevel`, `numberOfDirectSubclasses`,
 `numberOfSubclasses`, `subclassHierarchyDepth`; `methods`,
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,

@@ -36,7 +36,7 @@ inheritance and members of [Class](Class.md).
 - Traits: [TException](../traits/TException.md),
   [THasVisibility](../traits/THasVisibility.md),
   [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md),
-  `TCanImplement`, `TWithTypes` (pages pending, #32).
+  [TCanImplement](../traits/TCanImplement.md), [TWithTypes](../traits/TWithTypes.md).
 - Subclasses: none.
 
 ## Properties
@@ -84,7 +84,7 @@ From [Class](Class.md): `isJUnit4TestCase`, `isInnerClass` (from
 `numberOfClasses`, `definedAnnotationTypes`, `annotationInstances`,
 `numberOfAnnotationInstances`, `numberOfJavaNullChecks`.
 
-From `TWithTypes` (page pending, #32): `types` (many `TType`, opposite
+From [TWithTypes](../traits/TWithTypes.md): `types` (many `TType`, opposite
 `typeContainer`: the types declared in the exception class).
 
 ## Open questions
