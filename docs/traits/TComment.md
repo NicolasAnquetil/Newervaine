@@ -17,7 +17,7 @@ Extends [TSourceEntity](TSourceEntity.md) and `TEntityMetaLevelDependency`
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
 | commentedEntity | TWithComments | one | comments | | yes | Source code commented by the comment. |
-| content | String | one | | | | No Famix comment. |
+| content | String | one | | | | The text of the comment, delimiters included (`//`, `/*`, `*/`). |
 
 ## Open questions
 
