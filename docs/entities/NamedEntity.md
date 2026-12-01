@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A source entity that has a name and can carry annotations. No Famix class
+Abstract: a source entity that has a name and can carry annotations. No Famix class
 comment; the meaning comes from its traits ([TNamedEntity](../traits/TNamedEntity.md):
 "basic name of the entity, not full reference";
 [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md): "the set
@@ -63,7 +63,4 @@ All derived; Famix gives no comment for any of them.
 
 ## Open questions
 
-1. No source read here gives the meaning of `fanIn`, `fanOut`, `isDead`,
-   `isRoot` and the `numberOf...` properties. Famix redefines `isDead` for
-   attributes (`FamixTAttribute>>isDead`: the attribute is accessed only by
-   its accessors and those are all dead).
+None.

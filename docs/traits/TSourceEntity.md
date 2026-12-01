@@ -23,6 +23,4 @@ language."
 
 ## Open questions
 
-1. The Famix comment says the trait can hold comments and a source language,
-   but the trait declares neither (`comments` comes from `TWithComments`; no
-   source-language property here).
+None.

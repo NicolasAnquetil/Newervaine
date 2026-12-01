@@ -60,5 +60,4 @@ None declared: all its properties come from traits.
 
 ## Open questions
 
-1. The Famix comment on `types` mentions Namespace and Function, which
-   FamixJava lacks.
+None.

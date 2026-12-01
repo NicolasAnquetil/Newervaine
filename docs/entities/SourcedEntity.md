@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Root of the entities that stand for a fact in the program source. Famix
+Abstract root of the entities that stand for a fact in the program source. Famix
 comment (trait [TSourceEntity](../traits/TSourceEntity.md)): it models "any
 fact in a program source" and can hold a source anchor. Famix has no class
 comment on `FamixJavaSourcedEntity` itself.

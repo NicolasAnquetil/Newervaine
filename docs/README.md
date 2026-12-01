@@ -89,6 +89,10 @@ Only about the metamodel itself.
 - **Trait**: a reusable set of properties (a Famix trait, `T...`) composed
   into entities; it carries no instances of its own. A trait may extend
   other traits.
+- **Abstract entity / trait**: traits (like interfaces) and abstract entities
+  (`Entity`, `SourcedEntity`, `NamedEntity`, `ContainerEntity`, `Variable`,
+  `SourceAnchor`...) are never instantiated directly: only concrete entities
+  appear in a model. Pages say "Abstract" in their Purpose.
 - **Property**: a named slot of an entity or trait, with a type and a
   multiplicity. Either a primitive (`Boolean`, `Number`, `String`) or a
   relation to other entities.
@@ -103,7 +107,9 @@ Only about the metamodel itself.
   entity that owns this one (`Attribute.parentType`). Its opposite is the
   owner's collection of children.
 - **Derived**: property flagged `derived`: computed from other state (a
-  metric) or the automatic opposite side of a stored property.
+  metric) or the automatic opposite side of a stored property. Derived
+  properties are computed from the model, never set when building it. When
+  Famix does not define one, the page says "derived; no Famix comment".
 - **Stub**: `isStub` (trait `TCanBeStub`): an entity known to exist because
   it is used, but not declared in the analysed source code (for example, a
   class or field of a library).
