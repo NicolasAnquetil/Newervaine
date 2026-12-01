@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Represents all types of possible exceptions.
+Abstract: represents all types of possible exceptions.
 
 ## In Java
 
@@ -26,9 +26,9 @@ Extends: nothing.
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| catchingEntities | TWithExceptions | many | caughtExceptions | yes | | The entities that catch this exception (no Famix comment on the property). |
-| declaringEntities | TWithExceptions | many | declaredExceptions | yes | | The entities that declare this exception (no Famix comment on the property). |
-| throwingEntities | TWithExceptions | many | thrownExceptions | yes | | The entities that throw this exception (no Famix comment on the property). |
+| catchingEntities | TWithExceptions | many | caughtExceptions | yes | | The entities that catch this exception. |
+| declaringEntities | TWithExceptions | many | declaredExceptions | yes | | The entities that declare this exception. |
+| throwingEntities | TWithExceptions | many | thrownExceptions | yes | | The entities that throw this exception. |
 
 ## Open questions
 

@@ -25,9 +25,9 @@ that declare (`declaringEntities`), throw (`throwingEntities`) and catch
 (`catchingEntities`) the exception (`TWithExceptions`: opposites
 `declaredExceptions`, `thrownExceptions`, `caughtExceptions`).
 
-Famix's `TException` comment says an exception "points to an
-exceptionClass"; neither `TException` nor `Exception` has such a property
-(see Open questions). Being a `Class`, an `Exception` has the modifiers,
+The Famix `TException` comment mentions an exceptionClass that the
+exception points to; neither `TException` nor `Exception` has such a
+property. Being a `Class`, an `Exception` has the modifiers,
 inheritance and members of [Class](Class.md).
 
 ## Hierarchy
@@ -89,10 +89,4 @@ From `TWithTypes` (page pending, #32): `types` (many `TType`, opposite
 
 ## Open questions
 
-- `FamixTException` says: "It points to an exceptionClass. The class of a
-  FamixTException is a normal FamixTClass." No `exceptionClass` property
-  exists in `TException`, `Exception` or the VerveineJ metamodel, and
-  `Exception` is itself a subclass of `Class`. Which Java classes are
-  instances of `Exception` (every subclass of `Throwable`? only of
-  `java.lang.Exception`?) rather than plain `Class` is not defined by the
-  sources.
+None.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Models an enum, a type with a fixed set of values (`TEnumValue`, through
+Abstract: models an enum, with its values (`TEnumValue`, through
 `TWithEnumValues`).
 
 ## In Java

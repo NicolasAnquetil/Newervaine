@@ -2,9 +2,7 @@
 
 ## Purpose
 
-A Java interface: a type that can hold attributes and methods, takes part in
-inheritance relationships, and can be implemented by classes
-(`TImplementable`).
+A Java interface.
 
 ## In Java
 
@@ -15,7 +13,7 @@ package p;
 public interface Shape {        // top-level interface
     double PI = 3.14;            // field: implicitly public static final (JLS 9.3)
     double area();               // method (JLS 9.4)
-    interface Visitor { }        // member interface, implicitly static (JLS 9.1.1.3, 9.5)
+    interface Visitor { }        // member interface, implicitly static (JLS 9.1.1, 9.5)
 }
 ```
 
@@ -25,7 +23,7 @@ public interface Shape {        // top-level interface
   `typeContainer` for the container of an interface, `isFinal`,
   `isClassSide` (`static`) and `visibility` as modifiers. It has no
   `isAbstract` on `Interface`, nor anything for `sealed` / `permits`
-  (JLS 9.1.1.4, 9.1.4).
+  (JLS 9.1.1, 9.1.4).
 - For an interface extending other interfaces (JLS 9.1.3) the metamodel offers the
   inheritance relationships of `TWithInheritances` (`superInheritances`);
   a class implementing it is linked through `implementations` (`TImplementable`)

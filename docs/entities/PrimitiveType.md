@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A primitive type of the language.
+A Java primitive type.
 
 ## In Java
 
@@ -13,9 +13,7 @@ The primitive types (JLS 4.2): `byte`, `short`, `int`, `long`, `char`
 int count;                 // a variable typed by the PrimitiveType int
 ```
 
-- `void` (JLS 8.4.5) is a method result, not a type. The sources do
-  not say which entity stands for it; Famix tests the declared type of a
-  method with `declaredType name = 'void'` (see Open questions).
+- `void` (JLS 8.4.5) is a method result, not a type. `Method` and `Initializer` test `declaredType name = 'void'` (`FamixJavaMethod`, `FamixJavaInitializer`), so `void` is a type named `void`; no source names its entity class.
 - The metamodel has no array entity (JLS 10) nor a property for array
   types or dimensions.
 - `PrimitiveType` has `typeContainer` (from `TType`) but no `parentPackage`.
@@ -75,5 +73,4 @@ From `TTypeArgument` (page pending): `outgoingConcretizations` (many
 
 ## Open questions
 
-- Is `void` a `PrimitiveType`? No source says so; `Method` checks
-  `declaredType name = 'void'` without naming the entity class.
+None.

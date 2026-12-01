@@ -16,14 +16,18 @@ class body (JLS 15.9.5).
 ```java
 package p;
 public class Top {                       // top-level class (JLS 7.6)
-    static class Nested { }              // nested class: a static member class (JLS 8.5, 8.1.3)
-    class Inner { }                      // inner class: a non-static member class (JLS 8.1.3)
+    static class Nested { }              // static member class (JLS 8.5)
+    class Inner { }                      // non-static member (inner) class (JLS 8.1.3)
     void m() {
         class Local { }                  // local class (JLS 14.3)
         Object o = new Object() { };     // anonymous class (JLS 15.9.5)
     }
 }
 ```
+
+In the JLS, an inner class excludes static member classes (JLS 8.1.3), while
+Famix `isInnerClass` is true for any type whose container is not a package
+(so for static member classes too).
 
 What the metamodel offers for each kind (all are `Class`; there is no
 subclass per kind):
@@ -43,8 +47,7 @@ subclass per kind):
 - Modifiers: `isAbstract` (`abstract`), `isFinal` (`final`), `isClassSide`
   (`static`) and `visibility`. The metamodel has nothing for `sealed`,
   `non-sealed` or `permits` (JLS 8.1.1.2, 8.1.6), and nothing for `strictfp`.
-- Records (JLS 8.10) are out of scope for now: the metamodel has no
-  `Record` (Famix does not have it yet).
+- Records (JLS 8.10): the metamodel has no `Record`.
 - A class that is used but not declared in the analysed code is a stub
   (`isStub`).
 - Famix's `TClass` comment adds that a `TClass` can represent a Java interface

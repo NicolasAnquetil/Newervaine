@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Represents a primitive type. It is a [TType](TType.md).
+Abstract: represents a primitive type. It is a [TType](TType.md).
 
 ## In Java
 

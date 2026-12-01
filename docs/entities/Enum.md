@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Models an enum, a type with a fixed set of values (`EnumValue`).
+Models an enum, with its values (`EnumValue`).
 
 ## In Java
 

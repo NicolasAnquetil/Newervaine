@@ -14,19 +14,24 @@ modelled by `Inheritance` associations.
 A type declared by the program or used by it (JLS 4, 8, 9). `Type` is the
 common superclass of the entities that stand for types: [Class](Class.md),
 [Interface](Interface.md), [Enum](Enum.md), [PrimitiveType](PrimitiveType.md),
-`AnnotationType`, `TypeParameter`, `Wildcard` (pages pending; `AnnotationType`
-is not documented here) and, through `Class`, [Exception](Exception.md) and
+`AnnotationType`, `TypeParameter`, `Wildcard` (pages pending) and, through `Class`, [Exception](Exception.md) and
 `ParametricClass`.
 
 ```java
 package p;
-class A {               // Class, container: the Package p
-    class B { }         // Class, container: the Class A
+class A {                         // top-level class (JLS 7.6), container: the Package p
+    static class B { }            // static member class (JLS 8.5), container: the Class A
+    class C { }                   // non-static member (inner) class (JLS 8.1.3)
     void m() {
-        class C { }     // Class, container: the Method m
+        class D { }               // local class (JLS 14.3)
+        Object o = new Object() { };  // anonymous class (JLS 15.9.5)
     }
 }
 ```
+
+In the JLS, an inner class excludes static member classes (JLS 8.1.3), while
+Famix `isInnerClass` is true for any type whose container is not a package
+(so for static member classes too).
 
 What the metamodel offers about where a type lives: the container of a type
 is its `typeContainer` (a `TWithTypes`, opposite `types`). `Class` and

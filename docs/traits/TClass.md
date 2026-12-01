@@ -27,7 +27,7 @@ Extends [TType](TType.md), `TInvocationsReceiver`, `TWithAttributes`,
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| isTestCase | Boolean | one | | yes | | True if the class is considered a test. For a Java class: it inherits from a test case class or is a JUnit 4 test case (`isJUnit4TestCase`). |
+| isTestCase | Boolean | one | | yes | | True if the class is considered a test: a class in its superclass hierarchy is named `TestCase` (Famix `inheritsFromTestCase`), or `isJUnit4TestCase`. |
 | weightOfAClass | Number | one | | yes | | Weight of a class. |
 
 ## Open questions
