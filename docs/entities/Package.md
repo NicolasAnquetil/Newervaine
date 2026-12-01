@@ -19,9 +19,8 @@ class A { }             // A belongs to the package a.b.c
 
 - Unnamed (default) package (JLS 7.4.2): a compilation unit without package
   declaration belongs to an unnamed package; a type in it cannot be imported
-  (JLS 7.5). The metamodel has no flag for the unnamed package, and `name` is
-  nil by default in Famix (`mooseNameOn:` and `printOn:` of `FamixJavaPackage`
-  test `name ifNotNil:`).
+  (JLS 7.5). The metamodel has no flag for the unnamed package: it is the
+  `Package` named `<default-package>`.
 - Nested names: in `a.b.c`, JLS 7.1 says that the packages `a`, `a.b` and
   `a.b.c` are unrelated as far as access is concerned, but their names are
   hierarchical. The metamodel offers `parentPackage` (a `TPackage`, opposite
