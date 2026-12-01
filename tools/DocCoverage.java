@@ -47,14 +47,17 @@ public class DocCoverage {
         Map<String, Map<?, ?>> result = new TreeMap<>();
         for (Object o : (List<?>) list) {
             Map<?, ?> m = (Map<?, ?>) o;
-            if (entities || (Boolean) m.get("usedByEntities")) result.put((String) m.get("name"), m);
+            // page name = simple trait name (the used "famixjavaentities.TClassMetrics" is TClassMetrics.md)
+            String name = (String) m.get("name");
+            if (entities || (Boolean) m.get("usedByEntities")) result.put(name.substring(name.lastIndexOf('.') + 1), m);
         }
         return result;
     }
 
     static void checkOrphans(Path docs, String dir, Set<String> known) throws IOException {
+        if (!Files.isDirectory(docs.resolve(dir))) return; // no pages written there yet
         try (var files = Files.list(docs.resolve(dir))) {
-            for (Path f : files.toList()) {
+            for (Path f : files.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".md")).toList()) {
                 String name = f.getFileName().toString().replace(".md", "");
                 if (!known.contains(name)) errors.add(dir + "/" + name + ".md: no such entry in the inventory");
             }
@@ -82,9 +85,11 @@ public class DocCoverage {
         } else expectedInTable.addAll(byProp.keySet());
 
         Set<String> rows = new TreeSet<>();
-        for (Map<String, String> row : table(sections.get("Properties"))) {
+        List<Map<String, String>> tableRows = table(label, sections.get("Properties"));
+        if (tableRows == null) return;
+        for (Map<String, String> row : tableRows) {
             String prop = strip(row.get("name"));
-            rows.add(prop);
+            if (!rows.add(prop)) errors.add(label + ": duplicate table row '" + prop + "'");
             Map<?, ?> expected = byProp.get(prop);
             if (expected == null) { errors.add(label + ": table row '" + prop + "' is not a property of " + name); continue; }
             compare(label, prop, "type", strip(row.get("type")), (String) expected.get("type"));
@@ -96,12 +101,14 @@ public class DocCoverage {
         for (String p : expectedInTable)
             if (!rows.contains(p)) errors.add(label + ": property '" + p + "' missing from the Properties table");
         if (!entity) return;
-        String text = String.join("\n", outsideFences(lines));
+        // inherited properties must be named (backticked or in a table cell) in the Inherited properties section
+        List<String> inherited = outsideFences(sections.getOrDefault("Inherited properties", List.of()));
         Set<String> mentioned = new TreeSet<>(rows);
-        Matcher m = CODE.matcher(text);
+        Matcher m = CODE.matcher(String.join("\n", inherited));
         while (m.find()) mentioned.add(m.group(1));
+        inherited.stream().filter(l -> l.startsWith("|")).forEach(l -> cells(l).forEach(c -> mentioned.add(strip(c))));
         for (String p : byProp.keySet())
-            if (!mentioned.contains(p)) errors.add(label + ": property '" + p + "' not mentioned");
+            if (!mentioned.contains(p)) errors.add(label + ": property '" + p + "' not mentioned in Inherited properties");
     }
 
     static List<String> outsideFences(List<String> lines) {
@@ -132,13 +139,17 @@ public class DocCoverage {
         return result;
     }
 
-    /** Rows of the first Markdown table of a section, keyed by the header names. */
-    static List<Map<String, String>> table(List<String> lines) {
+    /** Rows of the first Markdown table of a section, keyed by the header names; null (with an error) if the table is malformed. */
+    static List<Map<String, String>> table(String label, List<String> lines) {
         List<String> rows = lines.stream().filter(l -> l.startsWith("|")).toList();
+        if (rows.size() < 2) { errors.add(label + ": Properties section has no table"); return null; }
         List<String> header = cells(rows.get(0));
+        for (String col : COLUMNS)
+            if (!header.contains(col)) { errors.add(label + ": Properties table has no '" + col + "' column"); return null; }
         List<Map<String, String>> result = new ArrayList<>();
         for (String r : rows.subList(2, rows.size())) {
             List<String> c = cells(r);
+            if (c.size() < header.size()) { errors.add(label + ": short table row " + r); continue; }
             Map<String, String> row = new HashMap<>();
             for (String col : COLUMNS) row.put(col, c.get(header.indexOf(col)));
             result.add(row);
@@ -146,9 +157,10 @@ public class DocCoverage {
         return result;
     }
 
+    /** Cells of a table row; an escaped pipe (backslash, pipe) stays inside its cell. */
     static List<String> cells(String row) {
-        String[] parts = row.split("\\|", -1);
-        return Arrays.stream(parts, 1, parts.length - 1).map(String::trim).toList();
+        String[] parts = row.split("(?<!\\\\)\\|", -1);
+        return Arrays.stream(parts, 1, parts.length - 1).map(c -> c.replace("\\|", "|").trim()).toList();
     }
 
     /** Cell content without backticks, and a link replaced by its text. */
@@ -160,7 +172,7 @@ public class DocCoverage {
 
     static void checkLinks(Path docs, Set<String> entities, Set<String> traits) throws IOException {
         List<Path> pages;
-        try (var files = Files.walk(docs)) { pages = files.filter(f -> f.toString().endsWith(".md")).sorted().toList(); }
+        try (var files = Files.walk(docs)) { pages = files.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".md")).sorted().toList(); }
         for (Path page : pages) {
             for (String l : outsideFences(Files.readAllLines(page))) {
                 Matcher m = LINK.matcher(l.replaceAll("`[^`]*`", ""));
