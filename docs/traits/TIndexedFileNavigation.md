@@ -15,7 +15,7 @@ Inherited from [TFileAnchor](TFileAnchor.md): `correspondingFile`,
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| endPos | Number | one | | | | Stop position in the source, in bytes. |
+| endPos | Number | one | | | | Stop position in the source, in bytes: the last byte of the element (inclusive). |
 | startPos | Number | one | | | | Start position in the source, in bytes; counting starts at 1. |
 
 ## Open questions

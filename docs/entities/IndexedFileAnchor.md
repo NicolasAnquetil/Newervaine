@@ -8,7 +8,7 @@ An anchor that connects an entity to a file, through a path relative to the root
 
 A `.java` file (`fileName`, relative to the root of the analysed project,
 with its `encoding`) and the range (`startPos` to `endPos`, in bytes, the
-first byte being 1) occupied by the element in that file.
+first byte being 1, `endPos` being the last byte of the element) occupied by the element in that file.
 
 ```java
 // file p/A.java
@@ -42,4 +42,4 @@ None declared: all properties come from traits.
 
 ## Open questions
 
-1. Is `endPos` inclusive (the last byte of the element) or exclusive?
+None.
