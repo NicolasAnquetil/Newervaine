@@ -2,11 +2,13 @@
 
 ## Purpose
 
-Abstract named entity that can contain other entities. Famix comment on
-`types`: "Types contained (declared) in this entity, if any. `types` is
-declared in ContainerEntity because different kinds of container can embed
-types. Types are usually contained in a Namespace, but can also be contained
-in a Class or Method (in Java with inner classes, for example)."
+Abstract named entity that holds the types and annotation types declared in
+it. Famix has no class comment. Famix comment on `types`: "Types contained
+(declared) in this entity, if any. #types is declared in ContainerEntity
+because different kinds of container can embed types. Types are usually
+contained in a Famix.Namespace. But types can also be contained in a
+Famix.Class or Famix.Method (in Java with inner classes for example).
+Famix.Function can also contain some types such as structs."
 
 ## In Java
 
@@ -42,7 +44,7 @@ None declared: all its properties come from traits.
 
 - [TWithTypes](../traits/TWithTypes.md): `types` (many `TType`, opposite
   `typeContainer`, derived): the types declared in the entity.
-- [TWithClasses](../traits/TWithClasses.md): `numberOfClasses` (derived).
+- [TWithClasses](../traits/TWithClasses.md): `numberOfClasses` (derived; no Famix comment).
 - [TWithAnnotationTypes](../traits/TWithAnnotationTypes.md):
   `definedAnnotationTypes` (many, opposite `annotationTypesContainer`,
   derived): the annotation types declared in the entity.
@@ -59,4 +61,4 @@ None declared: all its properties come from traits.
 ## Open questions
 
 1. The Famix comment on `types` mentions Namespace and Function, which
-   do not exist in FamixJava (the Java container is `Package`).
+   FamixJava lacks.

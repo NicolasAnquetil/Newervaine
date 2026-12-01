@@ -10,7 +10,8 @@ of annotations associated to the entity").
 
 ## In Java
 
-Declared elements that have an identifier: types, methods, packages and
+Declared elements that have an identifier (the name may be absent or
+synthetic for anonymous classes): types, methods, packages and
 variables (fields, locals, parameters...).
 
 ```java
@@ -34,20 +35,20 @@ others) and `Variable` (things that hold a value; page pending).
 
 ## Properties
 
-All derived metrics; Famix gives no comment for any of them.
+All derived; Famix gives no comment for any of them.
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| fanIn | Number | one | | yes | | Metric. |
-| fanOut | Number | one | | yes | | Metric. |
-| isDead | Boolean | one | | yes | | Metric / flag: the entity is dead code. |
-| isRoot | Boolean | one | | yes | | Flag: the entity is a root of the containment tree. |
-| numberOfContainedEntities | Number | one | | yes | | Metric. |
-| numberOfDeadChildren | Number | one | | yes | | Metric. |
-| numberOfExternalClients | Number | one | | yes | | Metric. |
-| numberOfExternalProviders | Number | one | | yes | | Metric. |
-| numberOfInternalClients | Number | one | | yes | | Metric. |
-| numberOfInternalProviders | Number | one | | yes | | Metric. |
+| fanIn | Number | one | | yes | | No Famix comment. |
+| fanOut | Number | one | | yes | | No Famix comment. |
+| isDead | Boolean | one | | yes | | No Famix comment. |
+| isRoot | Boolean | one | | yes | | No Famix comment. |
+| numberOfContainedEntities | Number | one | | yes | | No Famix comment. |
+| numberOfDeadChildren | Number | one | | yes | | No Famix comment. |
+| numberOfExternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfExternalProviders | Number | one | | yes | | No Famix comment. |
+| numberOfInternalClients | Number | one | | yes | | No Famix comment. |
+| numberOfInternalProviders | Number | one | | yes | | No Famix comment. |
 
 ## Inherited properties
 
@@ -62,6 +63,7 @@ All derived metrics; Famix gives no comment for any of them.
 
 ## Open questions
 
-1. The meaning of the metrics (`fanIn`, `isRoot`, `isDead`...) is not given
-   by any source read here, and `isDead` is redefined for attributes in
-   [TAttribute](../traits/TAttribute.md).
+1. No source read here gives the meaning of `fanIn`, `fanOut`, `isDead`,
+   `isRoot` and the `numberOf...` properties. Famix redefines `isDead` for
+   attributes (`FamixTAttribute>>isDead`: the attribute is accessed only by
+   its accessors and those are all dead).

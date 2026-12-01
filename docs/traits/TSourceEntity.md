@@ -18,7 +18,7 @@ language."
 |---|---|---|---|---|---|---|
 | numberOfLinesOfCode | Number | one | | | | Number of lines of code of the entity (no Famix comment). |
 | numberOfLinesOfCodeWithMoreThanOneCharacter | Number | one | | yes | | Lines of code with more than one character (derived metric; no Famix comment). |
-| sourceAnchor | TSourceAnchor | one | element | yes | | "SourceAnchor entity linking to the original source code for this entity"; opposite of `SourceAnchor.element`. |
+| sourceAnchor | TSourceAnchor | one | element | yes | | "SourceAnchor entity linking to the original source code for this entity"; the automatic opposite of `SourceAnchor.element`. |
 | sourceText | String | one | | yes | | Text of the entity in the source, computed from `sourceAnchor` (no Famix comment). |
 
 ## Open questions
@@ -26,5 +26,3 @@ language."
 1. The Famix comment says the trait can hold comments and a source language,
    but the trait declares neither (`comments` comes from `TWithComments`; no
    source-language property here).
-2. `sourceAnchor` is flagged derived although `SourceAnchor.element` is the
-   non-derived side.
