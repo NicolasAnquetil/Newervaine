@@ -9,9 +9,9 @@ Entity can be declared abstract.
 The `abstract` modifier (JLS 8.1.1.1, 8.4.3.1).
 
 ```java
-abstract class A {
-    abstract void m();   // Method isAbstract
-}              // Class A isAbstract
+abstract class A {           // Class A isAbstract
+    abstract void m();       // Method isAbstract
+}
 ```
 
 ## Used by

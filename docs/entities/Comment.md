@@ -13,10 +13,9 @@ between these forms: a `Comment` has a `content` string and, like any sourced
 entity, a source anchor locating it in the file (positions count bytes).
 
 ```java
-/** Counts things. */      // Comment on Class Counter
-class Counter {
-    int n;                  // Comment on Attribute n
-}
+// end-of-line form
+/* traditional form */
+/** Javadoc form. */
 ```
 
 ## Hierarchy
@@ -60,6 +59,3 @@ From [SourcedEntity](SourcedEntity.md) (no trait): `numberOfJavaNullChecks`
 
 - `content`: Famix does not say whether it includes the comment delimiters
   (`//`, `/*`, `*/`) or only the text, nor how it relates to `sourceText`.
-- `commentedEntity`: Famix does not say which entity owns a comment that sits
-  between members or at the top of a file (not directly on a
-  [TWithComments](../traits/TWithComments.md) entity).

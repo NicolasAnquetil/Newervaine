@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Indicator that a method is a setter, getter or constant (the Famix comment
-also mentions constructor, which is deprecated here: constructor-ness is a
-property of the method itself).
+Indicator that a method is a setter, getter or constant.
 
 ## In Java
 
@@ -27,10 +25,12 @@ Directly: [Method](../entities/Method.md). Via a super-trait:
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| kind | String | one | | | | Tag indicating a setter, getter, constant method; Famix values `'getter'`, `'setter'`, `'constant'`. |
-| isConstant | Boolean | one | | yes | | True if the method simply returns a constant. |
-| isGetter | Boolean | one | | yes | | True if the method is a getter of an attribute. |
-| isSetter | Boolean | one | | yes | | True if the method is a setter on an attribute. |
+| kind | String | one | | | | Tag indicating a setter, getter or constant method. String values `'getter'`, `'setter'`, `'constant'` correspond to Famix's symbols #getter, #setter, #constant. |
+| isConstant | Boolean | one | | yes | | Simply returns a constant. |
+| isGetter | Boolean | one | | yes | | Getter of an attribute. |
+| isSetter | Boolean | one | | yes | | Setter on an attribute. |
+
+`beConstructor` / `isConstructor` are deprecated in Famix's THasKind in favour of the method's own `isConstructor` (deprecation in FamixTHasKind.trait.st).
 
 ## Open questions
 

@@ -6,7 +6,7 @@ Allows an entity to be volatile (FamixJava-specific trait).
 
 ## In Java
 
-The `volatile` modifier (JLS 8.3.1.4; a field whose accesses are synchronized between threads).
+The `volatile` modifier (JLS 8.3.1.4; a field whose reads and writes are consistently visible across threads).
 
 ```java
 public class SharedObject {
