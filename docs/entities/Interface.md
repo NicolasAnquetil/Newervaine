@@ -1,0 +1,116 @@
+# Interface
+
+## Purpose
+
+A Java interface: a type that can hold attributes and methods, takes part in
+inheritance relationships, and can be implemented by classes
+(`TImplementable`).
+
+## In Java
+
+An interface declaration (JLS 9.1).
+
+```java
+package p;
+public interface Shape {        // top-level interface
+    double PI = 3.14;            // field: implicitly public static final (JLS 9.3)
+    double area();               // method (JLS 9.4)
+    interface Visitor { }        // member interface, implicitly static (JLS 9.1.1.3, 9.5)
+}
+```
+
+- Annotation types (JLS 9.6, `@interface`) are the separate entity
+  `AnnotationType`, not documented here.
+- The metamodel offers `parentPackage` (through `TPackageable`) and
+  `typeContainer` for the container of an interface, `isFinal`,
+  `isClassSide` (`static`) and `visibility` as modifiers. It has no
+  `isAbstract` on `Interface`, nor anything for `sealed` / `permits`
+  (JLS 9.1.1.4, 9.1.4).
+- For an interface extending other interfaces (JLS 9.1.3) the metamodel offers the
+  inheritance relationships of `TWithInheritances` (`superInheritances`);
+  a class implementing it is linked through `implementations` (`TImplementable`)
+  (both pages pending, #32).
+- Famix's `Type` answers false to `isInterface` and `Interface` answers true
+  (a method, not a property).
+- A parameterized interface is `ParametricInterface` (separate entity).
+- An interface that is used but not declared in the analysed code is a stub
+  (`isStub`).
+
+## Hierarchy
+
+- Superclass: [Type](Type.md).
+- Traits: [TCanBeClassSide](../traits/TCanBeClassSide.md),
+  [TCanBeFinal](../traits/TCanBeFinal.md),
+  [THasVisibility](../traits/THasVisibility.md),
+  [TImportable](../traits/TImportable.md),
+  [TPackageable](../traits/TPackageable.md),
+  [TWithComments](../traits/TWithComments.md),
+  [TWithImports](../traits/TWithImports.md),
+  `TImplementable`, `TWithAttributes`, `TWithInheritances`,
+  `TWithMethods` (pages pending, #32), `TInvocationsReceiver`,
+  `TTypeArgument` (pages pending).
+- Subclasses: `ParametricInterface`.
+
+## Properties
+
+Properties `Interface` declares itself, with no trait: none. All of its
+properties come from [Type](Type.md) or traits.
+
+| name | type | mult. | opposite | derived | container | meaning |
+|---|---|---|---|---|---|---|
+
+## Inherited properties
+
+From [Type](Type.md): `isInnerClass`, the metric properties it redeclares
+(`fanIn`, `fanOut`, `isDead`, `isRoot`, `numberOfContainedEntities`,
+`numberOfDeadChildren`, `numberOfExternalClients`,
+`numberOfExternalProviders`, `numberOfInternalClients`,
+`numberOfInternalProviders`), and what `Type` inherits: from
+[TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
+from `TReferenceable` `incomingReferences`; from `TBound`
+`lowerBoundedWildcards`, `upperBoundedWildcards`; from
+[TNamedEntity](../traits/TNamedEntity.md) and
+[TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
+[TSourceEntity](../traits/TSourceEntity.md) `sourceAnchor`,
+`numberOfLinesOfCode`, `numberOfLinesOfCodeWithMoreThanOneCharacter`,
+`sourceText`; from [ContainerEntity](ContainerEntity.md) `types`,
+`numberOfClasses`, `definedAnnotationTypes`; from
+[NamedEntity](NamedEntity.md) `annotationInstances`,
+`numberOfAnnotationInstances`; from [SourcedEntity](SourcedEntity.md)
+`numberOfJavaNullChecks`.
+
+From [TCanBeClassSide](../traits/TCanBeClassSide.md): `isClassSide`; from
+[TCanBeFinal](../traits/TCanBeFinal.md): `isFinal`; from
+[THasVisibility](../traits/THasVisibility.md): `visibility`, `isPublic`,
+`isPrivate`, `isProtected`, `isPackageVisibility`.
+
+From [TPackageable](../traits/TPackageable.md): `parentPackage` (one
+`TPackage`, container, opposite `childEntities`).
+
+From [TImportable](../traits/TImportable.md): `incomingImports` (many
+[TImport](../traits/TImport.md), opposite `importedEntity`, derived); from
+[TWithImports](../traits/TWithImports.md): `imports` (many `TImport`,
+opposite `importingEntity`, derived).
+
+From [TWithComments](../traits/TWithComments.md): `comments`, `hasComments`,
+`numberOfComments`.
+
+From `TImplementable` (page pending, #32): `implementations` (many
+`TImplementation`, opposite `interface`, derived: implementation
+relationships).
+
+From `TWithAttributes`, `TWithInheritances`, `TWithMethods` (pages pending,
+#32): `attributes`, `numberOfAttributes`; `superInheritances`,
+`subInheritances`, `hierarchyNestingLevel`, `numberOfDirectSubclasses`,
+`numberOfSubclasses`, `subclassHierarchyDepth`; `methods`,
+`numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
+`weightedMethodCount`.
+
+From `TInvocationsReceiver` (page pending): `receivingInvocations` (many
+`TInvocation`, opposite `receiver`, derived). From `TTypeArgument` (page
+pending): `outgoingConcretizations` (many `TConcretization`, opposite
+`typeArgument`, derived).
+
+## Open questions
+
+None.
