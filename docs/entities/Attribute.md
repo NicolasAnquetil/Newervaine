@@ -66,7 +66,7 @@ From the other direct traits:
 - [TCanBeFinal](../traits/TCanBeFinal.md): `isFinal`.
 - [TCanBeTransient](../traits/TCanBeTransient.md): `isTransient`.
 - [TCanBeVolatile](../traits/TCanBeVolatile.md): `isVolatile`.
-- [THasVisibility](../traits/THasVisibility.md): `visibility` (String); derived `isPublic`, `isProtected`, `isPrivate`, `isPackageVisibility`.
+- [THasVisibility](../traits/THasVisibility.md): `visibility` (`'public'`, `'protected'`, `'private'` or `'package'`); derived `isPublic`, `isProtected`, `isPrivate`, `isPackageVisibility`.
 - [TWithComments](../traits/TWithComments.md): `comments` (many `Comment`, opposite `commentedEntity`, derived), derived `hasComments`, `numberOfComments`.
 
 From superclasses, via their traits:
@@ -86,7 +86,7 @@ class A {
     static final String NAME = "a";    // isClassSide = true, isFinal = true
     transient Object cache;            // isTransient = true
     volatile boolean ready;            // isVolatile = true
-    int a, b;                          // two Attributes, a and b, each typed int
+    int a, b;                          // two separate Attributes, a and b, each typed int, each with its own anchor
     int[] x, y[];                      // x : int[], y : int[][] (declarator brackets belong to the type)
     List<String> names;                // typing refers to a parametric type
     /** Javadoc. */ char c;           // comment attached through comments
@@ -95,6 +95,10 @@ interface I { int MAX = 10; }          // Attribute MAX: implicitly public stati
 enum E { ONE; int weight; }            // weight is an Attribute of E; ONE is not
 @interface Ann { int LIMIT = 3; }      // constant of an annotation type: Attribute (JLS 9.6)
 ```
+
+Fields of an anonymous or local class are Attributes whose `parentType` is
+that anonymous / local class; fields of a generic class are attached to the
+`ParametricClass` / `ParametricInterface` itself.
 
 Result for each: `name`, `parentType` = the declaring type, `typing`,
 `isClassSide` (static), `isFinal`, `isTransient`, `isVolatile`, `visibility`,
@@ -108,48 +112,37 @@ Result for each: `name`, `parentType` = the declaring type, `typing`,
 - Local variables, including `for` and `try`-with-resources variables and pattern bindings: `LocalVariable`.
 - Method, constructor, lambda and catch parameters: `Parameter`.
 - `this`, `super`, array `length`: `ImplicitVariable` (where the metamodel uses it).
-- A field of a library class that is only referenced, never declared in the sources: not an `Attribute` of an analysed type unless modelled as a stub (see Open questions).
+- A field of a library class that is only referenced, never declared in the sources: not a regular `Attribute`; it is a stub (see Parser rules).
+- Record components (`record P(int x)`): out of scope, no mapping yet (records must first be added to Famix).
 
 ## Parser rules
 
-- Create one `Attribute` per declarator; `int a, b;` shares modifiers, type
-  base, comments and annotations between both.
+- Create one `Attribute` per declarator, each a separate entity with its own
+  `sourceAnchor`; `int a, b;` repeats the modifiers, type base, comments and
+  annotations on both.
 - Set `name`, `parentType` (the container side; `parentType.attributes` is
   its derived opposite and must contain the attribute), and `typing`
   (an `EntityTyping` whose `typedEntity` is the attribute: both sides must agree).
 - Set `isClassSide`, `isFinal`, `isTransient`, `isVolatile` from the modifiers;
   default for each is `false`. Implicit modifiers (interface and annotation-type
   fields are `static final` and public) must be applied.
-- Set `visibility` from `public` / `protected` / `private` / none; the `isPublic`...
+- Set `visibility` to `'public'`, `'protected'`, `'private'`, or `'package'` when no modifier (package-private); the `isPublic`...
   properties derive from it.
 - Every read or write of the field in the code is an `Access` whose
   `candidates` contain the attribute (opposite `incomingAccesses`).
-- `isStub` defaults to `false`; set it only for an attribute standing for a
-  field whose declaration is not in the analysed sources.
+- `isStub` defaults to `false`. A field that is accessed but not declared in
+  the analysed sources gets a stub `Attribute` (`isStub = true`). If its
+  declaring type can be deduced, create that type too, marked stub, as
+  `parentType`; otherwise the stub has no parent.
+- Create the `sourceAnchor` yourself (it is flagged derived, but
+  `SourceAnchor.element` is the stored side). Never store source text:
+  `sourceText` is computed from the anchor.
+- Code in a field initialiser (`= expr`: accesses, invocations...) belongs to
+  the fake method `<Initializer>` (an `Initializer` entity) of the declaring
+  type, not to the attribute.
 - Do not set derived properties (metrics, `hasComments`, `isDead`...).
 
 ## Open questions
 
-1. `visibility` is a String with no value list in the sources. Which strings
-   (`public`, `protected`, `private`, and for package-private: nil, `package`?)
-   must the parser write?
-2. Source anchor of `int a, b;`: one anchor per declarator, or the whole
-   declaration (shared)? Same for comments and `sourceText`.
-3. Record components (JLS 8.10, `record P(int x, int y) {}`): each implies a
-   private final field plus an accessor. The metamodel has no record entity.
-   Should the parser create an `Attribute` per component, and in which parent
-   (`Class`)? Records are not yet settled.
-4. Fields of anonymous classes and local classes: which entity is `parentType`
-   and how are they named (affects `mooseName`)?
-5. Fields of a `ParametricClass` / `ParametricInterface` (generic type):
-   attached to the parametric entity (it has `attributes` too, per
-   `metamodel.md`) or to a generic/concrete counterpart?
-6. When must a stub `Attribute` be created (a field accessed but whose
-   declaring type is outside the sources), and with which `parentType`
-   (a stub type)?
-7. `sourceAnchor` is flagged derived on the entity while `SourceAnchor.element`
-   is the stored side: the parser must still create the anchor. Confirm.
-8. The initialiser expression of a field (`= expr`) has no property on
-   `Attribute`: accesses and invocations inside it need an owner (the
-   metamodel has `Initializer` for initialiser blocks). Which entity owns
-   them for a field initialiser?
+1. Is there one `<Initializer>` per class, or one per kind (static and
+   instance field initialisers)? (Assigned to #8.)

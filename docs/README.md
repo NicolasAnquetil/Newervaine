@@ -114,9 +114,9 @@ What a parser must do for any entity using this trait.
   metric) or the automatic opposite side of a stored property. A parser sets
   the non-derived side of a relation and ignores derived metrics, unless a page
   says otherwise.
-- **Stub**: `isStub` (trait `TCanBeStub`): the entity is incomplete, because
-  it is missing from or not imported with the analysed sources (for example, a
-  class known only by name from a library).
+- **Stub**: `isStub` (trait `TCanBeStub`): an entity known to exist because
+  it is used, but not declared in the analysed source code (for example, a
+  class or field of a library). See Modelling decisions.
 - **Source anchor**: `sourceAnchor`: a `SourceAnchor` entity linking an
   entity to its location in the source code (`SourceAnchor.element` is the
   opposite).
@@ -127,6 +127,27 @@ What a parser must do for any entity using this trait.
   declares a property.
 - **Open question**: a point the sources do not settle, left for the
   maintainers.
+
+## Modelling decisions
+
+Cross-cutting choices, valid for every page.
+
+- **Stubs**: an entity (attribute, method, class, package...) that is used
+  but not declared in the analysed sources is created with `isStub = true`.
+  If its parent can be deduced (the declaring type of an accessed field, the
+  package of a referenced class), the parent is created too and marked stub;
+  if not, the stub has no parent.
+- **Source text is never stored**: `sourceText` is computed from the source
+  position held by `sourceAnchor`. Each entity has its own anchor, created by
+  the parser (even though `sourceAnchor` is flagged derived on the entity side;
+  the stored side is `SourceAnchor.element`).
+- **Visibility** values are the strings `'public'`, `'protected'`, `'private'`
+  and `'package'` (package-private).
+- **Records** are out of scope: they need to be added to Famix first; no
+  mapping yet.
+- **Initialisers**: code executed by field initialisers (accesses,
+  invocations...) belongs to a fake method named `<Initializer>`, an
+  `Initializer` entity.
 
 ## Pages
 

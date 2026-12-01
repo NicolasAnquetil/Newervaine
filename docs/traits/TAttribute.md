@@ -36,8 +36,7 @@ Inherited from [TStructuralEntity](TStructuralEntity.md) (documented there):
 
 ## Open questions
 
-- Which entities may be `parentType` is stated by `TWithAttributes`
-  (`AnnotationType`, `Enum`, `Interface`, and `Class` / `Exception` through
-  `TClass`). Whether `ParametricClass` / `ParametricInterface` attributes are
-  attached to the parametric or the generic entity is not settled (see
-  [Attribute](../entities/Attribute.md)).
+None. `parentType` may be any `TWithAttributes`: `AnnotationType`, `Enum`,
+`Interface`, and `Class` / `Exception` through `TClass`, including the
+parametric ones, anonymous and local classes (see
+[Attribute](../entities/Attribute.md)).
