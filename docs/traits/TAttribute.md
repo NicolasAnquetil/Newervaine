@@ -25,18 +25,15 @@ Inherited from [TStructuralEntity](TStructuralEntity.md) (documented there):
 `name`, `typing`, `incomingAccesses`, `isStub`, `sourceAnchor`,
 `annotationInstances`, ...
 
-## Parser rules
+## Notes for the parser
 
-- `parentType` is the stored, container side: set it on every attribute; the
-  parent's `attributes` collection (derived) is its opposite and must contain
-  the attribute afterwards.
-- `mooseName` = parent type's mooseName + `.` + `name`; it depends on
-  `parentType` being set (setting the parent resets the cached name).
-- `hierarchyNestingLevel` is derived: do not set it.
+- `parentType` is the stored, container side; `attributes` on the parent is
+  its derived opposite.
+- `mooseName` = parent type's mooseName + `.` + `name`.
+- `hierarchyNestingLevel` is derived: not set.
 
 ## Open questions
 
 None. `parentType` may be any `TWithAttributes`: `AnnotationType`, `Enum`,
 `Interface`, and `Class` / `Exception` through `TClass`, including the
-parametric ones, anonymous and local classes (see
-[Attribute](../entities/Attribute.md)).
+parametric ones (see [Attribute](../entities/Attribute.md)).

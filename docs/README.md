@@ -1,14 +1,15 @@
 # FamixJava documentation
 
 Purpose: describe the FamixJava metamodel precisely enough that someone can
-write a Java to FamixJava parser (Java source in, FamixJava model out) from
-these pages alone, without reading any existing importer.
+later write a Java to FamixJava parser (Java source in, FamixJava model out)
+from these pages alone, without reading any existing importer. Phase 1 documents
+the metamodel, not the parser; parser decisions are kept apart in
+"Notes for the parser" sections.
 
 ## How to read
 
-- Start with the entity you must produce (`entities/<Name>.md`): what it
-  represents, which Java constructs create it, which look-alikes do not, and
-  the rules the parser must respect.
+- Start with the entity you need (`entities/<Name>.md`): what it represents,
+  which Java element it stands for, its properties.
 - Follow the links to trait pages (`traits/<TName>.md`) for inherited
   properties. A property is documented once, on the page that declares it
   (an entity page, or the trait page); other pages link to it.
@@ -35,7 +36,11 @@ Java semantics from the Java Language Specification (JLS).
 # <Name>
 
 ## Purpose
-One paragraph: what the entity represents, for a parser implementer.
+What the entity represents (from the Famix comment).
+
+## In Java
+Which Java program element it represents, with a short Java example; what it
+does not represent when a look-alike exists. Descriptive, one or two lines.
 
 ## Hierarchy
 - Superclass: `<Super>` (link)
@@ -53,19 +58,12 @@ the entity repeats):
 Grouped by trait (or superclass), each group linking to its page; one line
 of meaning per property, no full copy.
 
-## Produced by
-Java constructs that create this entity, each with a short Java example and
-the resulting entities / property values.
-
-## Not produced by
-Look-alike constructs that give another entity (name the entity).
-
-## Parser rules
-What must be set; opposites on both sides; parent / container; stub
-conditions; defaults.
+## Notes for the parser
+Optional, short: decisions already known about how a parser builds it. Not a
+specification.
 
 ## Open questions
-Points the sources and the JLS do not settle.
+Only about the metamodel itself: unclear meaning, contradictions in the sources.
 ````
 
 ## Trait page template
@@ -83,10 +81,11 @@ Entities implementing the trait (directly or via a super-trait).
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
 
-## Parser rules
-What a parser must do for any entity using this trait.
+## Notes for the parser
+Optional.
 
 ## Open questions
+Only about the metamodel itself.
 ````
 
 ## Glossary
@@ -116,7 +115,7 @@ What a parser must do for any entity using this trait.
   says otherwise.
 - **Stub**: `isStub` (trait `TCanBeStub`): an entity known to exist because
   it is used, but not declared in the analysed source code (for example, a
-  class or field of a library). See Modelling decisions.
+  class or field of a library). The parser side is in Notes for the parser.
 - **Source anchor**: `sourceAnchor`: a `SourceAnchor` entity linking an
   entity to its location in the source code (`SourceAnchor.element` is the
   opposite).
@@ -125,24 +124,23 @@ What a parser must do for any entity using this trait.
   (`mooseNameOn:` of `FamixTAttribute`).
 - **Declared in / from trait**: in `metamodel.md`, the entity or trait that
   declares a property.
-- **Open question**: a point the sources do not settle, left for the
-  maintainers.
+- **Open question**: a point about the metamodel itself (unclear meaning,
+  contradiction in the sources) that the sources do not settle.
 
-## Modelling decisions
+## Notes for the parser
 
-Cross-cutting choices, valid for every page.
+Decisions collected for phase 2 (the parser, #19). They are not part of the
+metamodel description; pages repeat only what is specific to them.
 
 - **Stubs**: an entity (attribute, method, class, package...) that is used
   but not declared in the analysed sources is created with `isStub = true`.
   If its parent can be deduced (the declaring type of an accessed field, the
   package of a referenced class), the parent is created too and marked stub;
   if not, the stub has no parent.
-- **Source text is never stored**: `sourceText` is computed from the source
-  position held by `sourceAnchor`. Each entity has its own anchor, created by
-  the parser (even though `sourceAnchor` is flagged derived on the entity side;
-  the stored side is `SourceAnchor.element`).
-- **Visibility** values are the strings `'public'`, `'protected'`, `'private'`
-  and `'package'` (package-private).
+- **Source anchors** are created by the parser (even though `sourceAnchor` is
+  flagged derived on the entity side; the stored side is
+  `SourceAnchor.element`). Source text is never stored: `sourceText` is
+  computed from the anchor.
 - **Records** are out of scope: they need to be added to Famix first; no
   mapping yet.
 - **Initialisers**: code executed by field initialisers (accesses,
