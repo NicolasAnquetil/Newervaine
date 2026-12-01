@@ -15,7 +15,7 @@ A pointer to a source. The source can be identified in several ways, as specifie
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| element | [TSourceEntity](TSourceEntity.md) | one | sourceAnchor | | | The entity this anchor is a source pointer for; opposite of `sourceAnchor`. |
+| element | TSourceEntity | one | sourceAnchor | | | The entity this anchor is a source pointer for; opposite of `sourceAnchor`. |
 | lineCount | Number | one | | yes | | Number of lines in the source text. |
 
 ## Open questions

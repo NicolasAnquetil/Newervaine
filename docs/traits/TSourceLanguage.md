@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The programming language in which an entity is written. It is used to dispatch entity actions that depend on the language (for example, formatting a source text). A language has a name and the entities written in it.
+The programming language in which an entity is written. It is used to dispatch entity actions that depend on the language (for example, formatting a source text). The entities written in it are reachable through `sourcedEntities`; the name is declared by [SourceLanguage](../entities/SourceLanguage.md).
 
 ## Used by
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A source anchor that connects a sourced entity to a file through a path, relative to the root of the analysed project, stored in `fileName`. The part of the file concerned is given by the entities using the trait (see [TIndexedFileNavigation](TIndexedFileNavigation.md)).
+A source anchor that connects a sourced entity to a file through a path, relative to the root of the analysed project, stored in `fileName`. No position is declared here; see [TIndexedFileNavigation](TIndexedFileNavigation.md).
 
 ## Used by
 
