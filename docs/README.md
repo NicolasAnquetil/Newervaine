@@ -22,7 +22,7 @@ the metamodel, not the parser.
 | Path | Content |
 |---|---|
 | `entities/<Name>.md` | one page per FamixJava entity (concrete model class) |
-| `traits/<TName>.md` | one page per trait |
+| `traits/<TName>.md` | one page per trait used by FamixJava entities |
 | `metamodel.md`, `metamodel.json` | generated inventory (entities, traits, properties) |
 
 Sources: structure (properties, types, opposites, flags) from the VerveineJ
@@ -47,8 +47,9 @@ does not represent when a look-alike exists. Descriptive, one or two lines.
 - Subclasses: ... or none
 
 ## Properties
-Own and redeclared properties (those with no trait, or whose declaration
-the entity repeats):
+Properties the entity declares itself, from no trait. Properties it
+redeclares from a trait are documented on the trait page and listed under
+Inherited properties.
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
