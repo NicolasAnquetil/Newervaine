@@ -83,7 +83,7 @@ From [TType](../traits/TType.md): `typeContainer` (one [TWithTypes](../traits/TW
 container, opposite `types`: the entity that declares this type),
 `incomingTypings` (many `TEntityTyping`, opposite `declaredType`, derived).
 
-From `TReferenceable` (page pending): `incomingReferences` (many `TReference`,
+From [TReferenceable](../traits/TReferenceable.md): `incomingReferences` (many `TReference`,
 opposite `referredEntity`, derived).
 
 From [TNamedEntity](../traits/TNamedEntity.md) and

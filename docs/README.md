@@ -127,3 +127,5 @@ Only about the metamodel itself.
 ## Pages
 
 Variables: [Variable](entities/Variable.md), [Attribute](entities/Attribute.md), [Parameter](entities/Parameter.md), [LocalVariable](entities/LocalVariable.md), [EnumValue](entities/EnumValue.md), [ImplicitVariable](entities/ImplicitVariable.md), [UnknownVariable](entities/UnknownVariable.md); traits [TStructuralEntity](traits/TStructuralEntity.md), [TAttribute](traits/TAttribute.md), [TParameter](traits/TParameter.md), [TLocalVariable](traits/TLocalVariable.md), [TEnumValue](traits/TEnumValue.md), [TImplicitVariable](traits/TImplicitVariable.md), [TUnknownVariable](traits/TUnknownVariable.md), [TAccessible](traits/TAccessible.md).
+
+Behaviour associations: [Access](entities/Access.md), [Invocation](entities/Invocation.md), [Reference](entities/Reference.md); traits [TAccess](traits/TAccess.md), [TInvocation](traits/TInvocation.md), [TReference](traits/TReference.md), [TReferenceable](traits/TReferenceable.md), [TInvocationsReceiver](traits/TInvocationsReceiver.md).

@@ -66,7 +66,7 @@ From [TStructuralEntity](../traits/TStructuralEntity.md), through its super-trai
 
 From [TWithComments](../traits/TWithComments.md): `comments` (many `TComment`, opposite `commentedEntity`, derived), `hasComments`, `numberOfComments`.
 
-From [Variable](Variable.md): `receivingInvocations` (many `TInvocation`, opposite `receiver`, derived), from `TInvocationsReceiver` (page pending).
+From [Variable](Variable.md): `receivingInvocations` (many `TInvocation`, opposite `receiver`, derived), from [TInvocationsReceiver](../traits/TInvocationsReceiver.md).
 
 From [NamedEntity](NamedEntity.md): `annotationInstances` and `numberOfAnnotationInstances`, from [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md). From [SourcedEntity](SourcedEntity.md): `numberOfJavaNullChecks` (derived).
 

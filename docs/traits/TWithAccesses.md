@@ -29,7 +29,7 @@ Via [TWithStatements](TWithStatements.md) and [TMethod](TMethod.md):
 |---|---|---|---|---|---|---|
 | accesses | TAccess | many | accessor | yes | | Accesses to variables made by this behaviour. |
 
-`Access` has no page yet.
+See [Access](../entities/Access.md) and [TAccess](TAccess.md).
 
 ## Open questions
 

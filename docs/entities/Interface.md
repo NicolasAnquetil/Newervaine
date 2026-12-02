@@ -44,8 +44,8 @@ public interface Shape {        // top-level interface
   [TWithComments](../traits/TWithComments.md),
   [TWithImports](../traits/TWithImports.md),
   [TImplementable](../traits/TImplementable.md), [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md),
-  [TWithMethods](../traits/TWithMethods.md), `TInvocationsReceiver`,
-  `TTypeArgument` (pages pending).
+  [TWithMethods](../traits/TWithMethods.md), [TInvocationsReceiver](../traits/TInvocationsReceiver.md),
+  `TTypeArgument` (page pending).
 - Subclasses: `ParametricInterface`.
 
 ## Properties
@@ -64,7 +64,7 @@ From [Type](Type.md): `isInnerClass`, the metric properties it redeclares
 `numberOfExternalProviders`, `numberOfInternalClients`,
 `numberOfInternalProviders`), and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
-from `TReferenceable` `incomingReferences`; from `TBound`
+from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from `TBound`
 `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
@@ -102,7 +102,7 @@ From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../tra
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
 `weightedMethodCount`.
 
-From `TInvocationsReceiver` (page pending): `receivingInvocations` (many
+From [TInvocationsReceiver](../traits/TInvocationsReceiver.md): `receivingInvocations` (many
 `TInvocation`, opposite `receiver`, derived). From `TTypeArgument` (page
 pending): `outgoingConcretizations` (many `TConcretization`, opposite
 `typeArgument`, derived).

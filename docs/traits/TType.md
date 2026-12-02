@@ -25,7 +25,7 @@ Extended by [TClass](TClass.md), [TEnum](TEnum.md) and
 [TPrimitiveType](TPrimitiveType.md).
 
 Extends [TNamedEntity](TNamedEntity.md), [TCanBeStub](TCanBeStub.md),
-`TReferenceable` (page pending) and `TEntityMetaLevelDependency` (external
+[TReferenceable](TReferenceable.md) and `TEntityMetaLevelDependency` (external
 trait, no page).
 
 ## Properties

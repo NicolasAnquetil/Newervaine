@@ -28,7 +28,7 @@ Via [TWithStatements](TWithStatements.md) and [TMethod](TMethod.md):
 |---|---|---|---|---|---|---|
 | outgoingReferences | TReference | many | referencer | yes | | References from this entity to other entities. |
 
-`Reference` has no page yet.
+See [Reference](../entities/Reference.md) and [TReference](TReference.md).
 
 ## Open questions
 
