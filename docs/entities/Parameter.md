@@ -6,8 +6,7 @@ One parameter in a behavioural declaration (method, lambda...).
 
 ## In Java
 
-A formal parameter (JLS 8.4.1, 8.8.1), a lambda parameter (JLS 15.27.1) or a
-catch parameter (JLS 14.20).
+A formal parameter (JLS 8.4.1, 8.8.1).
 
 ```java
 int addNumbers(final int a, String... rest) {   // two parameters: a (final, typing int), rest
@@ -24,11 +23,12 @@ What the metamodel offers:
   [TWithParameters](../traits/TWithParameters.md); the entities implementing
   it are [Method](Method.md), [Initializer](Initializer.md) and
   [ParametricMethod](ParametricMethod.md).
-- Lambda parameters: Famix says a parameter belongs to a behavioural
+- Famix says a parameter belongs to a behavioural
   declaration (method, lambda...), but no FamixJava entity represents a
   lambda (the Famix traits `TLambda` and `TWithLambdas` are not used), so the
   only containers a `Parameter` can have are those methods.
-- Catch parameters: the metamodel has no entity for a catch clause and no
+- Catch parameters (JLS 14.20) and lambda parameters (JLS 15.27.1): the
+  metamodel says nothing about them: no entity for a catch clause, and no
   property marking a `Parameter` or a [LocalVariable](LocalVariable.md) as one.
   `caughtExceptions` of [TWithExceptions](../traits/TWithExceptions.md) lists
   types, not variables.

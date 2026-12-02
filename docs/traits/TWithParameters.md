@@ -25,7 +25,6 @@ Via [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
 | parameters | TParameter | many | parentBehaviouralEntity | yes | | List of formal parameters declared by this behaviour. |
 | numberOfParameters | Number | one | | yes | | The number of parameters in a method. |
 
-
 ## Open questions
 
 None.

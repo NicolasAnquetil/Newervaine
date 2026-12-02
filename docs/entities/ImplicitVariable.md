@@ -17,18 +17,20 @@ class B extends A {
 
 What Famix says about them:
 
-- Famix names `self`, `super` and `thisContext` as examples of implicit
-  variables (the first and last are Smalltalk names).
+- Famix lists `self`, `super` and `thisContext` as examples of implicit
+  variables.
 - The Famix method `declaredType` answers the `typing`'s declared type when
   there is one; otherwise, for `self`, the enclosing class and, for `super`,
   the superclass of the enclosing class.
-- The Famix method `isSuper` is true when the `name` is `super`; `isSelf` is
-  left unimplemented.
+- The Famix method `isSuper` is true when the `name` is `super`; for
+  FamixJava, `isSelf` is true when the `name` is `this`.
+- The moose name is the moose name of the parent behaviour, `.`, then the
+  `name` (`mooseNameOn:` of `FamixJavaImplicitVariable`).
 - The container is `parentBehaviouralEntity`, a
   [TWithImplicitVariables](../traits/TWithImplicitVariables.md): [Method](Method.md),
   [Initializer](Initializer.md) or [ParametricMethod](ParametricMethod.md).
   The metamodel has no property marking an `ImplicitVariable` as `this`
-  rather than `super`, apart from the `name`.
+  rather than `super`, apart from the `name` tested by `isSelf` and `isSuper`.
 
 ## Hierarchy
 
@@ -71,4 +73,4 @@ From [NamedEntity](NamedEntity.md): `annotationInstances` and `numberOfAnnotatio
 
 ## Open questions
 
-What is the `name` of the `ImplicitVariable` standing for `this`? Famix `isSuper` tests the name `super`, `isSelf` is not implemented, and the examples Famix gives are `self` and `thisContext`.
+None.

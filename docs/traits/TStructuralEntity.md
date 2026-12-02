@@ -8,13 +8,14 @@ declared type (`typing`) that points to the type of the variable.
 ## In Java
 
 The variables of a Java program: fields, parameters, local variables, enum
-constants, `this` and `super`.
+constants, annotation type elements, `this` and `super`.
 
 ```java
 class A {
     int f;                       // Attribute
     void m(int p) { int l; }     // Parameter p, LocalVariable l
 }
+@interface Ann { int value(); }  // AnnotationTypeAttribute
 ```
 
 ## Used by

@@ -22,7 +22,6 @@ Via [TEnum](TEnum.md): [Enum](../entities/Enum.md).
 |---|---|---|---|---|---|---|
 | enumValues | TEnumValue | many | parentEnum | yes | | No Famix comment. |
 
-
 ## Open questions
 
 None.

@@ -12,7 +12,7 @@ has its own entity:
 | Java element | Entity |
 |---|---|
 | field (JLS 8.3) | [Attribute](Attribute.md) |
-| formal, lambda or catch parameter (JLS 8.4.1, 15.27.1, 14.20) | [Parameter](Parameter.md) |
+| formal parameter (JLS 8.4.1, 8.8.1) | [Parameter](Parameter.md) |
 | local variable (JLS 14.4) | [LocalVariable](LocalVariable.md) |
 | enum constant (JLS 8.9.1) | [EnumValue](EnumValue.md) |
 | `this`, `super` | [ImplicitVariable](ImplicitVariable.md) |
