@@ -9,7 +9,7 @@ An import association between two entities: an importing entity
 
 - [Import](../entities/Import.md) (directly).
 
-Extends `TAssociation` (page pending), which brings
+Extends [TAssociation](TAssociation.md), which brings
 [TSourceEntity](TSourceEntity.md) and `TAssociationMetaLevelDependency`
 (external trait, no page).
 

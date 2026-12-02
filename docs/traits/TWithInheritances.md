@@ -32,7 +32,7 @@ with its subclasses [Exception](../entities/Exception.md),
 | numberOfSubclasses | Number | one | | yes | | The number of subclasses of a class. |
 | numberOfDirectSubclasses | Number | one | | yes | | The number of direct subclasses. |
 
-`Inheritance` has no page yet.
+See [Inheritance](../entities/Inheritance.md).
 
 ## Open questions
 

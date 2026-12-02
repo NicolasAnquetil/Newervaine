@@ -29,7 +29,7 @@ Extends: [TNamedEntity](TNamedEntity.md), [THasSignature](THasSignature.md),
 [TWithLocalVariables](TWithLocalVariables.md),
 [TWithImplicitVariables](TWithImplicitVariables.md),
 [TWithStatements](TWithStatements.md), `TEntityMetaLevelDependency`,
-`TMethodMetrics`, `TTypedEntity` (pages pending).
+`TMethodMetrics` (page pending), [TTypedEntity](TTypedEntity.md).
 
 ## Properties
 

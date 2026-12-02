@@ -18,8 +18,10 @@ package p; class A extends B { int f; }  // Package, Class, Inheritance, Attribu
 
 Direct subclasses: [SourcedEntity](SourcedEntity.md) (program elements and
 annotations), and the relations and helpers `Access`, `Concretization`,
-`EntityTyping`, `Implementation`, `Import`, `Inheritance`, `Invocation`,
-`Reference`, `SourceAnchor`, `SourceLanguage` (pages pending).
+[EntityTyping](EntityTyping.md), [Implementation](Implementation.md),
+[Import](Import.md), [Inheritance](Inheritance.md), `Invocation`,
+`Reference`, `SourceAnchor`, `SourceLanguage` (pages pending for those
+without a link).
 
 ## Hierarchy
 
@@ -28,7 +30,8 @@ annotations), and the relations and helpers `Access`, `Concretization`,
   and `TAssociationMetaLevelDependency` are used further down; their
   properties are not known here.
 - Subclasses: [SourcedEntity](SourcedEntity.md), `Access`, `Concretization`,
-  `EntityTyping`, `Implementation`, `Import`, `Inheritance`, `Invocation`,
+  [EntityTyping](EntityTyping.md), [Implementation](Implementation.md),
+  [Import](Import.md), [Inheritance](Inheritance.md), `Invocation`,
   `Reference`, `SourceAnchor`, `SourceLanguage`.
 
 ## Properties

@@ -24,7 +24,7 @@ Directly: [Interface](../entities/Interface.md), `AnnotationType`;
 |---|---|---|---|---|---|---|
 | implementations | TImplementation | many | interface | yes | | Implementation relationships. |
 
-`Implementation` has no page yet.
+See [Implementation](../entities/Implementation.md).
 
 ## Open questions
 
