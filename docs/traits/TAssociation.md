@@ -21,6 +21,10 @@ code, calculated within a particular relationship. Famix's example: in
 `void a() { b(); c(); }`, the invocation from `a` to `b` and the one from `a`
 to `c` are bound together and navigated with `previous` and `next`.
 
+An association has a `sourceAnchor`, like other sourced entities; the range it
+covers for each association is listed on
+[IndexedFileAnchor](../entities/IndexedFileAnchor.md).
+
 ## Used by
 
 Through its sub-traits: [Inheritance](../entities/Inheritance.md) and

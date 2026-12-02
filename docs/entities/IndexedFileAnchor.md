@@ -24,6 +24,16 @@ The range an anchor covers (decision on #18):
 - A local variable: from its type to the end of its initializer, without
   the `;`.
 
+Associations have an anchor too:
+
+- An Access: the name of the variable where it is used (`x` in `x = 1`).
+- An Invocation: from the receiver to the closing `)` (`a.foo(1)`).
+- An EntityTyping: the type as written (`List<String>`).
+- An Inheritance or an Implementation: the type name after `extends` or
+  `implements`.
+- A Reference: the type name as written (`Foo` in `Foo.class`).
+- An Import: the whole `import …;` declaration.
+
 ## Hierarchy
 
 - Superclass: [SourceAnchor](SourceAnchor.md).
