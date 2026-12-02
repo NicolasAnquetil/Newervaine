@@ -9,6 +9,11 @@ The programming language in which entities are written ([TSourceLanguage](../tra
 The language Java itself: the Famix method `name` answers `'Java'`
 (`isJava` is true). It does not correspond to a program element.
 
+A model holds exactly one SourceLanguage, an instance of the Famix class
+`FamixJavaSourceLanguage` (decision on #18). No entity is linked to it: no
+FamixJava entity uses `TWithSourceLanguages`, the trait that would point to
+it (see [TSourceLanguage](../traits/TSourceLanguage.md)).
+
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
