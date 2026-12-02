@@ -15,6 +15,15 @@ first byte being 1, `endPos` being the last byte of the element) occupied by the
 class A { int f; }   // Class A: fileName 'p/A.java'; Attribute f: same file, a sub-range
 ```
 
+The range an anchor covers (decision on #18):
+
+- A declaration: from its first modifier or annotation (else its first
+  token) to its last byte, the closing `}` or `;` included.
+- A parameter: from its type to its name.
+- A type parameter: from its name to the end of its bound.
+- A local variable: from its type to the end of its initializer, without
+  the `;`.
+
 ## Hierarchy
 
 - Superclass: [SourceAnchor](SourceAnchor.md).
