@@ -68,8 +68,8 @@ subclass per kind):
   [TImportable](../traits/TImportable.md),
   [TPackageable](../traits/TPackageable.md),
   [TWithImports](../traits/TWithImports.md),
-  [TCanImplement](../traits/TCanImplement.md), [TTypeArgument](../traits/TTypeArgument.md), `TLCOMMetrics`,
-  `TClassMetrics` (Java trait) (pages pending).
+  [TCanImplement](../traits/TCanImplement.md), [TTypeArgument](../traits/TTypeArgument.md), [TLCOMMetrics](../traits/TLCOMMetrics.md),
+  [TClassMetrics](../traits/TClassMetrics.md) (Java trait).
 - Subclasses: [Exception](Exception.md), [ParametricClass](ParametricClass.md).
 
 ## Properties
@@ -117,9 +117,8 @@ From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (man
 [TConcretization](../traits/TConcretization.md), opposite `typeArgument`, derived: concretizations where
 this type is the type argument).
 
-From `TLCOMMetrics` (page pending): `lcom2`, `lcom3` (derived; lack of
-cohesion in methods 2 and 3). From `TClassMetrics` (Java trait, page
-pending): `numberOfAccessorMethods` (no Famix comment),
+From [TLCOMMetrics](../traits/TLCOMMetrics.md): `lcom2`, `lcom3` (derived; lack of
+cohesion in methods 2 and 3). From [TClassMetrics](../traits/TClassMetrics.md) (Java trait): `numberOfAccessorMethods` (no Famix comment),
 `numberOfConstructorMethods`, `numberOfPrivateMethods`,
 `numberOfProtectedMethods`, `numberOfPublicMethods` (derived; number of
 such methods in the class).

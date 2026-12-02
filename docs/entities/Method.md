@@ -150,7 +150,7 @@ From [TWithExceptions](../traits/TWithExceptions.md): `thrownExceptions`,
 `caughtExceptions`, `declaredExceptions` (many `TThrowable`, opposites
 `throwingEntities`, `catchingEntities`, `declaringEntities`).
 
-From `TMethodMetrics` (page pending): `cyclomaticComplexity` (The number of
+From [TMethodMetrics](../traits/TMethodMetrics.md): `cyclomaticComplexity` (The number of
 linear-independent paths through a method), `hierarchyNestingLevel` (The
 nesting level in the hierarchy), `numberOfAnnotationInstances`.
 
