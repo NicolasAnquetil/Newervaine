@@ -17,17 +17,18 @@ interface Sink<T extends Number> { }
 
 What the metamodel offers:
 
-- A parametric entity is always generic: Famix says parameterized (that is,
-  concrete) entities are not represented anymore, and that a parametric
-  entity has at least one type parameter. `typeParameters` (derived; opposite
+- Famix's deprecated methods on [TParametricEntity](../traits/TParametricEntity.md)
+  say that parameterized (that is, concrete) entities are not represented
+  anymore and that a parametric entity is always generic; `usesGenerics` adds
+  that it has at least one type parameter. `typeParameters` (derived; opposite
   `genericEntity`) holds its [TypeParameter](TypeParameter.md) entities.
   Famix: they can be any type except primitive types.
-- The type arguments of a use such as `Source<String>` are not an entity of their own:
-  they are the source of [Concretization](Concretization.md) entities, one
-  per type parameter, triggered by an association whose target is the generic
-  entity (see [TParametricAssociation](../traits/TParametricAssociation.md)).
-- The metamodel has no entity or property for raw types (JLS 4.8), for
-  instance `Source s;     // raw use of Source`.
+- Famix: a [Concretization](Concretization.md) is triggered by an association
+  whose target is a parametric entity (see
+  [TParametricAssociation](../traits/TParametricAssociation.md)). How a use of a
+  parameterized type is represented is an open question on
+  [Concretization](Concretization.md).
+- The metamodel has no entity or property for raw types (JLS 4.8).
 
 ## Hierarchy
 

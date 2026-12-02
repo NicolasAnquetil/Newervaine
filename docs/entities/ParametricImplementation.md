@@ -9,10 +9,10 @@ association that is linked to a parameter concretization).
 
 ## In Java
 
-The `implements` clause of a class (JLS 8.1.5) whose interface is a parameterized type (JLS 4.5), such as `Comparable<A>`.
+The `implements` clause of a class (JLS 8.1.5), as in `Implementation`, an association that carries concretizations. Example:
 
 ```java
-class A implements Comparable<A> { }   // Implementation A -> Comparable; A is a type argument for Comparable's type parameter
+class A implements Comparable<A> { }
 ```
 
 What the metamodel offers:

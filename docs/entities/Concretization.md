@@ -12,10 +12,8 @@ The binding of a type argument (JLS 4.5.1) to the type parameter (JLS 4.4) it
 instantiates.
 
 ```java
-class A<T> { }          // A: a ParametricClass; T: its TypeParameter
+class A<T> { }
 class B extends A<String> { }
-// Concretization: typeArgument String -> typeParameter T,
-// triggered by the association whose target is A (here the inheritance of B)
 ```
 
 What the metamodel offers:
@@ -42,9 +40,9 @@ What the metamodel offers:
 - Type parameters are the [TypeParameter](TypeParameter.md) entities;
   their `concretizations` (Famix: known concretizations of this type
   parameter) is the opposite of `typeParameter`.
-- Famix: a parametric entity is always generic; parameterized (concrete)
-  entities are not represented. The concretizations are what the metamodel
-  offers to relate a use of a parameterized type to the generic entity.
+- Famix: a Concretization is always triggered by another association whose
+  target is a parametric entity, whose generic parameter is the target of the
+  concretization.
 - Order of several concretizations: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
 
@@ -82,4 +80,4 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-None.
+How is a use of a parameterized type represented — `List<String> f;`, `class B extends A<String>`, `implements I<String>`, a call `<String>m()`, a static call `A.m()` on a generic class: which associations are Parametric*, and which Concretizations (type argument → type parameter) do they carry? Famix only says a Concretization is triggered by an association whose target is a parametric entity; the FamixTParametricEntity class comment still calls `Map<String,Collection>` the parametric entity of an attribute, while its deprecated methods say parameterized entities are no longer represented.

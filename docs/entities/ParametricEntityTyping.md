@@ -9,12 +9,12 @@ association that is linked to a parameter concretization).
 
 ## In Java
 
-The declared type of a variable or of a method when that type is a parameterized type (JLS 4.5), such as `List<String>`.
+The declared type of a variable or of a method (JLS 8.3, 8.4.5, 14.4), as in `EntityTyping`, an association that carries concretizations. Example:
 
 ```java
 class A {
-    List<String> f;                // EntityTyping: Attribute f -> List; String is a type argument
-    Map<String, Integer> m() { return null; }  // Method m -> Map; two type arguments
+    List<String> f;
+    Map<String, Integer> m() { return null; }
 }
 ```
 

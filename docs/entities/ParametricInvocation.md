@@ -9,13 +9,13 @@ association that is linked to a parameter concretization).
 
 ## In Java
 
-A method invocation (JLS 15.12) of a generic method (JLS 8.4.4) or of a method of a generic class, possibly with explicit type arguments (JLS 15.12).
+A method invocation (JLS 15.12), as in `Invocation`, an association that carries concretizations. Example:
 
 ```java
 class A {
     static <T> T id(T x) { return x; }
     void n() {
-        A.<String>id("a");   // Invocation from n; the candidate is the generic method id
+        A.<String>id("a");
     }
 }
 ```

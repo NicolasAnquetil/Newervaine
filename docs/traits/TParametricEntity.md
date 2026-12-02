@@ -18,15 +18,16 @@ interface Source<S> { }           // ParametricInterface Source
 
 What the metamodel offers:
 
-- Famix: since parameterized (that is, concrete) entities are not represented
-  anymore, a parametric entity is always generic and has at least one type
-  parameter. Its `isConcreteEntity`, `genericEntity` and `usesGenerics` methods
-  are deprecated for that reason.
+- Famix deprecates four methods of this trait (`genericEntity`,
+  `isConcreteEntity`, `isGenericEntity`, `usesGenerics`) with the message that
+  parameterized (that is, concrete) entities are not represented anymore and
+  that a parametric entity is always generic; `usesGenerics` adds that it has
+  at least one type parameter. The deprecated method `genericEntity` is not
+  the property `genericEntity` of [TTypeParameter](TTypeParameter.md).
 - The type parameters are [TypeParameter](../entities/TypeParameter.md)
-  entities, reached by `typeParameters`; the type arguments given where the
-  generic entity is used are tied to them by
-  [Concretization](../entities/Concretization.md) associations
-  (see [TParametricAssociation](TParametricAssociation.md)).
+  entities, reached by `typeParameters`. For the concretizations, see
+  [TParametricAssociation](TParametricAssociation.md) and
+  [Concretization](../entities/Concretization.md).
 - Raw types (JLS 4.8): the metamodel has no entity or property for them.
 
 ## Used by

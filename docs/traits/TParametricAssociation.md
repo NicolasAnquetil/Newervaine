@@ -6,13 +6,16 @@ Abstract: an association that is linked to a parameter concretization.
 
 ## In Java
 
-An association between entities that has a parametric entity as its target
-and so triggers concretizations: the `extends` and `implements` clauses, the
-declared type of a variable or method, an invocation, a reference.
+An association that carries concretizations (JLS 4.5): the Parametric*
+associations ([ParametricInheritance](../entities/ParametricInheritance.md),
+[ParametricImplementation](../entities/ParametricImplementation.md),
+[ParametricEntityTyping](../entities/ParametricEntityTyping.md),
+[ParametricInvocation](../entities/ParametricInvocation.md),
+[ParametricReference](../entities/ParametricReference.md)). Example:
 
 ```java
 class A<T> { }
-class B extends A<String> { }    // the inheritance B -> A triggers the concretization String -> T
+class B extends A<String> { }
 ```
 
 Famix: a [Concretization](../entities/Concretization.md) is always triggered by

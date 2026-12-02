@@ -9,14 +9,9 @@ association that is linked to a parameter concretization).
 
 ## In Java
 
-A reference to an entity manipulated as a variable (see [Reference](Reference.md)) that is linked to concretizations.
+A reference to an entity manipulated as a variable (see [Reference](Reference.md)), an association that carries concretizations.
 
-```java
-class A<T> { static void aStaticMethod() { } }
-void a() {
-    A.aStaticMethod();   // a Reference from a to the generic class A
-}
-```
+The sources do not say when a [Reference](Reference.md) is a `ParametricReference`.
 
 What the metamodel offers:
 

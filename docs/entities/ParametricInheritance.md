@@ -9,11 +9,11 @@ association that is linked to a parameter concretization).
 
 ## In Java
 
-The `extends` clause of a class (JLS 8.1.4) or of an interface (JLS 9.1.3) whose superclass or superinterface is a parameterized type (JLS 4.5), such as `A<String>`.
+The `extends` clause of a class (JLS 8.1.4) or of an interface (JLS 9.1.3), as in `Inheritance`, an association that carries concretizations. Example:
 
 ```java
 class A<T> { }
-class B extends A<String> { }   // Inheritance B -> A (the generic class); String is a type argument for T
+class B extends A<String> { }
 ```
 
 What the metamodel offers:
