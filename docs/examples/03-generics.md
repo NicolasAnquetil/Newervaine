@@ -35,7 +35,7 @@ class IntBox extends Box<Integer> { }
 
 ## Expected FamixJava model
 
-Conventions: see [README](README.md). References between rows are `id (name)`. Global choices: anchor ranges follow a provisional convention (GAP-1); `encoding` is not written (GAP-4); associations carry no anchor (GAP-2); packages carry no anchor (GAP-3); one entity per type (GAP-5); no SourceLanguage entity (GAP-6); stub properties limited to what the use shows (GAP-7).
+Conventions: see [README](README.md). References between rows are `id (name)`. Global choices: anchor ranges follow a provisional convention (G1); `encoding` is not written (G4); associations carry no anchor (G2); packages carry no anchor (G3); one entity per type (G5); no SourceLanguage entity (G6); stub properties limited to what the use shows (G7).
 
 ### Entities
 
@@ -44,18 +44,18 @@ Conventions: see [README](README.md). References between rows are `id (name)`. G
 | P1 | [Package](../entities/Package.md) | name=`util` |
 | P2 | [Package](../entities/Package.md) | name=`java`; isStub=true |
 | P3 | [Package](../entities/Package.md) | name=`lang`; isStub=true; parentPackage=P2 (java) |
-| T1 | [Class](../entities/Class.md) | name=`Number`; isStub=true; parentPackage=P3 (lang); typeContainer=P3 (lang) |
-| T2 | [Class](../entities/Class.md) | name=`Integer`; isStub=true; parentPackage=P3 (lang); typeContainer=P3 (lang); whether it exists at all (used only as the type argument of `Box<Integer>`): UNSETTLED: see [Concretization](../entities/Concretization.md) open question |
+| T1 | [Class](../entities/Class.md) | name=`Number`; isStub=true; parentPackage=P3 (lang); typeContainer=P3 (lang); entity kind: G12 |
+| T2 | [Class](../entities/Class.md) | name=`Integer`; isStub=true; parentPackage=P3 (lang); typeContainer=P3 (lang); whether it exists at all (used only as the type argument of `Box<Integer>`): UNSETTLED: see [Concretization](../entities/Concretization.md) open question; entity kind: G12 |
 | P4 | [Package](../entities/Package.md) | name=`util`; isStub=true; parentPackage=P2 (java) |
-| T3 | [Interface](../entities/Interface.md) | name=`List`; isStub=true; parentPackage=P4 (util); typeContainer=P4 (util); type of the stub: GAP-13 |
-| T4 | [PrimitiveType](../entities/PrimitiveType.md) | name=`int`; isStub: GAP-9 |
+| T3 | [Interface](../entities/Interface.md) | name=`List`; isStub=true; parentPackage=P4 (util); typeContainer=P4 (util); type of the stub: G24; entity kind: G12 |
+| T4 | [PrimitiveType](../entities/PrimitiveType.md) | name=`int`; isStub: G14 |
 | T5 | [ParametricClass](../entities/ParametricClass.md) | sourceAnchor=S1; name=`Box`; visibility=`public`; parentPackage=P1 (util); typeContainer=P1 (util); numberOfLinesOfCode: UNSETTLED: see [metrics](../metrics.md) open question |
-| T6 | [Class](../entities/Class.md) | sourceAnchor=S2; name=`IntBox`; parentPackage=P1 (util); typeContainer=P1 (util); numberOfLinesOfCode: UNSETTLED: see [metrics](../metrics.md) open question |
-| T7 | [TypeParameter](../entities/TypeParameter.md) | sourceAnchor=S3; name=`T`; genericEntity=T5 (Box); upperBound=T1 (Number); typeContainer: GAP-14 |
+| T6 | [Class](../entities/Class.md) | sourceAnchor=S2; name=`IntBox`; visibility=`package`; parentPackage=P1 (util); typeContainer=P1 (util); numberOfLinesOfCode: UNSETTLED: see [metrics](../metrics.md) open question |
+| T7 | [TypeParameter](../entities/TypeParameter.md) | sourceAnchor=S3; name=`T`; genericEntity=T5 (Box); upperBound=T1 (Number); typeContainer: G25 |
 | V1 | [Attribute](../entities/Attribute.md) | sourceAnchor=S4; name=`value`; visibility=`private`; parentType=T5 (Box) |
 | V2 | [Attribute](../entities/Attribute.md) | sourceAnchor=S5; name=`items`; visibility=`private`; parentType=T5 (Box) |
-| M1 | [Method](../entities/Method.md) | sourceAnchor=S6; name=`get`; signature=`get()`; visibility=`public`; parentType=T5 (Box); stored metrics: UNSETTLED: see [metrics](../metrics.md) open question |
-| M2 | [ParametricMethod](../entities/ParametricMethod.md) | sourceAnchor=S7; name=`pick`; signature=`pick(R)`; visibility=`public`; parentType=T5 (Box); stored metrics: UNSETTLED: see [metrics](../metrics.md) open question |
+| M1 | [Method](../entities/Method.md) | sourceAnchor=S6; name=`get`; signature=`get()`; visibility=`public`; kind: G26; parentType=T5 (Box); stored metrics: UNSETTLED: see [metrics](../metrics.md) open question |
+| M2 | [ParametricMethod](../entities/ParametricMethod.md) | sourceAnchor=S7; name=`pick`; signature=`pick(R)` (format: G15); visibility=`public`; parentType=T5 (Box); stored metrics: UNSETTLED: see [metrics](../metrics.md) open question |
 | T8 | [TypeParameter](../entities/TypeParameter.md) | sourceAnchor=S8; name=`R`; genericEntity=M2 (pick(R)) |
 | V3 | [Parameter](../entities/Parameter.md) | sourceAnchor=S9; name=`other`; parentBehaviouralEntity=M2 (pick(R)) |
 | M3 | [Method](../entities/Method.md) | sourceAnchor=S10; name=`count`; signature=`count()`; visibility=`public`; parentType=T5 (Box); stored metrics: UNSETTLED: see [metrics](../metrics.md) open question |
@@ -103,20 +103,4 @@ Totals: 19 entities (without anchors), 12 associations, 10 source anchors.
 
 ## Gaps found
 
-1. **GAP-1**: Which byte range a `sourceAnchor` covers for each entity (modifiers, annotations, comments, body, closing `;` included or not). Provisional convention used here: from the first modifier or annotation (else the first token of the declaration) to the last byte of the declaration (closing `}` or `;`); a parameter from its type to its name; a type parameter from its name to the end of its bound; a local variable from its type to the end of its initializer, without the `;`. Missing from: [IndexedFileAnchor](../entities/IndexedFileAnchor.md), [TSourceEntity](../traits/TSourceEntity.md).
-2. **GAP-2**: Whether associations (Access, Invocation, EntityTyping, Inheritance, Implementation, Reference, Import, ...) have a `sourceAnchor` and which range it covers; none is written here. Missing from: [TAssociation](../traits/TAssociation.md), [TSourceEntity](../traits/TSourceEntity.md).
-3. **GAP-3**: Whether a Package has a `sourceAnchor` (it spans several files); none is written here. Missing from: [Package](../entities/Package.md).
-4. **GAP-4**: The value of `encoding` of an anchor (and whether it is set); not written here. Missing from: [TFileAnchor](../traits/TFileAnchor.md).
-5. **GAP-5**: Whether one entity per type is shared by all uses in the model (one `String` for every typing); written that way here. Missing from: [README](../README.md) / [Type](../entities/Type.md).
-6. **GAP-6**: Whether entities are linked to a SourceLanguage entity (and to which instance); none is written here. Missing from: [SourceLanguage](../entities/SourceLanguage.md), [TSourceEntity](../traits/TSourceEntity.md).
-7. **GAP-7**: Which properties a stub carries beyond `name`, `isStub` and its container: the source reveals nothing else about a library entity (visibility, modifiers, typing of its members, its superclass); only what the use shows is written. Also which package a stub belongs to (taken from the fully qualified name or the import) and whether stub methods get a `signature`. Missing from: [TCanBeStub](../traits/TCanBeStub.md).
-8. **GAP-8**: Whether a top-level class sets both `parentPackage` and `typeContainer` (the package) or only one; both are written here. Missing from: [Class](../entities/Class.md), [Type](../entities/Type.md).
-9. **GAP-9**: Whether a PrimitiveType such as `int` is a stub (`isStub`) and what its `typeContainer` is; neither is written here. Missing from: [PrimitiveType](../entities/PrimitiveType.md), [TCanBeStub](../traits/TCanBeStub.md).
-10. **GAP-10**: Whether a class with no declared constructor gets an (implicit) default constructor Method, and whether an implicit `super()` call is an Invocation; none is written here. Missing from: [Method](../entities/Method.md), [Invocation](../entities/Invocation.md).
-11. **GAP-11**: Which entity (and which container) stands for `void` as a method result: a type named `void`, but its entity class is not named; written as `void` of unknown entity type. Missing from: [PrimitiveType](../entities/PrimitiveType.md), [Method](../entities/Method.md).
-12. **GAP-12**: Whether the package `java.lang` is one Package named `java.lang` or a Package `lang` whose `parentPackage` is the Package `java`; this example nests (reading of `name` as the basic name and of `mooseNameOn:`), with `isStub` true on each level. Missing from: [Package](../entities/Package.md) (it offers `parentPackage` but never says how a dotted package name is split).
-13. **GAP-13**: Whether the stub `java.util.List`, known only from `List<T>`, is an Interface or a ParametricInterface (with a stub TypeParameter `E`): the source of the program does not reveal that it is generic. Missing from: [ParametricInterface](../entities/ParametricInterface.md), [TCanBeStub](../traits/TCanBeStub.md).
-14. **GAP-14**: The container (`typeContainer`) of a TypeParameter, and whether a TypeParameter is a stub; none written. Missing from: [TypeParameter](../entities/TypeParameter.md).
-15. **GAP-15**: Which `signature` a method with a type-parameter-typed parameter gets: `pick(R)` (the name of the type variable) is written here; the erasure `pick(Object)` is not excluded by the docs. Missing from: [THasSignature](../traits/THasSignature.md).
-16. **GAP-16**: Whether the implicit bound `Object` of an unbounded type parameter (`R`) is recorded as `upperBound`; none written. Missing from: [TypeParameter](../entities/TypeParameter.md).
-17. **GAP-17**: Which type is the `importingEntity` of an Import when the file declares several types (here `Box`, the first one, is written): the metamodel has no compilation unit. Missing from: [Import](../entities/Import.md).
+Gaps hit by this example (descriptions and missing pages: [README](README.md#gaps-found-by-the-examples)): G1, G2, G3, G4, G5, G6, G7, G8, G12, G13, G14, G15, G17, G24, G25, G26, G27, G28.
