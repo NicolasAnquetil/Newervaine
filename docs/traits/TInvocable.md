@@ -28,7 +28,7 @@ Via [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
 |---|---|---|---|---|---|---|
 | incomingInvocations | TInvocation | many | candidates | yes | | Incoming invocations from other behaviours: the invocations that list this entity among their candidates. |
 
-`Invocation` has no page yet.
+See [Invocation](../entities/Invocation.md) and [TInvocation](TInvocation.md).
 
 ## Open questions
 

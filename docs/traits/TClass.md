@@ -19,7 +19,7 @@ Directly: [Class](../entities/Class.md). Via [TException](TException.md):
 [Exception](../entities/Exception.md). Also `ParametricClass` (through
 `Class`).
 
-Extends [TType](TType.md), `TInvocationsReceiver`, [TWithAttributes](TWithAttributes.md),
+Extends [TType](TType.md), [TInvocationsReceiver](TInvocationsReceiver.md), [TWithAttributes](TWithAttributes.md),
 [TWithInheritances](TWithInheritances.md), [TWithMethods](TWithMethods.md) and
 [TWithComments](TWithComments.md).
 

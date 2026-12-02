@@ -49,7 +49,7 @@ From [TStructuralEntity](../traits/TStructuralEntity.md), through its super-trai
 - [TCanBeStub](../traits/TCanBeStub.md): `isStub`.
 - [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor`, `numberOfLinesOfCode`, `numberOfLinesOfCodeWithMoreThanOneCharacter`, `sourceText`.
 
-From [Variable](Variable.md): `receivingInvocations` (many `TInvocation`, opposite `receiver`, derived), from `TInvocationsReceiver` (page pending).
+From [Variable](Variable.md): `receivingInvocations` (many `TInvocation`, opposite `receiver`, derived), from [TInvocationsReceiver](../traits/TInvocationsReceiver.md).
 
 From [NamedEntity](NamedEntity.md): `annotationInstances` and `numberOfAnnotationInstances`, from [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md). From [SourcedEntity](SourcedEntity.md): `numberOfJavaNullChecks` (derived).
 

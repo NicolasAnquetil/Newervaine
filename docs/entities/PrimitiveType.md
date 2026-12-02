@@ -52,7 +52,7 @@ the properties of [TType](../traits/TType.md).
 
 From [Type](Type.md): `isInnerClass`, and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
-from `TReferenceable` `incomingReferences`; from `TBound`
+from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from `TBound`
 `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from

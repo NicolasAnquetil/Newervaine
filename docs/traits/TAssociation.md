@@ -29,8 +29,11 @@ Through its sub-traits: [Inheritance](../entities/Inheritance.md) and
 `ParametricImplementation` ([TImplementation](TImplementation.md)),
 [EntityTyping](../entities/EntityTyping.md) and `ParametricEntityTyping`
 ([TEntityTyping](TEntityTyping.md)), [Import](../entities/Import.md)
-([TImport](TImport.md)), `Access`, `Concretization`, `Invocation`,
-`ParametricInvocation`, `Reference`, `ParametricReference` (pages pending).
+([TImport](TImport.md)), [Access](../entities/Access.md) ([TAccess](TAccess.md)), `Concretization`,
+[Invocation](../entities/Invocation.md) ([TInvocation](TInvocation.md)),
+`ParametricInvocation`, [Reference](../entities/Reference.md)
+([TReference](TReference.md)), `ParametricReference` (pages pending for the
+unlinked ones).
 No entity implements it directly.
 
 Extends [TSourceEntity](TSourceEntity.md) and

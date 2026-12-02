@@ -133,13 +133,12 @@ From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../tra
 `parentType`, derived), `numberOfAbstractMethods`, `numberOfMethods`,
 `tightClassCohesion`, `weightedMethodCount`. From `TWithComments`
 (see [TWithComments](../traits/TWithComments.md)): `comments`,
-`hasComments`, `numberOfComments`. From `TInvocationsReceiver` (page
-pending): `receivingInvocations` (many `TInvocation`, opposite `receiver`,
+`hasComments`, `numberOfComments`. From [TInvocationsReceiver](../traits/TInvocationsReceiver.md): `receivingInvocations` (many `TInvocation`, opposite `receiver`,
 derived).
 
 From [Type](Type.md): `isInnerClass`, and the properties inherited by
 `Type` from [TType](../traits/TType.md) (`typeContainer`, `incomingTypings`),
-`TReferenceable` (`incomingReferences`), `TBound`
+[TReferenceable](../traits/TReferenceable.md) (`incomingReferences`), `TBound`
 (`lowerBoundedWildcards`, `upperBoundedWildcards`), [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) (`name`, `isStub`),
 [TSourceEntity](../traits/TSourceEntity.md) (`sourceAnchor`,

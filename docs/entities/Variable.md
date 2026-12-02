@@ -22,7 +22,7 @@ has its own entity:
 ## Hierarchy
 
 - Superclass: [NamedEntity](NamedEntity.md).
-- Traits: `TInvocationsReceiver` (page pending).
+- Traits: [TInvocationsReceiver](../traits/TInvocationsReceiver.md).
 - Subclasses: [Attribute](Attribute.md),
   [AnnotationTypeAttribute](AnnotationTypeAttribute.md),
   [EnumValue](EnumValue.md), [ImplicitVariable](ImplicitVariable.md),
@@ -38,7 +38,7 @@ has its own entity:
 
 ## Inherited properties
 
-From `TInvocationsReceiver` (page pending): `receivingInvocations` (many
+From [TInvocationsReceiver](../traits/TInvocationsReceiver.md): `receivingInvocations` (many
 `TInvocation`, opposite `receiver`, derived: the invocations performed on
 this entity, considered as their receiver).
 

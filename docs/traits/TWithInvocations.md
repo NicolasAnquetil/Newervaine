@@ -27,7 +27,7 @@ Via [TWithStatements](TWithStatements.md) and [TMethod](TMethod.md):
 | outgoingInvocations | TInvocation | many | sender | yes | | Outgoing invocations sent by this behaviour. |
 | numberOfOutgoingInvocations | Number | one | | yes | | The number of invocations in a method. |
 
-`Invocation` has no page yet.
+See [Invocation](../entities/Invocation.md) and [TInvocation](TInvocation.md).
 
 ## Open questions
 
