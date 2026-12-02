@@ -14,7 +14,7 @@ enum or annotation type (JLS 8.4, 8.8, 9.4).
 Directly: [Type](../entities/Type.md), hence [Class](../entities/Class.md),
 [Interface](../entities/Interface.md), [Enum](../entities/Enum.md),
 [Exception](../entities/Exception.md),
-[PrimitiveType](../entities/PrimitiveType.md), `AnnotationType`,
+[PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md),
 `ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`;
 [Interface](../entities/Interface.md) and [Enum](../entities/Enum.md) also
 implement it directly. Extended by [TClass](TClass.md).

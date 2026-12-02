@@ -16,7 +16,7 @@ class A { private int count; }   // count is an attribute of A
 
 [Attribute](../entities/Attribute.md) (directly), and
 [AnnotationTypeAttribute](../entities/AnnotationTypeAttribute.md) through
-`TAnnotationTypeAttribute`.
+[TAnnotationTypeAttribute](TAnnotationTypeAttribute.md).
 
 ## Properties
 

@@ -27,7 +27,7 @@ class A {
 [LocalVariable](../entities/LocalVariable.md),
 [Parameter](../entities/Parameter.md),
 [UnknownVariable](../entities/UnknownVariable.md), through their own trait
-([TAttribute](TAttribute.md), `TAnnotationTypeAttribute`,
+([TAttribute](TAttribute.md), [TAnnotationTypeAttribute](TAnnotationTypeAttribute.md),
 [TEnumValue](TEnumValue.md), [TImplicitVariable](TImplicitVariable.md),
 [TLocalVariable](TLocalVariable.md), [TParameter](TParameter.md),
 [TUnknownVariable](TUnknownVariable.md)).

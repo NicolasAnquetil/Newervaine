@@ -19,7 +19,7 @@ Famix adds the method `declaredType`, which answers the declared type of the
 ## Used by
 
 Through [TStructuralEntity](TStructuralEntity.md): [Attribute](../entities/Attribute.md),
-`AnnotationTypeAttribute`, [EnumValue](../entities/EnumValue.md),
+[AnnotationTypeAttribute](../entities/AnnotationTypeAttribute.md), [EnumValue](../entities/EnumValue.md),
 [ImplicitVariable](../entities/ImplicitVariable.md),
 [LocalVariable](../entities/LocalVariable.md),
 [Parameter](../entities/Parameter.md),

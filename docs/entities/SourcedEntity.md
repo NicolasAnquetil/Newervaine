@@ -19,14 +19,14 @@ class A { }          // Class (a NamedEntity)
 ```
 
 Subclasses: [NamedEntity](NamedEntity.md), `Comment`,
-`AnnotationInstance`, `AnnotationInstanceAttribute` (pages pending).
+[AnnotationInstance](AnnotationInstance.md), [AnnotationInstanceAttribute](AnnotationInstanceAttribute.md).
 
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TSourceEntity](../traits/TSourceEntity.md).
-- Subclasses: [NamedEntity](NamedEntity.md), `Comment`, `AnnotationInstance`,
-  `AnnotationInstanceAttribute`.
+- Subclasses: [NamedEntity](NamedEntity.md), `Comment`, [AnnotationInstance](AnnotationInstance.md),
+  [AnnotationInstanceAttribute](AnnotationInstanceAttribute.md).
 
 ## Properties
 

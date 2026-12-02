@@ -20,7 +20,7 @@ What the metamodel offers:
   ([TCanImplement](../traits/TCanImplement.md): a [Class](Class.md) or an
   [Exception](Exception.md)) and its target as the `interface`
   ([TImplementable](../traits/TImplementable.md): an
-  [Interface](Interface.md) or an `AnnotationType`).
+  [Interface](Interface.md) or an [AnnotationType](AnnotationType.md)).
 - A class can implement several interfaces: `interfaceImplementations` is
   `many`.
 - A Java enum may also have an `implements` clause (JLS 8.9); `Enum` does not

@@ -19,7 +19,7 @@ type entities stand for and for where a type can be declared.
 Directly: [Type](../entities/Type.md), hence all its subclasses:
 [Class](../entities/Class.md), [Interface](../entities/Interface.md),
 [Enum](../entities/Enum.md), [Exception](../entities/Exception.md),
-[PrimitiveType](../entities/PrimitiveType.md), `AnnotationType`,
+[PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md),
 `ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`.
 Extended by [TClass](TClass.md), [TEnum](TEnum.md) and
 [TPrimitiveType](TPrimitiveType.md).

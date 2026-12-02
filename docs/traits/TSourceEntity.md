@@ -10,7 +10,7 @@ language."
 ## Used by
 
 - [SourcedEntity](../entities/SourcedEntity.md) (directly), hence every
-  entity below it (`NamedEntity`, `Comment`, `AnnotationInstance`, ...).
+  entity below it (`NamedEntity`, `Comment`, [AnnotationInstance](../entities/AnnotationInstance.md), ...).
 
 ## Properties
 

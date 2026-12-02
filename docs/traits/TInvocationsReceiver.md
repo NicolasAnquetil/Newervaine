@@ -29,7 +29,7 @@ in [TInvocation](TInvocation.md) is `TInvocationsReceiver`.
 [LocalVariable](../entities/LocalVariable.md),
 [EnumValue](../entities/EnumValue.md),
 [ImplicitVariable](../entities/ImplicitVariable.md),
-[UnknownVariable](../entities/UnknownVariable.md), `AnnotationTypeAttribute`;
+[UnknownVariable](../entities/UnknownVariable.md), [AnnotationTypeAttribute](../entities/AnnotationTypeAttribute.md);
 [Interface](../entities/Interface.md) and its subclass `ParametricInterface`;
 [Enum](../entities/Enum.md); through [TClass](TClass.md),
 [Class](../entities/Class.md) and its subclasses

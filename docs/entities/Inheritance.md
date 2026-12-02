@@ -22,7 +22,7 @@ What the metamodel offers:
 - Famix defines the source of the association as the `subclass` and its target
   as the `superclass`. Both ends are a
   [TWithInheritances](../traits/TWithInheritances.md): a [Class](Class.md), an
-  [Interface](Interface.md), an [Enum](Enum.md) or an `AnnotationType`.
+  [Interface](Interface.md), an [Enum](Enum.md) or an [AnnotationType](AnnotationType.md).
 - A class has at most one `extends` clause with one class (JLS 8.1.4), an
   interface can extend several interfaces (JLS 9.1.3). `superInheritances` of
   [TWithInheritances](../traits/TWithInheritances.md) is `many`.
