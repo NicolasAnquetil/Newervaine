@@ -30,6 +30,10 @@ class A { }             // A belongs to the package a.b.c
   writes the parent package's name, a dot, then the name.
 - FamixJava represents Java packages with `Package`; Famix's generic
   Namespace does not exist in FamixJava.
+- A Package has no `sourceAnchor`: a Java package spans several files
+  (decision on #18). Its `numberOfLinesOfCode` is then the sum of those of
+  its contained entities (Famix `computeNumberOfLinesOfCode`, see
+  [metrics](../metrics.md)).
 
 ## Hierarchy
 
