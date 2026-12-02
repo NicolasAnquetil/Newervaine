@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Abstract: metrics counting the methods of a class by visibility and by kind
-(public, protected, private, accessor, constructor). Famix gives no trait
-comment.
+Abstract: method-count metrics of a class.
 
 ## In Java
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Abstract: metrics of a method. Famix gives no trait comment.
+Abstract: metrics of a method.
 
 ## In Java
 

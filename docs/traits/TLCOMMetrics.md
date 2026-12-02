@@ -2,8 +2,7 @@
 
 ## Purpose
 
-Abstract: lack of cohesion in methods metrics of a class. Famix gives no
-trait comment.
+Abstract: lack of cohesion metrics of a class.
 
 ## In Java
 

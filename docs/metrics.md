@@ -28,7 +28,7 @@ trait comments, `FMComment` pragmas and the methods of
 |---|---|---|---|
 | `cyclomaticComplexity` | [Method](entities/Method.md) | `TMethodMetrics` | Famix comment: The number of linear-independent paths through a method. Famix method `computeCyclomaticComplexity` (used when no value is held) computes nothing: it answers a non-existent metric value. |
 | `numberOfConditionals` | [Method](entities/Method.md) | [Method](entities/Method.md) | Famix comment (`TMethod`): The number of conditionals in a method. Famix holds the value as given and answers a non-existent metric value when none is held. |
-| `numberOfLinesOfCode` | [Access](entities/Access.md), [AnnotationTypeAttribute](entities/AnnotationTypeAttribute.md), [Attribute](entities/Attribute.md), [Class](entities/Class.md), [Comment](entities/Comment.md), [Concretization](entities/Concretization.md), [EntityTyping](entities/EntityTyping.md), [Enum](entities/Enum.md), [EnumValue](entities/EnumValue.md), [Exception](entities/Exception.md), [Implementation](entities/Implementation.md), [ImplicitVariable](entities/ImplicitVariable.md), [Import](entities/Import.md), [Inheritance](entities/Inheritance.md), [Invocation](entities/Invocation.md), [LocalVariable](entities/LocalVariable.md), [Method](entities/Method.md), [Package](entities/Package.md), [Parameter](entities/Parameter.md), [PrimitiveType](entities/PrimitiveType.md), [Reference](entities/Reference.md), [SourcedEntity](entities/SourcedEntity.md), [Type](entities/Type.md), [UnknownVariable](entities/UnknownVariable.md) | [TSourceEntity](traits/TSourceEntity.md) | Famix comment: The number of lines of code in a method. Famix method `computeNumberOfLinesOfCode` (used when no value is held): the `lineCount` of the source anchor if the entity has one (the lines of the text between its positions, no filtering of blank or comment lines in the method); else the line count of `sourceText` if not empty; else, for a container entity that is not a stub, the sum of `numberOfLinesOfCode` of its contained entities; otherwise no value. |
+| `numberOfLinesOfCode` | [Access](entities/Access.md), [AnnotationTypeAttribute](entities/AnnotationTypeAttribute.md), [Attribute](entities/Attribute.md), [Class](entities/Class.md), [Comment](entities/Comment.md), [Concretization](entities/Concretization.md), [EntityTyping](entities/EntityTyping.md), [Enum](entities/Enum.md), [EnumValue](entities/EnumValue.md), [Exception](entities/Exception.md), [Implementation](entities/Implementation.md), [ImplicitVariable](entities/ImplicitVariable.md), [Import](entities/Import.md), [Inheritance](entities/Inheritance.md), [Invocation](entities/Invocation.md), [LocalVariable](entities/LocalVariable.md), [Method](entities/Method.md), [Package](entities/Package.md), [Parameter](entities/Parameter.md), [PrimitiveType](entities/PrimitiveType.md), [Reference](entities/Reference.md), [SourcedEntity](entities/SourcedEntity.md), [Type](entities/Type.md), [UnknownVariable](entities/UnknownVariable.md) | [TSourceEntity](traits/TSourceEntity.md) | Famix comment: The number of lines of code in a method. Famix method `computeNumberOfLinesOfCode` (used when no value is held): the `lineCount` of the source anchor if the entity has one (the lines of the anchor text, blank and comment lines included); else the line count of `sourceText` if not empty; else, for a container entity that is not a stub, the sum of `numberOfLinesOfCode` of its contained entities; otherwise no value. `TWithStatements` overrides `shouldCountChildrenForLinesOfCodeIfNoSourceAnchor` to return false, so a method without anchor or text has no value. |
 | `numberOfStatements` | [Method](entities/Method.md) | [TWithStatements](traits/TWithStatements.md) | Famix comment (`TWithStatements`): The number of statements in a class (the trait is used by methods). Famix holds the value as given and answers a non-existent metric value when none is held. `TWithStatements` itself declares it derived. |
 
 ## Derived metrics (derived = true)
@@ -98,18 +98,18 @@ Facts, for the maintainers; see also the inconsistencies in
 
 - `numberOfStatements`: [TWithStatements](traits/TWithStatements.md)
   declares it derived; `Method` redeclares it stored (`metamodel.md`,
-  inconsistencies). Famix `TWithStatements` holds a given value and has no
-  computation.
+  inconsistencies). Famix does not flag it derived (VerveineJ `TWithStatements`
+  does); its `TWithStatements` holds a given value and has no computation.
 - `numberOfAnnotationInstances` is declared twice for `Method`, `Initializer`
   and `ParametricMethod`: by [TMethodMetrics](traits/TMethodMetrics.md) and by
   [TWithAnnotationInstances](traits/TWithAnnotationInstances.md)
   (`metamodel.md`, inconsistencies). Both declare it derived.
 - `hierarchyNestingLevel` is declared by three traits with three Famix
   definitions: `TWithInheritances` (types), `TAttribute` and `TMethodMetrics`.
-- `numberOfLinesOfCode` and `cyclomaticComplexity` are stored (not derived)
-  in VerveineJ, while Famix has a method that computes a value when none is
-  held (`computeNumberOfLinesOfCode`, `computeCyclomaticComplexity`, the latter
-  answers no value). Conversely `weightOfAClass` is derived, but its Famix
+- Famix and VerveineJ agree on the flags of `numberOfLinesOfCode`,
+  `cyclomaticComplexity`, `numberOfConditionals` (stored) and `weightOfAClass`
+  (derived). But `computeCyclomaticComplexity` (`FamixTWithStatements`) answers
+  `notExistentMetricValue`, and `weightOfAClass` is derived yet its Famix
   method computes nothing.
 - The Famix comment of `numberOfLinesOfCode` says "in a method", although
   `TSourceEntity` is declared by every sourced entity.
@@ -124,15 +124,13 @@ Facts, for the maintainers; see also the inconsistencies in
 
 ## Open questions
 
-- `numberOfLinesOfCode` (stored): are blank lines and comment lines counted?
-  The Famix comment says lines of code; the Famix computation counts the lines
-  of the source text of the entity, and `numberOfLinesOfCodeWithMoreThanOneCharacter`
-  exists as a separate metric.
-- `cyclomaticComplexity` (stored): which Java constructs add a
-  linear-independent path (`if`, loops, `case`, `catch`, `&&`, `||`, `?:`)?
-  Famix gives only the comment.
-- `numberOfConditionals` (stored): which Java constructs are conditionals?
-  Famix gives only the comment.
-- `numberOfStatements` (stored): which Java constructs count as one statement
-  (a block, a local variable declaration, an expression statement)? The Famix
-  comment says "in a class" but the property is used by methods.
+- `numberOfLinesOfCode` (stored): what does the stored value count, in
+  particular are blank lines and comment lines counted? The Famix comment says
+  lines of code; Famix computes it as the lines of the anchor text, and
+  `numberOfLinesOfCodeWithMoreThanOneCharacter` exists as a separate metric.
+- `cyclomaticComplexity` (stored): what does the value count? Neither the Famix
+  comment nor any method states it.
+- `numberOfConditionals` (stored): what does the value count? Neither the Famix
+  comment nor any method states it.
+- `numberOfStatements` (stored): what does the value count? Neither the Famix
+  comment nor any method states it.
