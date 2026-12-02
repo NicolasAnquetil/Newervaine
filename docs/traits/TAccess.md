@@ -35,7 +35,7 @@ Extends [TAssociation](TAssociation.md).
 |---|---|---|---|---|---|---|
 | accessor | TWithAccesses | one | accesses | | | Behavioural entity making the access to the variable. From-side of the association. |
 | candidates | TAccessible | many | incomingAccesses | yes | | Variables that can be the accessed variable. To-side of the association. Most of the time it will be only one variable, but some languages might have several candidates. |
-| isRead | Boolean | one | | yes | | Read access. Famix: the negation of `isWrite`. |
+| isRead | Boolean | one | | yes | | Read access. Famix: false when `isWrite` is unset, otherwise the negation of `isWrite`. |
 | isReadWriteUnknown | Boolean | one | | yes | | No Famix comment. Famix computes it as: `isWrite` is unset. |
 | isWrite | Boolean | one | | | | Write access. Default value: false. |
 

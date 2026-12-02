@@ -35,10 +35,7 @@ What the metamodel offers:
   `Wildcard`, `ParametricClass`, `ParametricInterface`). A [Method](Method.md)
   and an [Attribute](Attribute.md) are not `TReferenceable`.
 - What Famix says references are: the entity manipulated as a variable (the
-  three cases above). The class `X` in `X.class` (JLS 15.8.2) or as the
-  qualifier of a static method call `X.m()` (JLS 15.12) is a type, so the
-  metamodel can hold it as `referredEntity`; Famix lists the static call case.
-  It does not mention `X.class`.
+  three cases above).
 - Method references `X::m` (JLS 15.13): Famix says a method referenced as a
   method and not as a method invocation gives a reference, and that in Java we
   can reference methods; but no `Method` is `TReferenceable` in FamixJava (see
@@ -85,8 +82,7 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-- Famix says (`TReference`, `TReferenceable`) that a method referenced as a
-  method gives a `Reference` and that in Java methods can be referenced, but in
-  FamixJava only types are `TReferenceable`: a `Method` cannot be the
-  `referredEntity` of a `Reference`. Can a method reference `X::m` be
-  represented by a `Reference` in FamixJava?
+- Famix says that in Java methods can be referenced (a method referenced as a
+  method gives a `Reference`), but no `Method` is `TReferenceable` in
+  FamixJava, so a `Method` cannot be the `referredEntity`: which holds for a
+  method reference `X::m` (JLS 15.13)?

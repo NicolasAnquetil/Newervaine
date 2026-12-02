@@ -46,16 +46,14 @@ What the metamodel offers:
   `isSelfInvocation` (the receiver is an implicit variable `self`; `this` in
   FamixJava) and `isSuperInvocation` (the receiver is an implicit variable
   `super`).
-- `signature` is a `String`, the signature of the message being sent. For
-  FamixJava, a new `Invocation` has the signature `nosignature` until it is
-  set. Same convention as methods: name and types of the parameters (see
-  [THasSignature](../traits/THasSignature.md)).
-- Class instance creation `new B()` (JLS 15.9): Famix says it is an invocation
-  of the (default) constructor, and not a [Reference](Reference.md). A
-  constructor is a [Method](Method.md), a [TInvocable](../traits/TInvocable.md).
-- Explicit constructor invocations `this(...)` and `super(...)` (JLS 8.8.7.1):
-  the sources do not mention them. `this` and `super` are
-  [ImplicitVariable](ImplicitVariable.md)s, which can be receivers.
+- `signature` is a `String`, the signature of the message being sent
+  (Famix). For FamixJava, a new `Invocation` has the signature `nosignature`
+  until it is set. For the signature of a method, see
+  [THasSignature](../traits/THasSignature.md).
+- Class instance creation `new B()` (JLS 15.9): Famix says `new B()` is an
+  invocation of the default constructor, and not a [Reference](Reference.md).
+- Famix does not mention explicit constructor invocations `this(...)` and
+  `super(...)` (JLS 8.8.7.1).
 - A method reference `X::m` (JLS 15.13) is not a method invocation: see
   [Reference](Reference.md).
 - Order of several invocations: `previous` and `next` of

@@ -13,8 +13,9 @@ towards the same receiver and the same message.
 
 ## In Java
 
-The method invocation expressions (JLS 15.12) and the class instance creations
-(JLS 15.9) of a method body, see [Invocation](../entities/Invocation.md).
+The method invocation expressions (JLS 15.12) of a method body, see
+[Invocation](../entities/Invocation.md). Famix says that `new B()` (JLS 15.9)
+is an invocation of the default constructor.
 
 ```java
 void n(A other) { other.m(); }   // sender n, receiver other, signature m(), candidates: A.m and its overriding methods
@@ -36,7 +37,7 @@ Extends [TAssociation](TAssociation.md) and
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
 | candidates | TInvocable | many | incomingInvocations | | | List of candidate behavioural entities for receiving the invocation. To-side of the association. |
-| receiver | TInvocationsReceiver | one | receivingInvocations | | | Named entity (variable, class...) receiving the invocation. |
+| receiver | TInvocationsReceiver | one | receivingInvocations | | | Named entity (variable, class...) receiving the invocation. To-side of the association. |
 | sender | TWithInvocations | one | outgoingInvocations | | | Behavioural entity making the call. From-side of the association. |
 
 `signature` comes from [THasSignature](THasSignature.md).

@@ -36,11 +36,12 @@ What the metamodel offers:
   most of the time there is only one candidate, but some languages might have
   several.
 - Read versus write: `isWrite` is a `Boolean`, false by default, and Famix
-  answers false when it is unset. `isRead` is derived and is the negation of
-  `isWrite`. `isReadWriteUnknown` is derived and is true when `isWrite` is
-  unset. There is no value for an access that both reads and writes, as
-  `x += 1` (JLS 15.26.2) or `x++` (JLS 15.14.2) do: since `isRead` is the
-  negation of `isWrite`, an access is a read or a write, not both.
+  answers false when it is unset. `isRead` is derived: false when `isWrite` is
+  unset, otherwise the negation of `isWrite`. `isReadWriteUnknown` is derived
+  and is true when `isWrite` is unset: an unset access is neither read nor
+  write. `isWrite` is a single `Boolean`; the metamodel has no way to mark an
+  access as both read and write (such as `x += 1`, JLS 15.26.2, or `x++`,
+  JLS 15.14.2).
 - Famix has no property telling the access of a field through `this.x` from the
   access of a field named `x` alone: the receiver of the access is not recorded
   in `Access`.
