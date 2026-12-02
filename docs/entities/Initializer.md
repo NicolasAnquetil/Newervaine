@@ -101,5 +101,4 @@ From [ContainerEntity](ContainerEntity.md): `types`, `numberOfClasses`,
 
 ## Open questions
 
-How a constructor is identified (`isConstructor`, redefined here): see the open
-question on [Method](Method.md).
+None.

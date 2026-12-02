@@ -13,8 +13,8 @@ formal parameters (JLS 8.4.2, 8.8.2); the return type is not part of it.
 int add(int a, int b) { return a + b; }   // JLS signature: add(int, int)
 ```
 
-The metamodel stores the signature in a single `String`. Famix does not
-define its format; see the open question on [Method](../entities/Method.md).
+The metamodel stores the signature in a single `String`: the name of the
+method and the types of its parameters, as in the JLS signature.
 
 ## Used by
 

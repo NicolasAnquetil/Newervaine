@@ -39,12 +39,12 @@ What the metamodel offers:
   [Interface](Interface.md). Famix's `isMethodDefinition` is false for an
   abstract method and, in an interface, true only for a default or static
   method.
-- Constructors (JLS 8.8): there is no `Constructor` entity; `isConstructor`
-  is a derived property. In Famix, `Method>>isConstructor` answers `false`
-  whatever the `kind`. `THasKind` has `beConstructor` (sets `kind` to
-  constructor) and its own `isConstructor` (`kind` equal to constructor),
-  both deprecated in favour of a language-specific `isConstructor` on the
-  method (see the open question).
+- Constructors (JLS 8.8): there is no `Constructor` entity. A constructor is
+  what Java considers a constructor; it is recognised by its name, equal to
+  the name of its class, and by having no return type (typing nil or a
+  declared type named `void`), the criterion of
+  `FamixJavaInitializer>>isConstructor`. `isConstructor` is derived.
+  `THasKind` has `beConstructor` and a `constructor` kind, both deprecated.
 - Static and instance initializers (JLS 8.7, 8.6) and field initializers are
   [Initializer](Initializer.md), a subclass of `Method`. A `Method` answers
   `isInitializer` false.
@@ -64,8 +64,9 @@ What the metamodel offers:
   makes; there is no entity for a statement.
 - Classes declared in the body are contained in the
   method (a `Method` is a [ContainerEntity](ContainerEntity.md): `types`).
-- Signature: `signature` is a `String`; its format is not defined by the
-  sources (see the open question).
+- Signature: `signature` is a `String` holding the name of the method and
+  the types of its parameters, as in the JLS signature (8.4.2); see
+  [THasSignature](../traits/THasSignature.md).
 
 ## Hierarchy
 
@@ -186,17 +187,4 @@ From [ContainerEntity](ContainerEntity.md): `types`, `numberOfClasses`,
 
 ## Open questions
 
-- What is the format of `signature`? Famix says only that it is the
-  signature of the message being sent, and compares signatures by equality
-  to find overriding, overridden and implemented methods; it does not say
-  whether the string holds the name alone, the name with the parameter types,
-  or also the return type.
-- How is a constructor identified? `isConstructor` is derived and the
-  sources disagree on its definition: `FamixJavaInitializer>>isConstructor`
-  computes it (name equal to the parent type's name, and typing nil or a
-  declared type named `void`); `FamixJavaMethod>>isConstructor` answers
-  `false`; `FamixTMethod>>isConstructor` is left to be implemented
-  (`shouldBeImplemented`); `THasKind` has a deprecated constructor `kind`.
-  Famix uses `isConstructor` to count constructors
-  (`numberOfConstructorMethods`) and to exclude them
-  (`methodsWithoutSutbsAndConstructors`).
+None.
