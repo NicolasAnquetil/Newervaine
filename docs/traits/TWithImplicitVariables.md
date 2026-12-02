@@ -28,8 +28,6 @@ Via [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
 |---|---|---|---|---|---|---|
 | implicitVariables | TImplicitVariable | many | parentBehaviouralEntity | yes | | Implicit variables used locally by this behaviour. |
 
-`ImplicitVariable` has no page yet.
-
 ## Open questions
 
 None.

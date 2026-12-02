@@ -31,8 +31,6 @@ Via [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
 |---|---|---|---|---|---|---|
 | localVariables | TLocalVariable | many | parentBehaviouralEntity | yes | | Variables locally defined by this behaviour. |
 
-`LocalVariable` has no page yet.
-
 ## Open questions
 
 None.

@@ -126,4 +126,4 @@ Only about the metamodel itself.
 
 ## Pages
 
-Pilot: [Attribute](entities/Attribute.md), [TAttribute](traits/TAttribute.md).
+Variables: [Variable](entities/Variable.md), [Attribute](entities/Attribute.md), [Parameter](entities/Parameter.md), [LocalVariable](entities/LocalVariable.md), [EnumValue](entities/EnumValue.md), [ImplicitVariable](entities/ImplicitVariable.md), [UnknownVariable](entities/UnknownVariable.md); traits [TStructuralEntity](traits/TStructuralEntity.md), [TAttribute](traits/TAttribute.md), [TParameter](traits/TParameter.md), [TLocalVariable](traits/TLocalVariable.md), [TEnumValue](traits/TEnumValue.md), [TImplicitVariable](traits/TImplicitVariable.md), [TUnknownVariable](traits/TUnknownVariable.md), [TAccessible](traits/TAccessible.md).
