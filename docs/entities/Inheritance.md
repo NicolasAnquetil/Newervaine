@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An inheritance association between two types: a subclass and its superclass.
+A Java inheritance association.
 
 ## In Java
 
@@ -34,8 +34,8 @@ What the metamodel offers:
   to tell an inheritance written in the source from one that is not.
 - The `implements` clause is not an `Inheritance`: it is an
   [Implementation](Implementation.md).
-- An inheritance with a parameterized superclass is a `ParametricInheritance`
-  (separate entity, page pending).
+- `ParametricInheritance` is a subclass that adds `TParametricAssociation`
+  (page pending).
 - Order of several inheritances: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
 

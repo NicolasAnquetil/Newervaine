@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An implementation association between a class and an interface.
+A Java implementation association.
 
 ## In Java
 
@@ -22,8 +22,10 @@ Extends [TAssociation](TAssociation.md), which brings
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| interface | TImplementable | one | implementations | | | Interface linked to in this relationship. To-side of the association. |
-| implementingClass | TCanImplement | one | interfaceImplementations | | | Class linked to in this relationship. From-side of the association. |
+| interface | TImplementable | one | implementations | | | Interface linked to in this relationship. (target) |
+| implementingClass | TCanImplement | one | interfaceImplementations | | | Class linked to in this relationship. (source) |
+
+`(target)` and `(source)` mark the properties flagged `<target>` and `<source>` in Famix.
 
 ## Open questions
 

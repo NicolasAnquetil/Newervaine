@@ -4,16 +4,9 @@
 
 Abstract: a relationship between two entities. It defines a polymorphic API
 refined by the specific associations: essentially source, target, `next` and
-`previous`.
+`previous`. Famix calls source and target "from" and "to".
 
 ## In Java
-
-The relations of a Java program are associations: the `extends` clause
-([Inheritance](../entities/Inheritance.md)), the `implements` clause
-([Implementation](../entities/Implementation.md)), a declared type
-([EntityTyping](../entities/EntityTyping.md)), an import
-([Import](../entities/Import.md)), and also `Access`, `Invocation`,
-`Reference`, `Concretization`.
 
 Famix defines the source and the target of an association as accessors that
 each specific association binds to one of its own properties: for an
@@ -26,8 +19,7 @@ may be a single entity or a collection.
 `next` and `previous` give the order of appearance of the associations in the
 code, calculated within a particular relationship. Famix's example: in
 `void a() { b(); c(); }`, the invocation from `a` to `b` and the one from `a`
-to `c` are bound together and navigated with `previous` and `next`. Famix notes
-that they are currently not supported by the Moose importer.
+to `c` are bound together and navigated with `previous` and `next`.
 
 ## Used by
 
@@ -48,8 +40,8 @@ Extends [TSourceEntity](TSourceEntity.md) and
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| next | TAssociation | one | previous | yes | | Next association in an ordered collection of associations. Currently not supported by the Moose importer. |
-| previous | TAssociation | one | next | | | Previous association in an ordered collection of associations. Currently not supported by the Moose importer. |
+| next | TAssociation | one | previous | yes | | Next association in an ordered collection of associations. Currently not supported by the Moose importer |
+| previous | TAssociation | one | next | | | Previous association in an ordered collection of associations. Currently not supported by the Moose importer |
 
 ## Open questions
 

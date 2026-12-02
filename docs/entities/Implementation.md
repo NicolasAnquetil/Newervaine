@@ -2,8 +2,7 @@
 
 ## Purpose
 
-An implementation association between a class and an interface: the class
-implements the interface.
+A Java implementation association.
 
 ## In Java
 
@@ -28,8 +27,8 @@ What the metamodel offers:
   use `TCanImplement`, so the metamodel has no end for it.
 - The `extends` clause of an interface is not an `Implementation`: it is an
   [Inheritance](Inheritance.md).
-- An implementation of a parameterized interface is a
-  `ParametricImplementation` (separate entity, page pending).
+- `ParametricImplementation` is a subclass that adds
+  `TParametricAssociation` (page pending).
 
 ## Hierarchy
 

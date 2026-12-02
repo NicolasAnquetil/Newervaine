@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An inheritance association between two types: a subclass and its superclass.
+A Java inheritance association.
 
 ## In Java
 
@@ -23,8 +23,10 @@ Extends [TAssociation](TAssociation.md), which brings
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| superclass | TWithInheritances | one | subInheritances | | | Superclass linked to in this relationship. To-side of the association. |
-| subclass | TWithInheritances | one | superInheritances | | | Subclass linked to in this relationship. From-side of the association. |
+| superclass | TWithInheritances | one | subInheritances | | | Superclass linked to in this relationship. (target) |
+| subclass | TWithInheritances | one | superInheritances | | | Subclass linked to in this relationship. (source) |
+
+`(target)` and `(source)` mark the properties flagged `<target>` and `<source>` in Famix.
 
 ## Open questions
 

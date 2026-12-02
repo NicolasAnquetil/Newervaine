@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An association between an entity and its declared type.
+A Java entity typing association.
 
 ## In Java
 
@@ -23,8 +23,10 @@ Extends [TAssociation](TAssociation.md), which brings
 
 | name | type | mult. | opposite | derived | container | meaning |
 |---|---|---|---|---|---|---|
-| declaredType | TType | one | incomingTypings | | | Type of the entity. To-side of the association. |
-| typedEntity | TTypedEntity | one | typing | yes | | Entity declaring the type. From-side of the association. |
+| declaredType | TType | one | incomingTypings | | | Type of the entity. (target) |
+| typedEntity | TTypedEntity | one | typing | yes | | Entity declaring the type. (source) |
+
+`(target)` and `(source)` mark the properties flagged `<target>` and `<source>` in Famix.
 
 ## Open questions
 

@@ -2,8 +2,7 @@
 
 ## Purpose
 
-An association between an entity and its declared type: the typed entity
-declares the type, the declared type is the type of the entity.
+A Java entity typing association.
 
 ## In Java
 
@@ -12,7 +11,7 @@ The declared type of a variable or of a method.
 ```java
 class A {
     int f;                       // EntityTyping: Attribute f -> int
-    String m(List<String> p) {   // Method m -> String, Parameter p -> List
+    String m(Object p) {         // Method m -> String, Parameter p -> Object
         Object o = null;         // LocalVariable o -> Object
         return null;
     }
@@ -31,14 +30,14 @@ What the metamodel offers:
   [UnknownVariable](UnknownVariable.md); and [Method](Method.md) with its
   subclasses [Initializer](Initializer.md) and `ParametricMethod`, for the
   return type (JLS 8.4.5).
-- `typedEntity` is derived: the association is set from the typed entity,
-  through its `typing` (one `EntityTyping`).
+- `typedEntity` is derived: it is the opposite of `typing` of
+  [TTypedEntity](../traits/TTypedEntity.md).
 - `declaredType` is one [TType](../traits/TType.md): a [Class](Class.md), an
   [Interface](Interface.md), an [Enum](Enum.md),
   [PrimitiveType](PrimitiveType.md)... The metamodel has no property for array
   dimensions.
-- A typing whose type is parameterized is a `ParametricEntityTyping`
-  (separate entity, page pending).
+- `ParametricEntityTyping` is a subclass that adds `TParametricAssociation`
+  (page pending).
 
 ## Hierarchy
 
