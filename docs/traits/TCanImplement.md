@@ -27,7 +27,7 @@ Also `ParametricClass`, via [Class](../entities/Class.md).
 |---|---|---|---|---|---|---|
 | interfaceImplementations | TImplementation | many | implementingClass | yes | | Implementation relationships. |
 
-`Implementation` has no page yet.
+See [Implementation](../entities/Implementation.md).
 
 ## Open questions
 

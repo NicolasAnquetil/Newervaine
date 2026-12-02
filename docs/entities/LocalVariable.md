@@ -67,7 +67,7 @@ From [TLocalVariable](../traits/TLocalVariable.md): `parentBehaviouralEntity` (o
 From [TStructuralEntity](../traits/TStructuralEntity.md), through its super-traits:
 
 - [TAccessible](../traits/TAccessible.md): `incomingAccesses` (many `TAccess`, opposite `candidates`), and derived `accessors`, `numberOfAccesses`, `numberOfAccessingClasses`, `numberOfAccessingMethods`, `numberOfGlobalAccesses`, `numberOfLocalAccesses`.
-- `TTypedEntity` (page pending): `typing` (one `TEntityTyping`, opposite `typedEntity`: the association to the declared type).
+- [TTypedEntity](../traits/TTypedEntity.md): `typing` (one `TEntityTyping`, opposite `typedEntity`: the association to the declared type).
 - [TNamedEntity](../traits/TNamedEntity.md): `name`.
 - [TCanBeStub](../traits/TCanBeStub.md): `isStub`.
 - [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor`, `numberOfLinesOfCode`, `numberOfLinesOfCodeWithMoreThanOneCharacter`, `sourceText`.

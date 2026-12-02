@@ -154,7 +154,7 @@ From `TMethodMetrics` (page pending): `cyclomaticComplexity` (The number of
 linear-independent paths through a method), `hierarchyNestingLevel` (The
 nesting level in the hierarchy), `numberOfAnnotationInstances`.
 
-From `TTypedEntity` (page pending): `typing` (one `TEntityTyping`, opposite
+From [TTypedEntity](../traits/TTypedEntity.md): `typing` (one `TEntityTyping`, opposite
 `typedEntity`: the association to the declared type).
 
 From [TCanBeAbstract](../traits/TCanBeAbstract.md): `isAbstract`; from

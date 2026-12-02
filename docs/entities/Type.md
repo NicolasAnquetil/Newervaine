@@ -7,7 +7,7 @@ kinds of types, the typical one being [Class](Class.md). A type is defined in
 a container (a [ContainerEntity](ContainerEntity.md)), typically a
 [Package](Package.md), but possibly a class (nested classes) or a method
 (anonymous classes). A type can have multiple subtypes or supertypes,
-modelled by `Inheritance` associations.
+modelled by [Inheritance](Inheritance.md) associations.
 
 ## In Java
 

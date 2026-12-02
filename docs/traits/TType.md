@@ -7,7 +7,7 @@ specializations for specific kinds of types, the typical one being
 [TClass](TClass.md). A type is defined in a container (a `TWithTypes`),
 typically a package, but possibly a class (nested classes) or a method
 (anonymous classes). A type can have multiple subtypes or supertypes,
-modelled by `Inheritance` associations.
+modelled by [Inheritance](../entities/Inheritance.md) associations.
 
 ## In Java
 

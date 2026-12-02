@@ -48,7 +48,7 @@ From [TImport](../traits/TImport.md): `importingEntity` (one
 entity), `importedEntity` (one [TImportable](../traits/TImportable.md),
 opposite `incomingImports`: the imported entity).
 
-From `TAssociation` (page pending): `next` (one `TAssociation`, opposite
+From [TAssociation](../traits/TAssociation.md): `next` (one `TAssociation`, opposite
 `previous`, derived), `previous` (one `TAssociation`, opposite `next`):
 neighbours in an ordered collection of associations (currently not
 supported by the Moose importer).

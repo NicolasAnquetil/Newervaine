@@ -37,7 +37,7 @@ class A {
 `TStructuralEntity` declares no property of its own. It extends:
 
 - [TAccessible](TAccessible.md): `incomingAccesses`, `accessors`, `numberOfAccesses`, `numberOfAccessingClasses`, `numberOfAccessingMethods`, `numberOfGlobalAccesses`, `numberOfLocalAccesses`.
-- `TTypedEntity` (page pending): `typing`.
+- [TTypedEntity](TTypedEntity.md): `typing`.
 - [TNamedEntity](TNamedEntity.md): `name`.
 - [TCanBeStub](TCanBeStub.md): `isStub` (which extends [TSourceEntity](TSourceEntity.md): `sourceAnchor`, `numberOfLinesOfCode`, `numberOfLinesOfCodeWithMoreThanOneCharacter`, `sourceText`).
 - `TEntityMetaLevelDependency` (external, properties unknown).

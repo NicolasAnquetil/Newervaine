@@ -77,8 +77,7 @@ From [TWithImplicitVariables](../traits/TWithImplicitVariables.md):
 `caughtExceptions`, `declaredExceptions`.
 
 From `TMethodMetrics` (page pending): `cyclomaticComplexity`,
-`hierarchyNestingLevel`, `numberOfAnnotationInstances`. From `TTypedEntity`
-(page pending): `typing`.
+`hierarchyNestingLevel`, `numberOfAnnotationInstances`. From [TTypedEntity](../traits/TTypedEntity.md): `typing`.
 
 From [TCanBeAbstract](../traits/TCanBeAbstract.md): `isAbstract`; from
 [TCanBeClassSide](../traits/TCanBeClassSide.md): `isClassSide`; from
