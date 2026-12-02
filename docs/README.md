@@ -24,6 +24,7 @@ the metamodel, not the parser.
 | `entities/<Name>.md` | one page per FamixJava entity (concrete model class) |
 | `traits/<TName>.md` | one page per trait used by FamixJava entities |
 | `metamodel.md`, `metamodel.json` | generated inventory (entities, traits, properties) |
+| `metrics.md` | every metric property: stored or derived, with its Famix definition |
 
 Sources: structure (properties, types, opposites, flags) from the VerveineJ
 metamodel classes; meaning from the Famix (Pharo) class and trait comments;
@@ -131,3 +132,5 @@ Variables: [Variable](entities/Variable.md), [Attribute](entities/Attribute.md),
 Behaviour associations: [Access](entities/Access.md), [Invocation](entities/Invocation.md), [Reference](entities/Reference.md); traits [TAccess](traits/TAccess.md), [TInvocation](traits/TInvocation.md), [TReference](traits/TReference.md), [TReferenceable](traits/TReferenceable.md), [TInvocationsReceiver](traits/TInvocationsReceiver.md).
 
 Generics: [TypeParameter](entities/TypeParameter.md), [Wildcard](entities/Wildcard.md), [ParametricClass](entities/ParametricClass.md), [ParametricInterface](entities/ParametricInterface.md), [ParametricMethod](entities/ParametricMethod.md), [Concretization](entities/Concretization.md), [ParametricEntityTyping](entities/ParametricEntityTyping.md), [ParametricImplementation](entities/ParametricImplementation.md), [ParametricInheritance](entities/ParametricInheritance.md), [ParametricInvocation](entities/ParametricInvocation.md), [ParametricReference](entities/ParametricReference.md); traits [TParametricEntity](traits/TParametricEntity.md), [TParametricAssociation](traits/TParametricAssociation.md), [TConcretization](traits/TConcretization.md), [TTypeParameter](traits/TTypeParameter.md), [TTypeArgument](traits/TTypeArgument.md), [TBound](traits/TBound.md), [TBounded](traits/TBounded.md).
+
+Metrics: [metrics](metrics.md); traits [TClassMetrics](traits/TClassMetrics.md), [TMethodMetrics](traits/TMethodMetrics.md), [TLCOMMetrics](traits/TLCOMMetrics.md).
