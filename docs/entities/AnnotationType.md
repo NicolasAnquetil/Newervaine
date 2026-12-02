@@ -50,8 +50,8 @@ What the metamodel offers:
   is a [NamedEntity](NamedEntity.md), so it carries `annotationInstances` like
   any other declaration. The metamodel has no property for the retention
   policy or the targets of an annotation type.
-- An annotation type that is used but not declared in the analysed source
-  (for example `@Override`, `@Deprecated`) is a stub (`isStub`).
+- `isStub` (from [TCanBeStub](../traits/TCanBeStub.md)) is available, as on
+  every `Type`.
 - The metamodel also gives it inheritance (`superInheritances`,
   `subInheritances`) and implementations (`implementations`), like an
   [Interface](Interface.md).

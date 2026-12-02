@@ -21,8 +21,8 @@ What the metamodel offers:
   [AnnotationTypeAttribute](AnnotationTypeAttribute.md) of the annotation
   type. Famix defines the method `name` as the name of that element.
 - The value: `value`, one property declared as `String` in the metamodel
-  (Famix declares it `Object`; its comment is: actual value of the attribute
-  used in an annotation, default nil).
+  (Famix declares it `Object`; its comment is: Actual value of the attribute
+  used in an annotation; its default value is nil).
 - Nested annotations, arrays, enum constants and class literals as element
   values (JLS 9.7.1): `value` is the only property for a value. The
   metamodel has no relation from an `AnnotationInstanceAttribute` to an
@@ -69,6 +69,4 @@ From [TSourceEntity](../traits/TSourceEntity.md), through
 ## Open questions
 
 - What does `value` hold, and in which format, for an element value that is a
-  nested annotation, an array, an enum constant or a class literal? The
-  metamodel declares `value` as `String` (Famix: `Object`) and the sources
-  give no rule.
+  nested annotation, an array, an enum constant or a class literal?

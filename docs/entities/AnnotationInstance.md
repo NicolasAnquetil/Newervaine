@@ -23,8 +23,7 @@ What the metamodel offers:
 
 - The annotated entity: `annotatedEntity`, one
   [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md), that is
-  one [NamedEntity](NamedEntity.md) (or an [Exception](Exception.md), which
-  implements the trait too). So annotations can be carried by packages,
+  one [NamedEntity](NamedEntity.md). So annotations can be carried by packages,
   types (classes, interfaces, enums, annotation types: meta-annotations),
   methods, fields, enum constants, annotation type elements, parameters and
   local variables, that is by every subclass of `NamedEntity`.
