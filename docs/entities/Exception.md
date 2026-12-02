@@ -22,7 +22,7 @@ void m() throws MyError {                  // declared exception
 
 The metamodel offers, through `TThrowable`, three relations to the entities
 that declare (`declaringEntities`), throw (`throwingEntities`) and catch
-(`catchingEntities`) the exception (`TWithExceptions`: opposites
+(`catchingEntities`) the exception ([TWithExceptions](../traits/TWithExceptions.md): opposites
 `declaredExceptions`, `thrownExceptions`, `caughtExceptions`).
 
 The Famix `TException` comment mentions an exceptionClass that the
@@ -61,7 +61,7 @@ Properties `Exception` declares itself (all derived metrics):
 From [TException](../traits/TException.md) (no property of its own): the
 properties of [TClass](../traits/TClass.md) (`isTestCase`, `weightOfAClass`)
 and [TThrowable](../traits/TThrowable.md) (`catchingEntities`,
-`declaringEntities`, `throwingEntities`, all many `TWithExceptions`,
+`declaringEntities`, `throwingEntities`, all many [TWithExceptions](../traits/TWithExceptions.md),
 derived).
 
 From [Class](Class.md): `isJUnit4TestCase`, `isInnerClass` (from

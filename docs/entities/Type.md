@@ -98,7 +98,7 @@ From `TBound` (Java trait, page pending): `lowerBoundedWildcards` (many
 bound), `upperBoundedWildcards` (many `TBounded`, opposite `upperBound`,
 derived: wildcards upper bounded by this bound).
 
-From [TWithMethods](../traits/TWithMethods.md): `methods` (many `TMethod`, opposite
+From [TWithMethods](../traits/TWithMethods.md): `methods` (many [TMethod](../traits/TMethod.md), opposite
 `parentType`, derived: methods declared by this type),
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
 `weightedMethodCount` (derived).
