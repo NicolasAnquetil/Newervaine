@@ -25,6 +25,7 @@ the metamodel, not the parser.
 | `traits/<TName>.md` | one page per trait used by FamixJava entities |
 | `metamodel.md`, `metamodel.json` | generated inventory (entities, traits, properties) |
 | `metrics.md` | every metric property: stored or derived, with its Famix definition |
+| `examples/` | [worked examples](examples/README.md): small Java programs with the expected FamixJava model |
 
 Sources: structure (properties, types, opposites, flags) from the VerveineJ
 metamodel classes; meaning from the Famix (Pharo) class and trait comments;
