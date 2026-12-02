@@ -53,8 +53,8 @@ subclass per kind):
 - Famix's `TClass` comment adds that a `TClass` can represent a Java interface
   by setting an `isInterface` property; FamixJava has a separate
   [Interface](Interface.md) entity instead.
-- Annotation types (JLS 9.6) are `AnnotationType`, a separate entity (not
-  documented here); [Enum](Enum.md) and [Exception](Exception.md) are other
+- Annotation types (JLS 9.6) are [AnnotationType](AnnotationType.md), a separate entity;
+  [Enum](Enum.md) and [Exception](Exception.md) are other
   entities (`Exception` is a subclass of `Class`).
 
 ## Hierarchy

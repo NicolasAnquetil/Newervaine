@@ -25,7 +25,7 @@ In FamixJava only types have this trait; methods and variables do not.
 Via [TType](TType.md): [Type](../entities/Type.md) and its subclasses
 [Class](../entities/Class.md), [Interface](../entities/Interface.md),
 [Enum](../entities/Enum.md), [Exception](../entities/Exception.md),
-[PrimitiveType](../entities/PrimitiveType.md), `AnnotationType`,
+[PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md),
 `TypeParameter`, `Wildcard`, `ParametricClass`, `ParametricInterface` (pages
 pending for those without a link). No entity implements it directly.
 

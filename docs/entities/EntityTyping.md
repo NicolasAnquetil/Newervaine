@@ -26,7 +26,7 @@ What the metamodel offers:
 - Typed entities are the structural entities: [Attribute](Attribute.md)
   (JLS 8.3), [Parameter](Parameter.md) (JLS 8.4.1),
   [LocalVariable](LocalVariable.md) (JLS 14.4), [EnumValue](EnumValue.md),
-  `AnnotationTypeAttribute`, [ImplicitVariable](ImplicitVariable.md),
+  [AnnotationTypeAttribute](AnnotationTypeAttribute.md), [ImplicitVariable](ImplicitVariable.md),
   [UnknownVariable](UnknownVariable.md); and [Method](Method.md) with its
   subclasses [Initializer](Initializer.md) and `ParametricMethod`, for the
   return type (JLS 8.4.5).

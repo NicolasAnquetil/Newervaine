@@ -12,7 +12,7 @@ type (JLS 8.3, 9.3).
 ## Used by
 
 Directly: [Interface](../entities/Interface.md), [Enum](../entities/Enum.md),
-`AnnotationType`, and (via [TClass](TClass.md)) [Class](../entities/Class.md)
+[AnnotationType](../entities/AnnotationType.md), and (via [TClass](TClass.md)) [Class](../entities/Class.md)
 with its subclasses [Exception](../entities/Exception.md),
 `ParametricClass`; `ParametricInterface` via [Interface](../entities/Interface.md).
 

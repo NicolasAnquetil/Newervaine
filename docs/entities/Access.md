@@ -32,7 +32,7 @@ What the metamodel offers:
   [TAccessible](../traits/TAccessible.md): [Attribute](Attribute.md),
   [Parameter](Parameter.md), [LocalVariable](LocalVariable.md),
   [EnumValue](EnumValue.md), [ImplicitVariable](ImplicitVariable.md),
-  [UnknownVariable](UnknownVariable.md) and `AnnotationTypeAttribute`. Famix:
+  [UnknownVariable](UnknownVariable.md) and [AnnotationTypeAttribute](AnnotationTypeAttribute.md). Famix:
   most of the time there is only one candidate, but some languages might have
   several.
 - Read versus write: `isWrite` is a `Boolean`, false by default, and Famix

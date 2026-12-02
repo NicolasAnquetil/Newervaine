@@ -14,7 +14,7 @@ modelled by [Inheritance](Inheritance.md) associations.
 A type declared by the program or used by it (JLS 4, 8, 9). `Type` is the
 common superclass of the entities that stand for types: [Class](Class.md),
 [Interface](Interface.md), [Enum](Enum.md), [PrimitiveType](PrimitiveType.md),
-`AnnotationType`, `TypeParameter`, `Wildcard` (pages pending) and, through `Class`, [Exception](Exception.md) and
+[AnnotationType](AnnotationType.md), `TypeParameter`, `Wildcard` (pages pending) and, through `Class`, [Exception](Exception.md) and
 `ParametricClass`.
 
 ```java
@@ -56,7 +56,7 @@ class.
 - Traits: [TType](../traits/TType.md), `TBound` (Java trait, page pending),
   [TWithMethods](../traits/TWithMethods.md).
 - Subclasses: [Class](Class.md), [Interface](Interface.md),
-  [Enum](Enum.md), [PrimitiveType](PrimitiveType.md), `AnnotationType`,
+  [Enum](Enum.md), [PrimitiveType](PrimitiveType.md), [AnnotationType](AnnotationType.md),
   `TypeParameter`, `Wildcard`.
 
 ## Properties

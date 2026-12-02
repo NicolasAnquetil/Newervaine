@@ -18,7 +18,7 @@ public interface Shape {        // top-level interface
 ```
 
 - Annotation types (JLS 9.6, `@interface`) are the separate entity
-  `AnnotationType`, not documented here.
+  [AnnotationType](AnnotationType.md).
 - The metamodel offers `parentPackage` (through `TPackageable`) and
   `typeContainer` for the container of an interface, `isFinal`,
   `isClassSide` (`static`) and `visibility` as modifiers. It has no

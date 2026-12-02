@@ -31,7 +31,7 @@ What the metamodel offers:
   and the `referredEntity`, a
   [TReferenceable](../traits/TReferenceable.md): a type ([Class](Class.md),
   [Interface](Interface.md), [Enum](Enum.md), [Exception](Exception.md),
-  [PrimitiveType](PrimitiveType.md), `AnnotationType`, `TypeParameter`,
+  [PrimitiveType](PrimitiveType.md), [AnnotationType](AnnotationType.md), `TypeParameter`,
   `Wildcard`, `ParametricClass`, `ParametricInterface`). A [Method](Method.md)
   and an [Attribute](Attribute.md) are not `TReferenceable`.
 - What Famix says references are: the entity manipulated as a variable (the
