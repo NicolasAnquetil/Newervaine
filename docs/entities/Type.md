@@ -50,6 +50,10 @@ only of digits or matches `*_anonymous_*`.
 name; `Class` overrides it to write `$` instead of the dot for an inner
 class.
 
+A model holds one entity per type (decision on #18): every use of a type
+(typing, inheritance, reference...) points to that same entity, e.g. one
+`String` for all the `String` typings.
+
 ## Hierarchy
 
 - Superclass: [ContainerEntity](ContainerEntity.md).
