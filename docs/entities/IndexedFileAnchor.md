@@ -7,7 +7,7 @@ An anchor that connects an entity to a file, through a path relative to the root
 ## In Java
 
 A `.java` file (`fileName`, relative to the root of the analysed project,
-with its `encoding`) and the range (`startPos` to `endPos`, in bytes, the
+with its `encoding`, always set, `UTF-8` by default) and the range (`startPos` to `endPos`, in bytes, the
 first byte being 1, `endPos` being the last byte of the element) occupied by the element in that file.
 
 ```java
