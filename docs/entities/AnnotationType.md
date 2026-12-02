@@ -62,7 +62,7 @@ What the metamodel offers:
 - Traits: [TAnnotationType](../traits/TAnnotationType.md),
   [THasVisibility](../traits/THasVisibility.md),
   [TImplementable](../traits/TImplementable.md),
-  [TPackageable](../traits/TPackageable.md), `TTypeArgument` (page pending),
+  [TPackageable](../traits/TPackageable.md), [TTypeArgument](../traits/TTypeArgument.md),
   [TWithAttributes](../traits/TWithAttributes.md),
   [TWithComments](../traits/TWithComments.md),
   [TWithInheritances](../traits/TWithInheritances.md).
@@ -91,7 +91,7 @@ From [Type](Type.md): `isInnerClass`, the metric properties it redeclares
 `numberOfInternalProviders`), and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
 from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from
-`TBound` `lowerBoundedWildcards`, `upperBoundedWildcards`; from
+[TBound](../traits/TBound.md) `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
 [TSourceEntity](../traits/TSourceEntity.md) `sourceAnchor`,
@@ -123,8 +123,8 @@ From [TWithInheritances](../traits/TWithInheritances.md):
 `superInheritances`, `subInheritances`, `hierarchyNestingLevel`,
 `numberOfDirectSubclasses`, `numberOfSubclasses`, `subclassHierarchyDepth`.
 
-From `TTypeArgument` (page pending): `outgoingConcretizations` (many
-`TConcretization`, opposite `typeArgument`, derived).
+From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (many
+[TConcretization](../traits/TConcretization.md), opposite `typeArgument`, derived).
 
 ## Open questions
 

@@ -19,7 +19,7 @@ A Java enum may also have an `implements` clause (JLS 8.9); `Enum` does not use
 ## Used by
 
 Directly: [Class](../entities/Class.md) and [Exception](../entities/Exception.md).
-Also `ParametricClass`, via [Class](../entities/Class.md).
+Also [ParametricClass](../entities/ParametricClass.md), via [Class](../entities/Class.md).
 
 ## Properties
 

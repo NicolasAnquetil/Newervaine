@@ -28,7 +28,7 @@ What the metamodel offers:
   [LocalVariable](LocalVariable.md) (JLS 14.4), [EnumValue](EnumValue.md),
   [AnnotationTypeAttribute](AnnotationTypeAttribute.md), [ImplicitVariable](ImplicitVariable.md),
   [UnknownVariable](UnknownVariable.md); and [Method](Method.md) with its
-  subclasses [Initializer](Initializer.md) and `ParametricMethod`, for the
+  subclasses [Initializer](Initializer.md) and [ParametricMethod](ParametricMethod.md), for the
   return type (JLS 8.4.5).
 - `typedEntity` is derived: it is the opposite of `typing` of
   [TTypedEntity](../traits/TTypedEntity.md).
@@ -36,14 +36,13 @@ What the metamodel offers:
   [Interface](Interface.md), an [Enum](Enum.md),
   [PrimitiveType](PrimitiveType.md)... The metamodel has no property for array
   dimensions.
-- `ParametricEntityTyping` is a subclass that adds `TParametricAssociation`
-  (page pending).
+- [ParametricEntityTyping](ParametricEntityTyping.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
 
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TEntityTyping](../traits/TEntityTyping.md).
-- Subclasses: `ParametricEntityTyping` (page pending).
+- Subclasses: [ParametricEntityTyping](ParametricEntityTyping.md).
 
 ## Properties
 

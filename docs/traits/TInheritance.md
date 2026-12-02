@@ -13,7 +13,7 @@ implicit `extends Object`.
 ## Used by
 
 - [Inheritance](../entities/Inheritance.md) (directly), and its subclass
-  `ParametricInheritance` (page pending).
+  [ParametricInheritance](../entities/ParametricInheritance.md).
 
 Extends [TAssociation](TAssociation.md), which brings
 [TSourceEntity](TSourceEntity.md) and `TAssociationMetaLevelDependency`

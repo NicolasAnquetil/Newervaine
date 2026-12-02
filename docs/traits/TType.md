@@ -20,7 +20,7 @@ Directly: [Type](../entities/Type.md), hence all its subclasses:
 [Class](../entities/Class.md), [Interface](../entities/Interface.md),
 [Enum](../entities/Enum.md), [Exception](../entities/Exception.md),
 [PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md),
-`ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`.
+[ParametricClass](../entities/ParametricClass.md), [ParametricInterface](../entities/ParametricInterface.md), [TypeParameter](../entities/TypeParameter.md), [Wildcard](../entities/Wildcard.md).
 Extended by [TClass](TClass.md), [TEnum](TEnum.md) and
 [TPrimitiveType](TPrimitiveType.md).
 

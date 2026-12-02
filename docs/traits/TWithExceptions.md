@@ -20,7 +20,7 @@ void read() throws IOException {      // declared: throws clause (JLS 8.4.6)
 
 What the metamodel offers: three many-valued relations to
 [TThrowable](TThrowable.md) (so [Exception](../entities/Exception.md) and
-`TypeParameter`), each with its derived opposite on the throwable side.
+[TypeParameter](../entities/TypeParameter.md)), each with its derived opposite on the throwable side.
 Each relation links the method to the exceptions; there is no entity for a
 `throws` clause, a `throw` statement or a `catch` clause, and no location
 for them.

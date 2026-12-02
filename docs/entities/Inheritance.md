@@ -34,8 +34,7 @@ What the metamodel offers:
   to tell an inheritance written in the source from one that is not.
 - The `implements` clause is not an `Inheritance`: it is an
   [Implementation](Implementation.md).
-- `ParametricInheritance` is a subclass that adds `TParametricAssociation`
-  (page pending).
+- [ParametricInheritance](ParametricInheritance.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
 - Order of several inheritances: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
 
@@ -43,7 +42,7 @@ What the metamodel offers:
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TInheritance](../traits/TInheritance.md).
-- Subclasses: `ParametricInheritance` (page pending).
+- Subclasses: [ParametricInheritance](ParametricInheritance.md).
 
 ## Properties
 

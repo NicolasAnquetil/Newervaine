@@ -8,7 +8,7 @@ Abstract: represents all types of possible exceptions.
 
 Something that can be thrown, caught or declared in a `throws` clause
 (JLS 11.1, 14.18, 14.20, 8.4.6). `TException` (so [Exception](../entities/Exception.md))
-and `TypeParameter` are `TThrowable`; a type variable can be used in a
+and [TypeParameter](../entities/TypeParameter.md) are `TThrowable`; a type variable can be used in a
 `throws` clause (JLS 8.4.6).
 
 ```java
@@ -17,7 +17,7 @@ and `TypeParameter` are `TThrowable`; a type variable can be used in a
 
 ## Used by
 
-Directly: `TypeParameter`. Via [TException](TException.md):
+Directly: [TypeParameter](../entities/TypeParameter.md). Via [TException](TException.md):
 [Exception](../entities/Exception.md).
 
 Extends: nothing.

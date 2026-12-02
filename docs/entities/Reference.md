@@ -31,8 +31,8 @@ What the metamodel offers:
   and the `referredEntity`, a
   [TReferenceable](../traits/TReferenceable.md): a type ([Class](Class.md),
   [Interface](Interface.md), [Enum](Enum.md), [Exception](Exception.md),
-  [PrimitiveType](PrimitiveType.md), [AnnotationType](AnnotationType.md), `TypeParameter`,
-  `Wildcard`, `ParametricClass`, `ParametricInterface`). A [Method](Method.md)
+  [PrimitiveType](PrimitiveType.md), [AnnotationType](AnnotationType.md), [TypeParameter](TypeParameter.md),
+  [Wildcard](Wildcard.md), [ParametricClass](ParametricClass.md), [ParametricInterface](ParametricInterface.md)). A [Method](Method.md)
   and an [Attribute](Attribute.md) are not `TReferenceable`.
 - What Famix says references are: the entity manipulated as a variable (the
   three cases above).
@@ -47,14 +47,13 @@ What the metamodel offers:
   `Package` is not one.
 - Order of several references: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
-- `ParametricReference` is a subclass that adds `TParametricAssociation`
-  (page pending).
+- [ParametricReference](ParametricReference.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
 
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TReference](../traits/TReference.md).
-- Subclasses: `ParametricReference` (page pending).
+- Subclasses: [ParametricReference](ParametricReference.md).
 
 ## Properties
 

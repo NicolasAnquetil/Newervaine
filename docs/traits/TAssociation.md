@@ -24,16 +24,15 @@ to `c` are bound together and navigated with `previous` and `next`.
 ## Used by
 
 Through its sub-traits: [Inheritance](../entities/Inheritance.md) and
-`ParametricInheritance` ([TInheritance](TInheritance.md)),
+[ParametricInheritance](../entities/ParametricInheritance.md) ([TInheritance](TInheritance.md)),
 [Implementation](../entities/Implementation.md) and
-`ParametricImplementation` ([TImplementation](TImplementation.md)),
-[EntityTyping](../entities/EntityTyping.md) and `ParametricEntityTyping`
+[ParametricImplementation](../entities/ParametricImplementation.md) ([TImplementation](TImplementation.md)),
+[EntityTyping](../entities/EntityTyping.md) and [ParametricEntityTyping](../entities/ParametricEntityTyping.md)
 ([TEntityTyping](TEntityTyping.md)), [Import](../entities/Import.md)
-([TImport](TImport.md)), [Access](../entities/Access.md) ([TAccess](TAccess.md)), `Concretization`,
+([TImport](TImport.md)), [Access](../entities/Access.md) ([TAccess](TAccess.md)), [Concretization](../entities/Concretization.md),
 [Invocation](../entities/Invocation.md) ([TInvocation](TInvocation.md)),
-`ParametricInvocation`, [Reference](../entities/Reference.md)
-([TReference](TReference.md)), `ParametricReference` (pages pending for the
-unlinked ones).
+[ParametricInvocation](../entities/ParametricInvocation.md), [Reference](../entities/Reference.md)
+([TReference](TReference.md)), [ParametricReference](../entities/ParametricReference.md).
 No entity implements it directly.
 
 Extends [TSourceEntity](TSourceEntity.md) and

@@ -33,7 +33,7 @@ What the metamodel offers:
   `caughtExceptions` of [TWithExceptions](../traits/TWithExceptions.md) lists
   types, not variables.
 - Not a `Parameter`: the type parameters of a generic class or method
-  (`TypeParameter`, a type).
+  ([TypeParameter](TypeParameter.md), a type).
 
 ## Hierarchy
 

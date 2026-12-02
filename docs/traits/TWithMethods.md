@@ -15,7 +15,7 @@ Directly: [Type](../entities/Type.md), hence [Class](../entities/Class.md),
 [Interface](../entities/Interface.md), [Enum](../entities/Enum.md),
 [Exception](../entities/Exception.md),
 [PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md),
-`ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`;
+[ParametricClass](../entities/ParametricClass.md), [ParametricInterface](../entities/ParametricInterface.md), [TypeParameter](../entities/TypeParameter.md), [Wildcard](../entities/Wildcard.md);
 [Interface](../entities/Interface.md) and [Enum](../entities/Enum.md) also
 implement it directly. Extended by [TClass](TClass.md).
 

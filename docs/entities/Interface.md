@@ -29,7 +29,7 @@ public interface Shape {        // top-level interface
   a class implementing it is linked through `implementations` ([TImplementable](../traits/TImplementable.md)).
 - Famix's `Type` answers false to `isInterface` and `Interface` answers true
   (a method, not a property).
-- A parameterized interface is `ParametricInterface` (separate entity).
+- A parameterized interface is [ParametricInterface](ParametricInterface.md) (separate entity).
 - An interface that is used but not declared in the analysed code is a stub
   (`isStub`).
 
@@ -45,8 +45,8 @@ public interface Shape {        // top-level interface
   [TWithImports](../traits/TWithImports.md),
   [TImplementable](../traits/TImplementable.md), [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md),
   [TWithMethods](../traits/TWithMethods.md), [TInvocationsReceiver](../traits/TInvocationsReceiver.md),
-  `TTypeArgument` (page pending).
-- Subclasses: `ParametricInterface`.
+  [TTypeArgument](../traits/TTypeArgument.md).
+- Subclasses: [ParametricInterface](ParametricInterface.md).
 
 ## Properties
 
@@ -64,7 +64,7 @@ From [Type](Type.md): `isInnerClass`, the metric properties it redeclares
 `numberOfExternalProviders`, `numberOfInternalClients`,
 `numberOfInternalProviders`), and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
-from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from `TBound`
+from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from [TBound](../traits/TBound.md)
 `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
@@ -103,8 +103,7 @@ From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../tra
 `weightedMethodCount`.
 
 From [TInvocationsReceiver](../traits/TInvocationsReceiver.md): `receivingInvocations` (many
-`TInvocation`, opposite `receiver`, derived). From `TTypeArgument` (page
-pending): `outgoingConcretizations` (many `TConcretization`, opposite
+`TInvocation`, opposite `receiver`, derived). From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (many [TConcretization](../traits/TConcretization.md), opposite
 `typeArgument`, derived).
 
 ## Open questions

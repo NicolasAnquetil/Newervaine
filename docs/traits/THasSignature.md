@@ -21,8 +21,7 @@ method and the types of its parameters, as in the JLS signature.
 Via [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
 [Initializer](../entities/Initializer.md),
 [ParametricMethod](../entities/ParametricMethod.md). Directly:
-[Invocation](../entities/Invocation.md) and its subclass `ParametricInvocation`
-(page pending).
+[Invocation](../entities/Invocation.md) and its subclass [ParametricInvocation](../entities/ParametricInvocation.md).
 
 ## Properties
 

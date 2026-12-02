@@ -26,8 +26,7 @@ exactly one candidate, and fails otherwise.
 
 ## Used by
 
-[Invocation](../entities/Invocation.md) and its subclass `ParametricInvocation`
-(page pending).
+[Invocation](../entities/Invocation.md) and its subclass [ParametricInvocation](../entities/ParametricInvocation.md).
 
 Extends [TAssociation](TAssociation.md) and
 [THasSignature](THasSignature.md).

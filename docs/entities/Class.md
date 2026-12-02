@@ -68,9 +68,9 @@ subclass per kind):
   [TImportable](../traits/TImportable.md),
   [TPackageable](../traits/TPackageable.md),
   [TWithImports](../traits/TWithImports.md),
-  [TCanImplement](../traits/TCanImplement.md), `TTypeArgument`, `TLCOMMetrics`,
+  [TCanImplement](../traits/TCanImplement.md), [TTypeArgument](../traits/TTypeArgument.md), `TLCOMMetrics`,
   `TClassMetrics` (Java trait) (pages pending).
-- Subclasses: [Exception](Exception.md), `ParametricClass`.
+- Subclasses: [Exception](Exception.md), [ParametricClass](ParametricClass.md).
 
 ## Properties
 
@@ -113,8 +113,8 @@ From [TCanImplement](../traits/TCanImplement.md): `interfaceImplementations` (ma
 `TImplementation`, opposite `implementingClass`, derived: implementation
 relationships).
 
-From `TTypeArgument` (page pending): `outgoingConcretizations` (many
-`TConcretization`, opposite `typeArgument`, derived: concretizations where
+From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (many
+[TConcretization](../traits/TConcretization.md), opposite `typeArgument`, derived: concretizations where
 this type is the type argument).
 
 From `TLCOMMetrics` (page pending): `lcom2`, `lcom3` (derived; lack of
@@ -138,7 +138,7 @@ derived).
 
 From [Type](Type.md): `isInnerClass`, and the properties inherited by
 `Type` from [TType](../traits/TType.md) (`typeContainer`, `incomingTypings`),
-[TReferenceable](../traits/TReferenceable.md) (`incomingReferences`), `TBound`
+[TReferenceable](../traits/TReferenceable.md) (`incomingReferences`), [TBound](../traits/TBound.md)
 (`lowerBoundedWildcards`, `upperBoundedWildcards`), [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) (`name`, `isStub`),
 [TSourceEntity](../traits/TSourceEntity.md) (`sourceAnchor`,

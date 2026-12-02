@@ -14,8 +14,8 @@ modelled by [Inheritance](Inheritance.md) associations.
 A type declared by the program or used by it (JLS 4, 8, 9). `Type` is the
 common superclass of the entities that stand for types: [Class](Class.md),
 [Interface](Interface.md), [Enum](Enum.md), [PrimitiveType](PrimitiveType.md),
-[AnnotationType](AnnotationType.md), `TypeParameter`, `Wildcard` (pages pending) and, through `Class`, [Exception](Exception.md) and
-`ParametricClass`.
+[AnnotationType](AnnotationType.md), [TypeParameter](TypeParameter.md), [Wildcard](Wildcard.md) and, through `Class`, [Exception](Exception.md) and
+[ParametricClass](ParametricClass.md).
 
 ```java
 package p;
@@ -53,11 +53,11 @@ class.
 ## Hierarchy
 
 - Superclass: [ContainerEntity](ContainerEntity.md).
-- Traits: [TType](../traits/TType.md), `TBound` (Java trait, page pending),
+- Traits: [TType](../traits/TType.md), [TBound](../traits/TBound.md),
   [TWithMethods](../traits/TWithMethods.md).
 - Subclasses: [Class](Class.md), [Interface](Interface.md),
   [Enum](Enum.md), [PrimitiveType](PrimitiveType.md), [AnnotationType](AnnotationType.md),
-  `TypeParameter`, `Wildcard`.
+  [TypeParameter](TypeParameter.md), [Wildcard](Wildcard.md).
 
 ## Properties
 
@@ -93,9 +93,9 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 `element`, derived), `numberOfLinesOfCode`, derived
 `numberOfLinesOfCodeWithMoreThanOneCharacter`, `sourceText`.
 
-From `TBound` (Java trait, page pending): `lowerBoundedWildcards` (many
-`TBounded`, opposite `lowerBound`, derived: wildcards lower bounded by this
-bound), `upperBoundedWildcards` (many `TBounded`, opposite `upperBound`,
+From [TBound](../traits/TBound.md): `lowerBoundedWildcards` (many
+[TBounded](../traits/TBounded.md), opposite `lowerBound`, derived: wildcards lower bounded by this
+bound), `upperBoundedWildcards` (many [TBounded](../traits/TBounded.md), opposite `upperBound`,
 derived: wildcards upper bounded by this bound).
 
 From [TWithMethods](../traits/TWithMethods.md): `methods` (many [TMethod](../traits/TMethod.md), opposite
