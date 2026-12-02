@@ -15,7 +15,7 @@ member types (JLS 8.5, 9.5), and a method body can declare local classes
 ## Used by
 
 Via [TWithClasses](TWithClasses.md) and [TWithInterfaces](TWithInterfaces.md),
-implemented by `ContainerEntity`: all its subclasses, that is [Package](../entities/Package.md), [Method](../entities/Method.md) and its subclasses [Initializer](../entities/Initializer.md) and `ParametricMethod`, [Type](../entities/Type.md) and its subclasses ([Class](../entities/Class.md), [Interface](../entities/Interface.md), [Enum](../entities/Enum.md), [Exception](../entities/Exception.md), [PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md), `ParametricClass`, `ParametricInterface`, `TypeParameter`, `Wildcard`).
+implemented by `ContainerEntity`: all its subclasses, that is [Package](../entities/Package.md), [Method](../entities/Method.md) and its subclasses [Initializer](../entities/Initializer.md) and [ParametricMethod](../entities/ParametricMethod.md), [Type](../entities/Type.md) and its subclasses ([Class](../entities/Class.md), [Interface](../entities/Interface.md), [Enum](../entities/Enum.md), [Exception](../entities/Exception.md), [PrimitiveType](../entities/PrimitiveType.md), [AnnotationType](../entities/AnnotationType.md), [ParametricClass](../entities/ParametricClass.md), [ParametricInterface](../entities/ParametricInterface.md), [TypeParameter](../entities/TypeParameter.md), [Wildcard](../entities/Wildcard.md)).
 [Exception](../entities/Exception.md) also implements it directly.
 
 ## Properties

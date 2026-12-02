@@ -60,14 +60,13 @@ What the metamodel offers:
   [TAssociation](../traits/TAssociation.md). Famix's example: in
   `void a() { b(); c(); }` the invocation of `b` and the one of `c` are bound
   together.
-- `ParametricInvocation` is a subclass that adds `TParametricAssociation`
-  (page pending).
+- [ParametricInvocation](ParametricInvocation.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
 
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TInvocation](../traits/TInvocation.md).
-- Subclasses: `ParametricInvocation` (page pending).
+- Subclasses: [ParametricInvocation](ParametricInvocation.md).
 
 ## Properties
 

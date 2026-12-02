@@ -22,12 +22,12 @@ Directly: [NamedEntity](../entities/NamedEntity.md) and
 [Exception](../entities/Exception.md). Hence all subclasses of `NamedEntity`:
 [ContainerEntity](../entities/ContainerEntity.md) and so
 [Package](../entities/Package.md), [Method](../entities/Method.md) (with
-[Initializer](../entities/Initializer.md) and `ParametricMethod`),
+[Initializer](../entities/Initializer.md) and [ParametricMethod](../entities/ParametricMethod.md)),
 [Type](../entities/Type.md) (with [Class](../entities/Class.md),
 [Interface](../entities/Interface.md), [Enum](../entities/Enum.md),
 [PrimitiveType](../entities/PrimitiveType.md),
-[AnnotationType](../entities/AnnotationType.md), `ParametricClass`,
-`ParametricInterface`, `TypeParameter`, `Wildcard`); and
+[AnnotationType](../entities/AnnotationType.md), [ParametricClass](../entities/ParametricClass.md),
+[ParametricInterface](../entities/ParametricInterface.md), [TypeParameter](../entities/TypeParameter.md), [Wildcard](../entities/Wildcard.md)); and
 [Variable](../entities/Variable.md) with [Attribute](../entities/Attribute.md),
 [AnnotationTypeAttribute](../entities/AnnotationTypeAttribute.md),
 [EnumValue](../entities/EnumValue.md),
@@ -45,7 +45,7 @@ Directly: [NamedEntity](../entities/NamedEntity.md) and
 
 `numberOfAnnotationInstances` is also declared by `TMethodMetrics`: the
 inventory lists it for [Method](../entities/Method.md),
-[Initializer](../entities/Initializer.md) and `ParametricMethod` as provided
+[Initializer](../entities/Initializer.md) and [ParametricMethod](../entities/ParametricMethod.md) as provided
 by both traits. Famix computes the one of `TWithAnnotationInstances` as the
 size of `annotationInstances` plus the `numberOfAnnotationInstances` of the
 contained entities that are also `TWithAnnotationInstances`.

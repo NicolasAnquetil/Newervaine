@@ -25,7 +25,7 @@ Through [TStructuralEntity](TStructuralEntity.md): [Attribute](../entities/Attri
 [Parameter](../entities/Parameter.md),
 [UnknownVariable](../entities/UnknownVariable.md). Through
 [TMethod](TMethod.md): [Method](../entities/Method.md) and its subclasses
-[Initializer](../entities/Initializer.md), `ParametricMethod`. No entity
+[Initializer](../entities/Initializer.md), [ParametricMethod](../entities/ParametricMethod.md). No entity
 implements it directly.
 
 ## Properties

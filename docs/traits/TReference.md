@@ -25,8 +25,7 @@ The `referencer` is the source of the association (Famix: from-side) and the
 
 ## Used by
 
-[Reference](../entities/Reference.md) and its subclass `ParametricReference`
-(page pending).
+[Reference](../entities/Reference.md) and its subclass [ParametricReference](../entities/ParametricReference.md).
 
 Extends [TAssociation](TAssociation.md).
 

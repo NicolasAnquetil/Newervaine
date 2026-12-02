@@ -12,7 +12,7 @@ The `implements` clause of a class (JLS 8.1.5). See
 ## Used by
 
 - [Implementation](../entities/Implementation.md) (directly), and its
-  subclass `ParametricImplementation` (page pending).
+  subclass [ParametricImplementation](../entities/ParametricImplementation.md).
 
 Extends [TAssociation](TAssociation.md), which brings
 [TSourceEntity](TSourceEntity.md) and `TAssociationMetaLevelDependency`

@@ -13,7 +13,7 @@ the return type of a method (JLS 8.4.5). See
 ## Used by
 
 - [EntityTyping](../entities/EntityTyping.md) (directly), and its subclass
-  `ParametricEntityTyping` (page pending).
+  [ParametricEntityTyping](../entities/ParametricEntityTyping.md).
 
 Extends [TAssociation](TAssociation.md), which brings
 [TSourceEntity](TSourceEntity.md) and `TAssociationMetaLevelDependency`

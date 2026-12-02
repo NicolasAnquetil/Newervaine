@@ -20,13 +20,13 @@ class A { @interface Inner { } }   // A contains Inner
 
 Directly: [ContainerEntity](../entities/ContainerEntity.md), hence
 [Package](../entities/Package.md), [Method](../entities/Method.md) and its
-subclasses [Initializer](../entities/Initializer.md) and `ParametricMethod`,
+subclasses [Initializer](../entities/Initializer.md) and [ParametricMethod](../entities/ParametricMethod.md),
 [Type](../entities/Type.md) and its subclasses
 ([Class](../entities/Class.md), [Interface](../entities/Interface.md),
 [Enum](../entities/Enum.md), [Exception](../entities/Exception.md),
 [PrimitiveType](../entities/PrimitiveType.md),
-[AnnotationType](../entities/AnnotationType.md), `ParametricClass`,
-`ParametricInterface`, `TypeParameter`, `Wildcard`).
+[AnnotationType](../entities/AnnotationType.md), [ParametricClass](../entities/ParametricClass.md),
+[ParametricInterface](../entities/ParametricInterface.md), [TypeParameter](../entities/TypeParameter.md), [Wildcard](../entities/Wildcard.md)).
 
 ## Properties
 

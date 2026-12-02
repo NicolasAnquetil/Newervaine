@@ -30,10 +30,10 @@ in [TInvocation](TInvocation.md) is `TInvocationsReceiver`.
 [EnumValue](../entities/EnumValue.md),
 [ImplicitVariable](../entities/ImplicitVariable.md),
 [UnknownVariable](../entities/UnknownVariable.md), [AnnotationTypeAttribute](../entities/AnnotationTypeAttribute.md);
-[Interface](../entities/Interface.md) and its subclass `ParametricInterface`;
+[Interface](../entities/Interface.md) and its subclass [ParametricInterface](../entities/ParametricInterface.md);
 [Enum](../entities/Enum.md); through [TClass](TClass.md),
 [Class](../entities/Class.md) and its subclasses
-[Exception](../entities/Exception.md) and `ParametricClass`. Directly: `Enum`,
+[Exception](../entities/Exception.md) and [ParametricClass](../entities/ParametricClass.md). Directly: `Enum`,
 `Interface`, `Variable`.
 
 ## Properties

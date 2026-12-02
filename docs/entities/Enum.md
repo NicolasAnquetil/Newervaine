@@ -36,7 +36,7 @@ public enum Day {
   [TImportable](../traits/TImportable.md),
   [TWithComments](../traits/TWithComments.md),
   [TWithImports](../traits/TWithImports.md),
-  [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md), [TInvocationsReceiver](../traits/TInvocationsReceiver.md), `TTypeArgument` (page pending).
+  [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../traits/TWithInheritances.md), [TWithMethods](../traits/TWithMethods.md), [TInvocationsReceiver](../traits/TInvocationsReceiver.md), [TTypeArgument](../traits/TTypeArgument.md).
 - Subclasses: none.
 
 ## Properties
@@ -63,7 +63,7 @@ From [TEnum](../traits/TEnum.md) (no property of its own) through
 
 From [Type](Type.md): `isInnerClass`, and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
-from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from `TBound`
+from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from [TBound](../traits/TBound.md)
 `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
@@ -93,8 +93,7 @@ From [TWithAttributes](../traits/TWithAttributes.md), [TWithInheritances](../tra
 `weightedMethodCount`.
 
 From [TInvocationsReceiver](../traits/TInvocationsReceiver.md): `receivingInvocations` (many
-`TInvocation`, opposite `receiver`, derived). From `TTypeArgument` (page
-pending): `outgoingConcretizations` (many `TConcretization`, opposite
+`TInvocation`, opposite `receiver`, derived). From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (many [TConcretization](../traits/TConcretization.md), opposite
 `typeArgument`, derived).
 
 ## Open questions

@@ -21,8 +21,7 @@ int count;                 // a variable typed by the PrimitiveType int
 ## Hierarchy
 
 - Superclass: [Type](Type.md).
-- Traits: [TPrimitiveType](../traits/TPrimitiveType.md), `TTypeArgument`
-  (page pending).
+- Traits: [TPrimitiveType](../traits/TPrimitiveType.md), [TTypeArgument](../traits/TTypeArgument.md).
 - Subclasses: none.
 
 ## Properties
@@ -52,7 +51,7 @@ the properties of [TType](../traits/TType.md).
 
 From [Type](Type.md): `isInnerClass`, and what `Type` inherits: from
 [TType](../traits/TType.md) `typeContainer` (container) and `incomingTypings`;
-from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from `TBound`
+from [TReferenceable](../traits/TReferenceable.md) `incomingReferences`; from [TBound](../traits/TBound.md)
 `lowerBoundedWildcards`, `upperBoundedWildcards`; from
 [TNamedEntity](../traits/TNamedEntity.md) and
 [TCanBeStub](../traits/TCanBeStub.md) `name`, `isStub`; from
@@ -68,8 +67,8 @@ From [TWithMethods](../traits/TWithMethods.md): `methods`,
 `numberOfAbstractMethods`, `numberOfMethods`, `tightClassCohesion`,
 `weightedMethodCount`.
 
-From `TTypeArgument` (page pending): `outgoingConcretizations` (many
-`TConcretization`, opposite `typeArgument`, derived).
+From [TTypeArgument](../traits/TTypeArgument.md): `outgoingConcretizations` (many
+[TConcretization](../traits/TConcretization.md), opposite `typeArgument`, derived).
 
 ## Open questions
 

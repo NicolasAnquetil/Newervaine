@@ -27,14 +27,14 @@ What the metamodel offers:
   use `TCanImplement`, so the metamodel has no end for it.
 - The `extends` clause of an interface is not an `Implementation`: it is an
   [Inheritance](Inheritance.md).
-- `ParametricImplementation` is a subclass that adds
-  `TParametricAssociation` (page pending).
+- [ParametricImplementation](ParametricImplementation.md) is a subclass that adds
+  [TParametricAssociation](../traits/TParametricAssociation.md).
 
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).
 - Traits: [TImplementation](../traits/TImplementation.md).
-- Subclasses: `ParametricImplementation` (page pending).
+- Subclasses: [ParametricImplementation](ParametricImplementation.md).
 
 ## Properties
 
