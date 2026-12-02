@@ -23,7 +23,7 @@ class A {                          // Class
 ```
 
 Direct subclasses: [ContainerEntity](ContainerEntity.md) (things that contain
-others) and `Variable` (things that hold a value; page pending).
+others) and [Variable](Variable.md) (things that hold a value).
 
 ## Hierarchy
 
@@ -31,7 +31,7 @@ others) and `Variable` (things that hold a value; page pending).
 - Traits: [TNamedEntity](../traits/TNamedEntity.md),
   [TWithAnnotationInstances](../traits/TWithAnnotationInstances.md),
   `TEntityMetaLevelDependency` (external, properties unknown).
-- Subclasses: [ContainerEntity](ContainerEntity.md), `Variable`.
+- Subclasses: [ContainerEntity](ContainerEntity.md), [Variable](Variable.md).
 
 ## Properties
 
