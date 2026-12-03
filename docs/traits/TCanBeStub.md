@@ -24,6 +24,11 @@ at least `name` and `isStub = true`. In particular:
 - for a stub method, its `signature`: its name plus the parameter types,
   taken from the argument types at the call site.
 
+- its entity kind (Class, Interface, Exception, Enum...): the real kind
+  from the classpath (JDK, libraries) when it can be resolved; otherwise
+  the kind the use implies (`implements X`: Interface, `extends X` in a
+  class: Class, `throw`/`catch`: Exception), else Class.
+
 What no use shows (visibility, modifiers, superclass of a library type...)
 is not set.
 
