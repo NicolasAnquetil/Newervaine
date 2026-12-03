@@ -36,7 +36,8 @@ When they exist (decision on #18): a method has an `ImplicitVariable` `this`
 (or `super`) only when `this` (or `super`) is written in its body, and each
 use of the keyword is an [Access](Access.md) to it. In `this.x`, there is an
 Access to `this` and an Access to `x`. Like other entities, its
-`sourceAnchor` records the place in the code where it appears (the keyword).
+`sourceAnchor` records the place in the code where it appears: the first
+occurrence of the keyword in the method.
 
 ## Hierarchy
 
