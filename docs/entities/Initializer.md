@@ -32,6 +32,10 @@ class A {
 - An Initializer is a `Method` of its `parentType`: it can contain accesses,
   invocations, references, local variables, and declare or catch exceptions.
 - `isInitializer` is true on Initializer, false on `Method`.
+- Anchor (decision on #18): an initialization block is anchored on the
+  block, from `static` (or `{`) to the closing `}`. The `<Initializer>` of
+  the field initializers has no `sourceAnchor`: it is not a declaration of
+  the source but regroups instructions of several field declarations.
 
 ## Hierarchy
 
