@@ -54,6 +54,9 @@ A model holds one entity per type (decision on #18): every use of a type
 (typing, inheritance, reference...) points to that same entity, e.g. one
 `String` for all the `String` typings.
 
+A top-level type sets both `parentPackage` and `typeContainer` to its package
+(decision on #18).
+
 ## Hierarchy
 
 - Superclass: [ContainerEntity](ContainerEntity.md).

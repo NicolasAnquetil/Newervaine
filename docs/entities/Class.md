@@ -34,7 +34,7 @@ subclass per kind):
 
 - Top-level class: `parentPackage` (a `TPackage`, through `TPackageable`) and
   `typeContainer` (a [TWithTypes](../traits/TWithTypes.md)); `isInnerClass` is false when the
-  container is a package.
+  container is a package. Both are set to the package (decision on #18).
 - Nested (static member) class and inner (non-static member) class: the
   container is the enclosing `Class`; `isInnerClass` is true for both. The
   `static` modifier is `isClassSide` ([TCanBeClassSide](../traits/TCanBeClassSide.md)).
