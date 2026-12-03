@@ -45,6 +45,7 @@ What the metamodel offers:
   declared type named `void`), the criterion of
   `FamixJavaInitializer>>isConstructor`. `isConstructor` is derived.
   `THasKind` has `beConstructor` and a `constructor` kind, both deprecated.
+  A constructor has no `typing` (decision on #18).
 - Static and instance initializers (JLS 8.7, 8.6) and field initializers are
   [Initializer](Initializer.md), a subclass of `Method`. A `Method` answers
   `isInitializer` false.
