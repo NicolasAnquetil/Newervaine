@@ -16,6 +16,17 @@ import java.util.List;
 class A { List<String> l; }   // List is a stub Interface: used, not declared in the sources
 ```
 
+A stub carries as many properties as its uses reveal (decision on #18), and
+at least `name` and `isStub = true`. In particular:
+
+- its package, from the fully qualified name written in the source or
+  resolved through an import;
+- for a stub method, its `signature`: its name plus the parameter types,
+  taken from the argument types at the call site.
+
+What no use shows (visibility, modifiers, superclass of a library type...)
+is not set.
+
 ## Used by
 
 Extends [TSourceEntity](TSourceEntity.md). Used (directly or via a
