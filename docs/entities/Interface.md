@@ -32,6 +32,9 @@ public interface Shape {        // top-level interface
 - A parameterized interface is [ParametricInterface](ParametricInterface.md) (separate entity).
 - An interface that is used but not declared in the analysed code is a stub
   (`isStub`).
+- Implicit modifiers are set as the language defines them (decision on
+  #18): a method without visibility modifier has `visibility` `public`
+  (JLS 9.4); a field is `public`, `isClassSide` and `isFinal` (JLS 9.3).
 
 ## Hierarchy
 
