@@ -32,6 +32,10 @@ What the metamodel offers:
   direct superinterface (JLS 9.1.3). The direct superclass of an enum is
   `java.lang.Enum` (JLS 8.9). The metamodel has no property on `Inheritance`
   to tell an inheritance written in the source from one that is not.
+- A class without `extends` clause has an Inheritance to `java.lang.Object`
+  (decision on #18), its implicit superclass (JLS 8.1.4); `Object` is then
+  a stub [Class](Class.md) if it is not in the analysed source. This
+  Inheritance has no `sourceAnchor`: nothing in the source is its text.
 - The `implements` clause is not an `Inheritance`: it is an
   [Implementation](Implementation.md).
 - [ParametricInheritance](ParametricInheritance.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
