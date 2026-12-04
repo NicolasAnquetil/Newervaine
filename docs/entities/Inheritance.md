@@ -36,6 +36,8 @@ What the metamodel offers:
   (decision on #18), its implicit superclass (JLS 8.1.4); `Object` is then
   a stub [Class](Class.md) if it is not in the analysed source. This
   Inheritance has no `sourceAnchor`: nothing in the source is its text.
+- Likewise an [Enum](Enum.md) has an Inheritance to `java.lang.Enum`
+  (decision on #18).
 - The `implements` clause is not an `Inheritance`: it is an
   [Implementation](Implementation.md).
 - [ParametricInheritance](ParametricInheritance.md) is a subclass that adds [TParametricAssociation](../traits/TParametricAssociation.md).
