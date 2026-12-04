@@ -48,7 +48,9 @@ What the metamodel offers:
   `super`).
 - `signature` is a `String`, the signature of the message being sent
   (Famix). For FamixJava, a new `Invocation` has the signature `nosignature`
-  until it is set. For the signature of a method, see
+  until it is set. The invocation of a constructor (`new X()`) has the
+  signature of that constructor, `X()` (decision on #18). For the signature
+  of a method, see
   [THasSignature](../traits/THasSignature.md).
 - Class instance creation `new B()` (JLS 15.9): Famix says `new B()` is an
   invocation of the default constructor, and not a [Reference](Reference.md).
