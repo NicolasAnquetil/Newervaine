@@ -36,6 +36,13 @@ class A {
   block, from `static` (or `{`) to the closing `}`. The `<Initializer>` of
   the field initializers has no `sourceAnchor`: it is not a declaration of
   the source but regroups instructions of several field declarations.
+- The `<Initializer>` of the field initializers (decisions on #18): a class
+  has two at most, one for its static field initializers (`isClassSide`
+  true) and one for its instance field initializers, each only when there is
+  at least one such initializer. Its `signature` is `<Initializer>()`; it has
+  no `visibility` and no `typing`. A field initializer writes its field:
+  `int count = 0` is a write [Access](Access.md) to `count` from the
+  `<Initializer>`.
 
 ## Hierarchy
 
