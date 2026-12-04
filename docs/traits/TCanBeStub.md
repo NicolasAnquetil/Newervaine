@@ -29,6 +29,10 @@ at least `name` and `isStub = true`. In particular:
   the kind the use implies (`implements X`: Interface, `extends X` in a
   class: Class, `throw`/`catch`: Exception), else Class.
 
+- for a stub method called through a type name (`Type.m()`),
+  `isClassSide`: from the classpath when the method can be resolved there,
+  otherwise true, as the form of the call implies.
+
 What no use shows (visibility, modifiers, superclass of a library type...)
 is not set.
 
