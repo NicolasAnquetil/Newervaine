@@ -38,6 +38,11 @@ What the metamodel offers:
   Java, a call to an overridable method can reach the method of any subclass
   (dynamic dispatch, JLS 15.12.4): `candidates` is a collection, so the
   metamodel can hold the declared method and its overriding methods.
+  In FamixJava, `candidates` holds exactly one method (decision on #18):
+  for `super.m()`, the method found by searching upward from the
+  superclass; for any other call (static, private, constructor, `final` or
+  overridable), the method the compiler resolves from the static type of
+  the receiver. Overriding methods are not candidates.
 - Receiver: a [TInvocationsReceiver](../traits/TInvocationsReceiver.md), that
   is a [Variable](Variable.md) (an attribute, parameter, local variable,
   implicit variable `this` or `super`...), a [Class](Class.md), an
