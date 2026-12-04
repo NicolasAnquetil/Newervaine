@@ -39,6 +39,8 @@ What the metamodel offers:
   [Interface](Interface.md). Famix's `isMethodDefinition` is false for an
   abstract method and, in an interface, true only for a default or static
   method.
+  An interface method without body is `isAbstract` true, even without the
+  `abstract` keyword; a default or static one is not (decision on #18).
 - Constructors (JLS 8.8): there is no `Constructor` entity. A constructor is
   what Java considers a constructor; it is recognised by its name, equal to
   the name of its class, and by having no return type (typing nil or a
