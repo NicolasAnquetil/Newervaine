@@ -50,7 +50,9 @@ What the metamodel offers:
   (variable, class...) receiving the invocation. Famix has two tests on it:
   `isSelfInvocation` (the receiver is an implicit variable `self`; `this` in
   FamixJava) and `isSuperInvocation` (the receiver is an implicit variable
-  `super`).
+  `super`). The receiver is the one written in the source; it is not set
+  for a call without explicit receiver (`work()`) nor for a constructor
+  call (`new B()`) (decisions on #18).
 - `signature` is a `String`, the signature of the message being sent
   (Famix). For FamixJava, a new `Invocation` has the signature `nosignature`
   until it is set. The invocation of a constructor (`new X()`) has the
