@@ -33,6 +33,12 @@ at least `name` and `isStub = true`. In particular:
   `isClassSide`: from the classpath when the method can be resolved there,
   otherwise true, as the form of the call implies.
 
+- for a stub type used with type arguments (`List<T>`): it is parametric
+  (e.g. a [ParametricInterface](../entities/ParametricInterface.md)) with
+  stub [TypeParameter](../entities/TypeParameter.md)s, taken from the
+  classpath when it can be resolved (`E` for `List`); otherwise one
+  TypeParameter per type argument, named by position (`T1`, `T2`...).
+
 What no use shows (visibility, modifiers, superclass of a library type...)
 is not set.
 
