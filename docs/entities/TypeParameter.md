@@ -44,6 +44,9 @@ What the metamodel offers:
   holds the concretizations where it is the type argument (a use such as
   `List<T>` inside the generic class).
 - It is a [TThrowable](../traits/TThrowable.md), like [Exception](Exception.md).
+- Its `typeContainer` is its `genericEntity`, and it is a stub (`isStub`)
+  exactly when its generic entity is one: `T` of an analysed `Box<T>` is not
+  a stub, `E` of a stub `List` is (decisions on #18).
 
 ## Hierarchy
 
