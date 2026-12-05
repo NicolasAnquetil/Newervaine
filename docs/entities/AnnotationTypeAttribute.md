@@ -29,7 +29,8 @@ What the metamodel offers:
   ([TTypedEntity](../traits/TTypedEntity.md)).
 - The default value (JLS 9.6.2): no property. The Famix comment of
   [TAnnotationTypeAttribute](../traits/TAnnotationTypeAttribute.md) shows
-  `default` clauses in its example but the metamodel stores nothing for them.
+  `default` clauses in its example but the metamodel stores nothing for them:
+  a model does not hold the default value (accepted on #18).
 - The uses of the element in annotations: `annotationAttributeInstances`, the
   [AnnotationInstanceAttribute](AnnotationInstanceAttribute.md)s that hold its
   value in actual annotations.

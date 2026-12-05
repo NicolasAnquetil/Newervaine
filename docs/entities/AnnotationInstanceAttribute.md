@@ -32,6 +32,8 @@ What the metamodel offers:
   in a model (decision on #18).
 - The single-element form `@A(5)` (JLS 9.7.3) has no name for the element in
   the source; the metamodel does not distinguish it from the normal form.
+- Its `sourceAnchor` covers the element-value pair, `timeout = 500`
+  (decision on #18).
 
 ## Hierarchy
 
