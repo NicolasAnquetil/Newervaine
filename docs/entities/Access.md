@@ -48,6 +48,9 @@ What the metamodel offers:
   [ImplicitVariable](ImplicitVariable.md) of the method (decision on #18).
 - Order of several accesses: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
+- A variable declared with an initializer (`Runnable r = ...;`) is written:
+  a write Access from the method to `r`, as a field initializer is a write
+  Access from its `<Initializer>` (decision on #18).
 
 ## Hierarchy
 
