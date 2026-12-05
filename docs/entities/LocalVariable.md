@@ -35,7 +35,8 @@ What the metamodel offers:
   the type was written in the source or inferred, and no property marks a
   declaration written with `var`.
 - Catch parameters (JLS 14.20): no entity or property distinguishes them, see
-  [Parameter](Parameter.md).
+  [Parameter](Parameter.md). A catch parameter is a LocalVariable of the
+  enclosing method (decision on #18).
 
 ## Hierarchy
 
