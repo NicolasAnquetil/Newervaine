@@ -85,8 +85,9 @@ Conventions: see [README](README.md). References between rows are `id (name)`. T
 | X5 | [Access](../entities/Access.md) | sourceAnchor=S23; accessor=M2 (Outer.run()); candidates=[V3 (a)]; isWrite=true (initialized local variable) |
 | X6 | [Access](../entities/Access.md) | sourceAnchor=S24; accessor=M2 (Outer.run()); candidates=[V2 (r)] |
 | I1 | [Invocation](../entities/Invocation.md) | sourceAnchor=S25; sender=M2 (Outer.run()); receiver=V2 (r); signature=`run()`; candidates=[M4 (Runnable.run())] |
+| R1 | [Reference](../entities/Reference.md) | sourceAnchor=S26; referencer=M2 (Outer.run()); referredEntity=T9 (_Anonymous(Runnable)) |
 
-`new Runnable() { ... }` gives no Invocation: `Runnable` is an interface.
+`new Runnable() { ... }` gives a Reference to the anonymous class (R1) and no Invocation: `Runnable` is an interface.
 
 ### Source anchors
 
@@ -119,8 +120,9 @@ Every anchor has `encoding` `UTF-8`.
 | S23 | X5 | `ui/Outer.java` | 272 | 272 |
 | S24 | X6 | `ui/Outer.java` | 346 | 346 |
 | S25 | I1 | `ui/Outer.java` | 346 | 352 |
+| S26 | R1 | `ui/Outer.java` | 280 | 287 |
 
-Totals: 19 entities (without anchors), 19 associations, 25 source anchors.
+Totals: 19 entities (without anchors), 20 associations, 26 source anchors.
 
 ## Unsettled
 
