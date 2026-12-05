@@ -47,6 +47,8 @@ What the metamodel offers:
 - Its `typeContainer` is its `genericEntity`, and it is a stub (`isStub`)
   exactly when its generic entity is one: `T` of an analysed `Box<T>` is not
   a stub, `E` of a stub `List` is (decisions on #18).
+- An unbounded type parameter (`<R>`) has `upperBound` `java.lang.Object`,
+  its implicit bound (JLS 4.4; decision on #18).
 
 ## Hierarchy
 
