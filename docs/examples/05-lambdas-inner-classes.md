@@ -85,9 +85,9 @@ Conventions: see [README](README.md). References between rows are `id (name)`. T
 | X5 | [Access](../entities/Access.md) | sourceAnchor=S23; accessor=M2 (Outer.run()); candidates=[V3 (a)]; isWrite=true (initialized local variable) |
 | X6 | [Access](../entities/Access.md) | sourceAnchor=S24; accessor=M2 (Outer.run()); candidates=[V2 (r)] |
 | I1 | [Invocation](../entities/Invocation.md) | sourceAnchor=S25; sender=M2 (Outer.run()); receiver=V2 (r); signature=`run()`; candidates=[M4 (Runnable.run())] |
-| R1 | [Reference](../entities/Reference.md) | sourceAnchor=S26; referencer=M2 (Outer.run()); referredEntity=T9 (_Anonymous(Runnable)) |
+| R1 | [Reference](../entities/Reference.md) | sourceAnchor=S26; referencer=M2 (Outer.run()); referredEntity=T1 (Runnable) |
 
-`new Runnable() { ... }` gives a Reference to the anonymous class (R1) and no Invocation: `Runnable` is an interface.
+`new Runnable() { ... }` gives a Reference to its supertype `Runnable` (R1) and no Invocation: `Runnable` is an interface.
 
 ### Source anchors
 
