@@ -46,6 +46,10 @@ What the metamodel offers:
   when there is none); `mooseNameOn:` writes the mooseName of the annotation
   type, the `value`s of the attributes between parentheses separated by
   commas, a dash and the mooseName of the annotated entity.
+- Its `sourceAnchor` covers the whole annotation, `@` and parentheses
+  included (`@Retry(times = 3)`). The anchor of the annotated entity starts
+  at its first annotation (see [IndexedFileAnchor](IndexedFileAnchor.md)),
+  so the two overlap (decision on #18).
 
 ## Hierarchy
 
