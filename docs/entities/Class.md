@@ -44,6 +44,10 @@ subclass per kind):
   The metamodel has no property for local classes, nor an
   `isAnonymousClass` property: Famix defines `isAnonymousClass` only as a
   method (see [Type](Type.md)).
+  Decisions on #18: the `typeContainer` of a local class is the enclosing
+  method. An anonymous class is named `_Anonymous` followed by the name of
+  its supertype in parentheses: `new Runnable() { ... }` gives a Class
+  named `_Anonymous(Runnable)`.
 - Modifiers: `isAbstract` (`abstract`), `isFinal` (`final`), `isClassSide`
   (`static`) and `visibility`. The metamodel has nothing for `sealed`,
   `non-sealed` or `permits` (JLS 8.1.1.2, 8.1.6), and nothing for `strictfp`.
