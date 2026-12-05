@@ -48,6 +48,12 @@ subclass per kind):
   method. An anonymous class is named `_Anonymous` followed by the name of
   its supertype in parentheses: `new Runnable() { ... }` gives a Class
   named `_Anonymous(Runnable)`.
+  An anonymous class is linked to the supertype written after `new`: an
+  [Implementation](Implementation.md) to `I` for `new I() { }` (plus the
+  Inheritance to `Object` of a class without `extends`), an
+  [Inheritance](Inheritance.md) to `C` for `new C() { }`. Its creation is
+  an [Invocation](Invocation.md) of the constructor of `C` matching the
+  arguments for `new C(args) { }`, and no Invocation for `new I() { }`.
 - Modifiers: `isAbstract` (`abstract`), `isFinal` (`final`), `isClassSide`
   (`static`) and `visibility`. The metamodel has nothing for `sealed`,
   `non-sealed` or `permits` (JLS 8.1.1.2, 8.1.6), and nothing for `strictfp`.
