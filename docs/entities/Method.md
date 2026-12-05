@@ -56,6 +56,9 @@ What the metamodel offers:
 - Lambda expressions (JLS 15.27): the Famix traits `TLambda` and
   `TWithLambdas` exist, but no FamixJava entity uses them. `Method` does not
   implement `TWithLambdas`: the metamodel has no entity for a lambda.
+  The accesses and invocations of a lambda body belong to the enclosing
+  method (accessor, sender), and the lambda parameters are
+  [LocalVariable](LocalVariable.md)s of that method (decisions on #18).
 - Generic methods (JLS 8.4.4): [ParametricMethod](ParametricMethod.md) is a
   subclass of `Method`.
 - Parameters, local variables, implicit variables (`this`, `super`): see

@@ -33,6 +33,8 @@ What the metamodel offers:
   `caughtExceptions` of [TWithExceptions](../traits/TWithExceptions.md) lists
   types, not variables. A catch parameter is a
   [LocalVariable](LocalVariable.md), not a Parameter (decision on #18).
+  So is a lambda parameter, a LocalVariable of the enclosing method
+  (decision on #18).
 - Not a `Parameter`: the type parameters of a generic class or method
   ([TypeParameter](TypeParameter.md), a type).
 
