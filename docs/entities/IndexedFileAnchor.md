@@ -27,10 +27,13 @@ The range an anchor covers (decision on #18):
 Associations have an anchor too:
 
 - An Access: the name of the variable where it is used (`x` in `x = 1`).
-- An Invocation: from the receiver to the closing `)` (`a.foo(1)`).
+- An Invocation: from the receiver to the closing `)` (`a.foo(1)`); for an
+  instance creation `new X()`, the class name `X`, the same range as its
+  Reference.
 - An EntityTyping: the type as written (`List<String>`).
-- An Inheritance or an Implementation: the type name after `extends` or
-  `implements`.
+- An Inheritance or an Implementation: the type after `extends` or
+  `implements` as written, type arguments included (`Box<Integer>`).
+- A Concretization: its type argument (`Integer` in `Box<Integer>`).
 - A Reference: the type name as written (`Foo` in `Foo.class`).
 - An Import: the whole `import …;` declaration.
 
