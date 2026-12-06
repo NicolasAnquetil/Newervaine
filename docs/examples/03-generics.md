@@ -76,7 +76,7 @@ Conventions: see [README](README.md). References between rows are `id (name)`. T
 | E6 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S17; typedEntity=M3 (count()); declaredType=T6 (int) |
 | H1 | [ParametricInheritance](../entities/ParametricInheritance.md) | sourceAnchor=S18; subclass=T8 (IntBox); superclass=T7 (Box); concretizations=[C1] |
 | H2 | [Inheritance](../entities/Inheritance.md) | subclass=T7 (Box); superclass=T3 (Object) (implicit: no anchor) |
-| C1 | [Concretization](../entities/Concretization.md) | triggeringAssociation=H1; typeArgument=T2 (Integer); typeParameter=T9 (T) |
+| C1 | [Concretization](../entities/Concretization.md) | sourceAnchor=S24; triggeringAssociation=H1; typeArgument=T2 (Integer); typeParameter=T9 (T) |
 | G1 | [Import](../entities/Import.md) | sourceAnchor=S11; importingEntity=T7 (Box); importedEntity=T4 (List) |
 | G2 | [Import](../entities/Import.md) | sourceAnchor=S23; importingEntity=T8 (IntBox); importedEntity=T4 (List) |
 | X1 | [Access](../entities/Access.md) | sourceAnchor=S19; accessor=M1 (get()); candidates=[V1 (value)] |
@@ -107,14 +107,15 @@ Every anchor has `encoding` `UTF-8`. A Concretization has no row here: no page s
 | S15 | E4 | `util/Box.java` | 191 | 191 |
 | S16 | E5 | `util/Box.java` | 198 | 198 |
 | S17 | E6 | `util/Box.java` | 249 | 251 |
-| S18 | H1 | `util/Box.java` | 322 | 324 |
+| S18 | H1 | `util/Box.java` | 322 | 333 |
 | S19 | X1 | `util/Box.java` | 162 | 166 |
 | S20 | X2 | `util/Box.java` | 224 | 228 |
 | S21 | X3 | `util/Box.java` | 278 | 282 |
 | S22 | I1 | `util/Box.java` | 278 | 289 |
 | S23 | G2 | `util/Box.java` | 16 | 37 |
+| S24 | C1 | `util/Box.java` | 326 | 332 |
 
-Totals: 21 entities (without anchors), 15 associations, 23 source anchors.
+Totals: 21 entities (without anchors), 15 associations, 24 source anchors.
 
 ## Unsettled
 

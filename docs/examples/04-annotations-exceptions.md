@@ -108,7 +108,7 @@ Every anchor has `encoding` `UTF-8`.
 | S16 | E5 | `app/Job.java` | 164 | 184 |
 | S17 | H1 | `app/Job.java` | 296 | 304 |
 | S18 | I1 | `app/Job.java` | 139 | 144 |
-| S19 | I2 | `app/Job.java` | 209 | 226 |
+| S19 | I2 | `app/Job.java` | 213 | 224 |
 | S20 | R1 | `app/Job.java` | 213 | 224 |
 
 Totals: 20 entities (without anchors), 10 associations, 20 source anchors.
