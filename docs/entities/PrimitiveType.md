@@ -17,6 +17,11 @@ int count;                 // a variable typed by the PrimitiveType int
 - The metamodel has no array entity (JLS 10) nor a property for array
   types or dimensions.
 - `PrimitiveType` has `typeContainer` (from `TType`) but no `parentPackage`.
+  A primitive type has no container: `typeContainer` is not set (decision
+  on #18).
+- A primitive type is a stub (`isStub` true): it is used but never declared
+  in the analysed source. `void` is a PrimitiveType named `void` (decisions
+  on #18).
 
 ## Hierarchy
 

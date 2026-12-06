@@ -34,7 +34,7 @@ subclass per kind):
 
 - Top-level class: `parentPackage` (a `TPackage`, through `TPackageable`) and
   `typeContainer` (a [TWithTypes](../traits/TWithTypes.md)); `isInnerClass` is false when the
-  container is a package.
+  container is a package. Both are set to the package (decision on #18).
 - Nested (static member) class and inner (non-static member) class: the
   container is the enclosing `Class`; `isInnerClass` is true for both. The
   `static` modifier is `isClassSide` ([TCanBeClassSide](../traits/TCanBeClassSide.md)).
@@ -44,6 +44,16 @@ subclass per kind):
   The metamodel has no property for local classes, nor an
   `isAnonymousClass` property: Famix defines `isAnonymousClass` only as a
   method (see [Type](Type.md)).
+  Decisions on #18: the `typeContainer` of a local class is the enclosing
+  method. An anonymous class is named `_Anonymous` followed by the name of
+  its supertype in parentheses: `new Runnable() { ... }` gives a Class
+  named `_Anonymous(Runnable)`.
+  An anonymous class is linked to the supertype written after `new`: an
+  [Implementation](Implementation.md) to `I` for `new I() { }` (plus the
+  Inheritance to `Object` of a class without `extends`), an
+  [Inheritance](Inheritance.md) to `C` for `new C() { }`. Its creation is
+  an [Invocation](Invocation.md) of the constructor of `C` matching the
+  arguments for `new C(args) { }`, and no Invocation for `new I() { }`.
 - Modifiers: `isAbstract` (`abstract`), `isFinal` (`final`), `isClassSide`
   (`static`) and `visibility`. The metamodel has nothing for `sealed`,
   `non-sealed` or `permits` (JLS 8.1.1.2, 8.1.6), and nothing for `strictfp`.

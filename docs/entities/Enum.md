@@ -27,6 +27,9 @@ public enum Day {
   container like for any `Type`.
 - A constant with a class body (JLS 8.9.1) is an anonymous class; see
   [Class](Class.md).
+- An enum has an [Inheritance](Inheritance.md) to `java.lang.Enum`, its
+  implicit superclass (JLS 8.9), like a class without `extends` has one to
+  `Object` (decision on #18).
 
 ## Hierarchy
 

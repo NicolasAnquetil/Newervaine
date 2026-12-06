@@ -44,9 +44,13 @@ What the metamodel offers:
   JLS 15.14.2).
 - Famix has no property telling the access of a field through `this.x` from the
   access of a field named `x` alone: the receiver of the access is not recorded
-  in `Access`.
+  in `Access`. Writing `this` is itself an Access to the `this`
+  [ImplicitVariable](ImplicitVariable.md) of the method (decision on #18).
 - Order of several accesses: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
+- A variable declared with an initializer (`Runnable r = ...;`) is written:
+  a write Access from the method to `r`, as a field initializer is a write
+  Access from its `<Initializer>` (decision on #18).
 
 ## Hierarchy
 

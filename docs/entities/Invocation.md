@@ -38,6 +38,11 @@ What the metamodel offers:
   Java, a call to an overridable method can reach the method of any subclass
   (dynamic dispatch, JLS 15.12.4): `candidates` is a collection, so the
   metamodel can hold the declared method and its overriding methods.
+  In FamixJava, `candidates` holds exactly one method (decision on #18):
+  for `super.m()`, the method found by searching upward from the
+  superclass; for any other call (static, private, constructor, `final` or
+  overridable), the method the compiler resolves from the static type of
+  the receiver. Overriding methods are not candidates.
 - Receiver: a [TInvocationsReceiver](../traits/TInvocationsReceiver.md), that
   is a [Variable](Variable.md) (an attribute, parameter, local variable,
   implicit variable `this` or `super`...), a [Class](Class.md), an
@@ -45,10 +50,19 @@ What the metamodel offers:
   (variable, class...) receiving the invocation. Famix has two tests on it:
   `isSelfInvocation` (the receiver is an implicit variable `self`; `this` in
   FamixJava) and `isSuperInvocation` (the receiver is an implicit variable
-  `super`).
+  `super`). The receiver is the one written in the source; it is not set
+  for a call without explicit receiver (`work()`) nor for a constructor
+  call (`new B()`) (decisions on #18).
 - `signature` is a `String`, the signature of the message being sent
   (Famix). For FamixJava, a new `Invocation` has the signature `nosignature`
-  until it is set. For the signature of a method, see
+  until it is set. The invocation of a constructor (`new X()`) has the
+  signature of that constructor, `X()` (decision on #18); `new X()` also
+  gives a [Reference](Reference.md) to the class `X`. For an anonymous class,
+  `new C(args) { }` invokes the constructor of `C` matching the arguments,
+  and `new I() { }` (an interface) gives no Invocation (decision on #18). An implicit
+  `super()` call (JLS 8.8.7), not written in the source, is not an
+  Invocation (decision on #18). For the signature
+  of a method, see
   [THasSignature](../traits/THasSignature.md).
 - Class instance creation `new B()` (JLS 15.9): Famix says `new B()` is an
   invocation of the default constructor, and not a [Reference](Reference.md).

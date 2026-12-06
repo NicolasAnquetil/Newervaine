@@ -16,6 +16,32 @@ import java.util.List;
 class A { List<String> l; }   // List is a stub Interface: used, not declared in the sources
 ```
 
+A stub carries as many properties as its uses reveal (decision on #18), and
+at least `name` and `isStub = true`. In particular:
+
+- its package, from the fully qualified name written in the source or
+  resolved through an import;
+- for a stub method, its `signature`: its name plus the parameter types,
+  taken from the argument types at the call site.
+
+- its entity kind (Class, Interface, Exception, Enum...): the real kind
+  from the classpath (JDK, libraries) when it can be resolved; otherwise
+  the kind the use implies (`implements X`: Interface, `extends X` in a
+  class: Class, `throw`/`catch`: Exception), else Class.
+
+- for a stub method called through a type name (`Type.m()`),
+  `isClassSide`: from the classpath when the method can be resolved there,
+  otherwise true, as the form of the call implies.
+
+- for a stub type used with type arguments (`List<T>`): it is parametric
+  (e.g. a [ParametricInterface](../entities/ParametricInterface.md)) with
+  stub [TypeParameter](../entities/TypeParameter.md)s, taken from the
+  classpath when it can be resolved (`E` for `List`); otherwise one
+  TypeParameter per type argument, named by position (`T1`, `T2`...).
+
+What no use shows (visibility, modifiers, superclass of a library type...)
+is not set.
+
 ## Used by
 
 Extends [TSourceEntity](TSourceEntity.md). Used (directly or via a

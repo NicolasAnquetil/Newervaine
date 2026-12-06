@@ -39,18 +39,26 @@ What the metamodel offers:
   [Interface](Interface.md). Famix's `isMethodDefinition` is false for an
   abstract method and, in an interface, true only for a default or static
   method.
+  An interface method without body is `isAbstract` true, even without the
+  `abstract` keyword; a default or static one is not (decision on #18).
 - Constructors (JLS 8.8): there is no `Constructor` entity. A constructor is
   what Java considers a constructor; it is recognised by its name, equal to
   the name of its class, and by having no return type (typing nil or a
   declared type named `void`), the criterion of
   `FamixJavaInitializer>>isConstructor`. `isConstructor` is derived.
   `THasKind` has `beConstructor` and a `constructor` kind, both deprecated.
+  A constructor has no `typing` (decision on #18).
+  A class that declares no constructor has no constructor Method: the
+  default constructor (JLS 8.8.9) is not in a model (decision on #18).
 - Static and instance initializers (JLS 8.7, 8.6) and field initializers are
   [Initializer](Initializer.md), a subclass of `Method`. A `Method` answers
   `isInitializer` false.
 - Lambda expressions (JLS 15.27): the Famix traits `TLambda` and
   `TWithLambdas` exist, but no FamixJava entity uses them. `Method` does not
   implement `TWithLambdas`: the metamodel has no entity for a lambda.
+  The accesses and invocations of a lambda body belong to the enclosing
+  method (accessor, sender), and the lambda parameters are
+  [LocalVariable](LocalVariable.md)s of that method (decisions on #18).
 - Generic methods (JLS 8.4.4): [ParametricMethod](ParametricMethod.md) is a
   subclass of `Method`.
 - Parameters, local variables, implicit variables (`this`, `super`): see

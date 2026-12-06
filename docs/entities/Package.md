@@ -28,8 +28,14 @@ class A { }             // A belongs to the package a.b.c
   child packages. `name` is the basic name, not the full reference; the
   qualified name is built by `mooseNameOn:` of `FamixJavaPackage`, which
   writes the parent package's name, a dot, then the name.
+  A dotted package name is split into nested packages (decision on #18):
+  `java.lang` is a Package `lang` whose `parentPackage` is a Package `java`.
 - FamixJava represents Java packages with `Package`; Famix's generic
   Namespace does not exist in FamixJava.
+- A Package has no `sourceAnchor`: a Java package spans several files
+  (decision on #18). Its `numberOfLinesOfCode` is then the sum of those of
+  its contained entities (Famix `computeNumberOfLinesOfCode`, see
+  [metrics](../metrics.md)).
 
 ## Hierarchy
 

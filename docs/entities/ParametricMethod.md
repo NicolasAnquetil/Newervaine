@@ -27,9 +27,10 @@ What the metamodel offers:
   Famix: they can be any type except primitive types.
 - Famix: a [Concretization](Concretization.md) is triggered by an association
   whose target is a parametric entity (see
-  [TParametricAssociation](../traits/TParametricAssociation.md)). How a use of a
-  parameterized type is represented is an open question on
-  [Concretization](Concretization.md).
+  [TParametricAssociation](../traits/TParametricAssociation.md)). A use of a
+  parameterized type is not an entity: it is a parametric association to
+  this generic entity, carrying one concretization per type parameter (see
+  [Concretization](Concretization.md)).
 - The metamodel has no entity or property for raw types (JLS 4.8).
 - Type parameters of the class and of the method are declared separately in
   Java: the type parameters of a generic method belong to the method

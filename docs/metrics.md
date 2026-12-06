@@ -24,6 +24,21 @@ trait comments, `FMComment` pragmas and the methods of
 
 ## Stored metrics (derived = false)
 
+What the four stored metrics count (decisions on #18):
+
+- `numberOfLinesOfCode`: the number of lines of the entity's source anchor,
+  blank lines included. It is computed from the `sourceAnchor`, as Famix
+  `computeNumberOfLinesOfCode` does.
+- `cyclomaticComplexity`: McCabe's cyclomatic complexity of the method: the
+  number of branches (`if`, `while`, `for`...) in the method, plus 1. A
+  `catch` counts as a branch. An abstract method has `cyclomaticComplexity`
+  1 and `numberOfStatements` 0.
+- `numberOfConditionals`: not used. It would be `cyclomaticComplexity` − 1.
+- `numberOfStatements`: the number of Java statements in the method,
+  nested ones included (a `try` and the statements in its blocks); a local
+  class declaration is a statement; statements in a lambda body or in an
+  anonymous class are not counted in the enclosing method.
+
 | metric | entities | declared in | definition (Famix source) |
 |---|---|---|---|
 | `cyclomaticComplexity` | [Method](entities/Method.md) | `TMethodMetrics` | Famix comment: The number of linear-independent paths through a method. Famix method `computeCyclomaticComplexity` (used when no value is held) computes nothing: it answers a non-existent metric value. |
@@ -124,13 +139,4 @@ Facts, for the maintainers; see also the inconsistencies in
 
 ## Open questions
 
-- `numberOfLinesOfCode` (stored): what does the stored value count, in
-  particular are blank lines and comment lines counted? The Famix comment says
-  lines of code; Famix computes it as the lines of the anchor text, and
-  `numberOfLinesOfCodeWithMoreThanOneCharacter` exists as a separate metric.
-- `cyclomaticComplexity` (stored): what does the value count? Neither the Famix
-  comment nor any method states it.
-- `numberOfConditionals` (stored): what does the value count? Neither the Famix
-  comment nor any method states it.
-- `numberOfStatements` (stored): what does the value count? Neither the Famix
-  comment nor any method states it.
+None.

@@ -27,6 +27,10 @@ has no compilation-unit entity: imports belong to the importing `Class`,
 `Enum` or `Interface` (`TWithImports`). `java.lang` is implicitly imported by every compilation unit
 (JLS 7.3); that is not an import declaration.
 
+When a file declares several top-level types, each import declaration of the
+file gives one Import per top-level type, with that type as
+`importingEntity` (decision on #18).
+
 ## Hierarchy
 
 - Superclass: [Entity](Entity.md).

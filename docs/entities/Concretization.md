@@ -43,6 +43,22 @@ What the metamodel offers:
 - Famix: a Concretization is always triggered by another association whose
   target is a parametric entity, whose generic parameter is the target of the
   concretization.
+- From the modularmoose.org post *Parametrics: the next generation*
+  (2025-05-07), the reference for the current model:
+  - Parameterized entities (such as `ArrayList<String>`) are not represented
+    as entities; only the generic entity (`ArrayList<E>`) is.
+  - A parametric association differs from the standard one only in that it
+    triggers concretizations. Its target is the parametric entity, which is
+    always generic.
+  - A parametric association triggers one concretization per type parameter
+    of its target: an association that targets `Map<K,V>` triggers two.
+  - `ArrayList<String> myAttribute;`: the entity typing between `myAttribute`
+    and `ArrayList` is parametric and triggers the concretization of `E` by
+    `String`. The post gives the same for a superclass
+    (`extends ArrayList<String>`) and an implemented interface
+    (`implements List<Float>`).
+  - A type argument can be any type except a primitive type.
+  - The upper bound of `T` in `<T extends Number>` is `Number`.
 - Order of several concretizations: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
 
@@ -80,4 +96,10 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-How is a use of a parameterized type represented — `List<String> f;`, `class B extends A<String>`, `implements I<String>`, a call `<String>m()`, a static call `A.m()` on a generic class: which associations are Parametric*, and which Concretizations (type argument → type parameter) do they carry? Famix only says a Concretization is triggered by an association whose target is a parametric entity; the FamixTParametricEntity class comment still calls `Map<String,Collection>` the parametric entity of an attribute, while its deprecated methods say parameterized entities are no longer represented.
+The modularmoose.org post does not cover these uses of a parameterized type:
+which association is parametric, and which concretizations it carries, for a
+generic method call with explicit or inferred type arguments (`<String>m()`,
+`m("x")`), a static call `A.m()` on a generic class, a type argument that is
+itself a type parameter (`class B<T> extends A<T>`, `List<T> items;`), a
+wildcard argument (`List<? extends Number>`), a nested argument
+(`Map<String, List<Integer>>`) and a raw type (`List f;`).

@@ -32,6 +32,17 @@ class A {
 - An Initializer is a `Method` of its `parentType`: it can contain accesses,
   invocations, references, local variables, and declare or catch exceptions.
 - `isInitializer` is true on Initializer, false on `Method`.
+- Anchor (decision on #18): an initialization block is anchored on the
+  block, from `static` (or `{`) to the closing `}`. The `<Initializer>` of
+  the field initializers has no `sourceAnchor`: it is not a declaration of
+  the source but regroups instructions of several field declarations.
+- The `<Initializer>` of the field initializers (decisions on #18): a class
+  has two at most, one for its static field initializers (`isClassSide`
+  true) and one for its instance field initializers, each only when there is
+  at least one such initializer. Its `signature` is `<Initializer>()`; it has
+  no `visibility` and no `typing`. A field initializer writes its field:
+  `int count = 0` is a write [Access](Access.md) to `count` from the
+  `<Initializer>`.
 
 ## Hierarchy
 

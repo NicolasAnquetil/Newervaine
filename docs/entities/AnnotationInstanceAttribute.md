@@ -28,8 +28,14 @@ What the metamodel offers:
   metamodel has no relation from an `AnnotationInstanceAttribute` to an
   [AnnotationInstance](AnnotationInstance.md), an [EnumValue](EnumValue.md) or
   a [Type](Type.md), and no collection of values.
+- A nested annotation as an element value (`@A(b = @B)`) is not represented
+  in a model (decision on #18).
 - The single-element form `@A(5)` (JLS 9.7.3) has no name for the element in
   the source; the metamodel does not distinguish it from the normal form.
+- `value` holds the source text of a literal, quotes kept: `500`, `"abc"`,
+  `'c'` (decision on #18).
+- Its `sourceAnchor` covers the element-value pair, `timeout = 500`
+  (decision on #18).
 
 ## Hierarchy
 
@@ -68,5 +74,5 @@ From [TSourceEntity](../traits/TSourceEntity.md), through
 
 ## Open questions
 
-- What does `value` hold, and in which format, for an element value that is a
-  nested annotation, an array, an enum constant or a class literal?
+- What does `value` hold, and in which format, for an element value that is
+  an array, an enum constant or a class literal?

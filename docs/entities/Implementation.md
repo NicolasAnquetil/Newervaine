@@ -27,6 +27,8 @@ What the metamodel offers:
   use `TCanImplement`, so the metamodel has no end for it.
 - The `extends` clause of an interface is not an `Implementation`: it is an
   [Inheritance](Inheritance.md).
+- An anonymous class `new I() { }` has an Implementation to the interface
+  `I` (decision on #18).
 - [ParametricImplementation](ParametricImplementation.md) is a subclass that adds
   [TParametricAssociation](../traits/TParametricAssociation.md).
 

@@ -36,10 +36,14 @@ What the metamodel offers:
   and an [Attribute](Attribute.md) are not `TReferenceable`.
 - What Famix says references are: the entity manipulated as a variable (the
   three cases above).
+- An instance creation `new X()` gives a Reference to the class `X`, besides
+  the [Invocation](Invocation.md) of its constructor (decision on #18). For an
+  anonymous class (`new Runnable() { }`), the Reference is to the supertype
+  written after `new`, `Runnable` (decision on #18).
 - Method references `X::m` (JLS 15.13): Famix says a method referenced as a
   method and not as a method invocation gives a reference, and that in Java we
-  can reference methods; but no `Method` is `TReferenceable` in FamixJava (see
-  Open questions).
+  can reference methods; but no `Method` is `TReferenceable` in FamixJava: a
+  `Method` cannot be the `referredEntity` of a `Reference`.
 - Famix also says that `Reference` used to be defined between two container
   entities, to represent dependencies between containers computed from the
   dependencies of the contained entities (for example between two packages).
@@ -81,7 +85,4 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-- Famix says that in Java methods can be referenced (a method referenced as a
-  method gives a `Reference`), but no `Method` is `TReferenceable` in
-  FamixJava, so a `Method` cannot be the `referredEntity`: which holds for a
-  method reference `X::m` (JLS 15.13)?
+None.
