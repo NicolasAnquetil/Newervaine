@@ -1,18 +1,25 @@
 package newervaine.model;
 
 import org.eclipse.jdt.core.dom.ArrayType;
+import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.NameQualifiedType;
 import org.eclipse.jdt.core.dom.ParameterizedType;
+import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
 import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
+import org.moosetechnology.model.famix.famixjavaentities.Import;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
+import org.moosetechnology.model.famix.famixtraits.TImportable;
+import org.moosetechnology.model.famix.famixtraits.TWithImports;
 import org.moosetechnology.model.famix.famixtraits.TType;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithInheritances;
@@ -33,7 +40,7 @@ import java.util.function.Consumer;
  * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
  * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
  * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}.
- * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #createDeferred()}.
+ * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #createDeferred()}.
  */
 final class Associations {
 
@@ -74,11 +81,15 @@ final class Associations {
     /** The Implementation of an interface by a class, anchored on the interface as written. */
     void implementation(Type implementingClass, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
         target(written, entity -> {
-            Implementation implementation = new Implementation();
-            implementation.setImplementingClass((TCanImplement) implementingClass);
-            implementation.setMyInterface((TImplementable) entity);
-            implementation.setSourceAnchor(anchors.ofNode(written));
-            model.repository().add(implementation);
+            // invalid source, where an unresolved name is used as an interface and as an exception, can have
+            // another kind of stub: no Implementation then (JDT errors do not stop the run)
+            if (entity instanceof TImplementable implemented) {
+                Implementation implementation = new Implementation();
+                implementation.setImplementingClass((TCanImplement) implementingClass);
+                implementation.setMyInterface(implemented);
+                implementation.setSourceAnchor(anchors.ofNode(written));
+                model.repository().add(implementation);
+            }
         });
     }
 
@@ -91,6 +102,42 @@ final class Associations {
             typing.setSourceAnchor(anchors.ofNode(written));
             model.repository().add(typing);
         });
+    }
+
+    /**
+     * One Import per top-level type of the file for this import declaration, anchored on the whole declaration. The
+     * imported entity is the type the declaration names: the imported type; for {@code import p.*;} the Package
+     * {@code p}; for a static import ({@code import static X.m;}, {@code import static X.*;}) the type {@code X}
+     * (the metamodel cannot point to the members: an Attribute is not importable, and a method name stands for all
+     * its overloads). A type that is not a TImportable (an AnnotationType) gives no Import.
+     */
+    void importing(ImportDeclaration node, List<Type> importingTypes, SourceAnchors anchors) {
+        Name named = node.isStatic() && !node.isOnDemand() ? ((QualifiedName) node.getName()).getQualifier() : node.getName();
+        IBinding binding = named.resolveBinding();
+        if (binding instanceof ITypeBinding type && !(type.isRecovered() && ReferencedTypesVisitor.namesPackage(node))) {
+            if (type.isRecovered()) {
+                String name = named.getFullyQualifiedName();
+                deferred.add(() -> imports(importingTypes, types.unresolvedType(name), node, anchors));
+            } else if (TypeResolver.hasEntity(type)) {
+                imports(importingTypes, types.entityOf(type), node, anchors);
+            }
+        } else {
+            // a package (import p.*;): after all the declared packages exist, so that a declared one is not a stub
+            String name = named.getFullyQualifiedName();
+            deferred.add(() -> imports(importingTypes, model.stubPackageNamed(name), node, anchors));
+        }
+    }
+
+    private void imports(List<Type> importingTypes, Object imported, ImportDeclaration node, SourceAnchors anchors) {
+        if (imported instanceof TImportable importable) { // designed value: an AnnotationType is not importable
+            for (Type importing : importingTypes) {
+                Import association = new Import();
+                association.setImportingEntity((TWithImports) importing);
+                association.setImportedEntity(importable);
+                association.setSourceAnchor(anchors.ofNode(node));
+                model.repository().add(association);
+            }
+        }
     }
 
     private static void anchor(Inheritance inheritance, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {

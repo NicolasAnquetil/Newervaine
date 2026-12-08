@@ -275,7 +275,7 @@ class TypeRulesTest {
         for (Package p : model.repository().all(Package.class)) {
             assertNull(p.getSourceAnchor());
         }
-        assertEquals(2, model.repository().all(IndexedFileAnchor.class).size()); // A and its attribute s
+        assertEquals(3, model.repository().all(IndexedFileAnchor.class).size()); // A, its attribute s, and the typing of s
     }
 
     @Test

@@ -116,11 +116,19 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         IBinding binding = typeName.resolveBinding();
         if (binding instanceof ITypeBinding type) { // not a package, for an on-demand import
             if (type.isRecovered()) {
+                if (namesPackage(node)) {
+                    return; // import lib.*; with nothing from lib on the classpath: a package, not a type
+                }
                 types.unresolved(typeName.getFullyQualifiedName(), TypeResolver.UseKind.CLASS);
             } else {
                 types.reference(type);
             }
         }
+    }
+
+    /** True for {@code import p.*;}: what it names that is not on the classpath is a package, not a type. */
+    static boolean namesPackage(ImportDeclaration node) {
+        return node.isOnDemand() && !node.isStatic();
     }
 
     /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */

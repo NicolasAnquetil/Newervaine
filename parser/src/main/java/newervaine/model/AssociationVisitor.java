@@ -1,5 +1,6 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnnotationTypeMemberDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
@@ -7,6 +8,8 @@ import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
@@ -18,6 +21,9 @@ import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixjavaentities.Variable;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Purpose: visits a compilation unit and creates the structural associations of its declarations: Inheritance and
@@ -108,6 +114,19 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (superclass != null) { // designed value: java.lang.Object, when analysed, has no superclass
             associations.inheritance(type, superclass);
         }
+    }
+
+    /** One Import per top-level class, interface and enum of the file (G28); a record has no entity, an annotation type no end. */
+    @Override
+    public boolean visit(ImportDeclaration node) {
+        List<Type> importing = new ArrayList<>();
+        for (Object each : ((CompilationUnit) node.getRoot()).types()) {
+            if (each instanceof TypeDeclaration || each instanceof EnumDeclaration) {
+                importing.add(types.entityOf(((AbstractTypeDeclaration) each).resolveBinding()));
+            }
+        }
+        associations.importing(node, importing, anchors);
+        return false;
     }
 
     /** The return type types the method; a constructor has none (G10). {@code void} is the PrimitiveType void. */

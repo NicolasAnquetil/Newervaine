@@ -175,4 +175,21 @@ class ExampleAssociationsTest {
                 "EntityTyping LocalVariable Outer.run().a -> Runnable " + file + " 263-270 UTF-8"),
                 "EntityTyping");
     }
+
+    @Test
+    void importsOfGenerics() throws IOException {
+        // G1 and G2: one Import per top-level type of the file (Box, IntBox), the same anchor each
+        String file = "util/Box.java";
+        check("03-generics", List.of("Import Box -> List", "Import IntBox -> List"), List.of(
+                "Import Box -> List " + file + " 16-37 UTF-8",
+                "Import IntBox -> List " + file + " 16-37 UTF-8"), "Import");
+    }
+
+    @Test
+    void theOtherExamplesHaveNoImport() throws IOException {
+        for (String example : List.of("01-basic-class", "02-inheritance-interfaces", "04-annotations-exceptions",
+                "05-lambdas-inner-classes")) {
+            check(example, List.of(), List.of(), "Import");
+        }
+    }
 }

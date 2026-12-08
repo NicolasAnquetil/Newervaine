@@ -272,4 +272,79 @@ class AssociationRulesTest {
                 "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8"),
                 anchors(model, "EntityTyping"));
     }
+
+    @Test
+    void aFileWithTwoTopLevelTypesGivesOneImportPerTypeAndPerDeclaration() throws IOException {
+        String source = """
+                package p;
+                import java.util.List;
+                import java.util.Map;
+                class A { }
+                interface B { }
+                enum C { X }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("Import A -> List", "Import B -> List", "Import C -> List", "Import A -> Map",
+                "Import B -> Map", "Import C -> Map"), rows(model, "Import"));
+        assertEquals(sorted(
+                "Import A -> List p/A.java " + at(source, "import java.util.List;") + " UTF-8",
+                "Import B -> List p/A.java " + at(source, "import java.util.List;") + " UTF-8",
+                "Import C -> List p/A.java " + at(source, "import java.util.List;") + " UTF-8",
+                "Import A -> Map p/A.java " + at(source, "import java.util.Map;") + " UTF-8",
+                "Import B -> Map p/A.java " + at(source, "import java.util.Map;") + " UTF-8",
+                "Import C -> Map p/A.java " + at(source, "import java.util.Map;") + " UTF-8"), anchors(model, "Import"));
+    }
+
+    @Test
+    void staticImportsImportTheTypeThatDeclaresTheMember() throws IOException {
+        String source = """
+                package p;
+                import static java.lang.Math.abs;
+                import static java.lang.Math.*;
+                import static java.util.Map.Entry;
+                class A { }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("Import A -> Math", "Import A -> Math", "Import A -> Map"), rows(model, "Import"));
+        assertEquals(sorted(
+                "Import A -> Math p/A.java " + at(source, "import static java.lang.Math.abs;") + " UTF-8",
+                "Import A -> Math p/A.java " + at(source, "import static java.lang.Math.*;") + " UTF-8",
+                "Import A -> Map p/A.java " + at(source, "import static java.util.Map.Entry;") + " UTF-8"),
+                anchors(model, "Import"));
+    }
+
+    @Test
+    void anOnDemandImportImportsThePackageOrTheType() throws IOException {
+        String source = """
+                package p;
+                import java.util.*;
+                import java.util.Map.*;
+                import q.*;
+                class A { }
+                """;
+        Files.createDirectories(dir.resolve("q"));
+        Files.writeString(dir.resolve("q/B.java"), "package q;\npublic class B { }\n");
+        var model = parse(source);
+        assertEquals(sorted("Import A -> Package:java.util", "Import A -> Map", "Import A -> Package:q"),
+                rows(model, "Import"));
+        // the declared package q is not turned into a stub
+        assertEquals(false, ExamplePackages.packagesOf(model).get("q"));
+        assertEquals(true, ExamplePackages.packagesOf(model).get("java.util"));
+    }
+
+    @Test
+    void unresolvedImportsGiveTheStubAndAnAnnotationTypeIsNotImportable() throws IOException {
+        Files.createDirectories(dir.resolve("q"));
+        Files.writeString(dir.resolve("q/Marker.java"), "package q;\npublic @interface Marker { }\n");
+        var model = parse("""
+                package p;
+                import lib.Missing;
+                import lib.other.*;
+                import static lib.Statics.go;
+                import q.Marker;
+                class A { }
+                """);
+        assertEquals(sorted("Import A -> Missing", "Import A -> Package:lib.other", "Import A -> Statics"),
+                rows(model, "Import"));
+    }
 }
