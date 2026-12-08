@@ -1,10 +1,10 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52 and #54: the pipeline
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54 and #56: the pipeline
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
 and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
-Implementation, EntityTyping, Import) and the exceptions of the methods. Access, Invocation, Reference, generics
-(Parametric*, Concretization, TypeParameter), annotations and metrics come later.
+Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference.
+Generics (Parametric*, Concretization, TypeParameter), annotations and metrics come later.
 
 ## Build and run
 
@@ -54,8 +54,9 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   Tests check the Packages, the Types (declared and stubs), the Methods, Initializers, Attributes, EnumValues,
   AnnotationTypeAttributes, Parameters, LocalVariables and ImplicitVariables (declared and stubs) and their anchors,
   and the Inheritance, Implementation, EntityTyping and Import rows (H, L, E, G) with their anchors and the exceptions
-  of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`); the Access, Invocation and Reference rows, the
-  Parametric* rows, the Concretizations and the stored metrics are for later slices.
+  of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`), and the Access, Invocation and Reference rows
+  (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`); the Parametric* rows, the
+  Concretizations and the stored metrics are for later slices.
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -144,8 +145,8 @@ Everything comes from the pages of `../docs`; the choices below are the points t
 `AssociationVisitor` runs in place of `MemberDeclarationVisitor` (one pass); `Associations` builds the entities. The
 rules come from the pages (Inheritance, Implementation, EntityTyping, Import, TWithExceptions, IndexedFileAnchor);
 the points the pages leave open are the choices below. No `previous` / `next` (the examples do not write them).
-The next slice (Access, Invocation, Reference) adds its associations inside `AssociationVisitor` / `Associations`,
-not in a third visitor subclass.
+The behavioural slice (Access, Invocation, Reference, #56, below) adds its associations inside `AssociationVisitor` /
+`Associations`, not in a third visitor subclass.
 
 Rules for every association built from an expression or an inferred type (this slice and the next):
 - An expression or inferred type whose type binding is null or recovered gives no association: an explicit branch with
@@ -202,6 +203,55 @@ Rules for every association built from an expression or an inferred type (this s
   (invalid source) is reported on stderr and gives no association.
 - Unresolved supertypes and types (absent from the classpath): the association is created at the end of the run, once
   the stubs exist (`ModelBuilder.finish`), so a stub has the kind all its uses give.
+
+## Behavioural associations (#56)
+
+Access, Invocation and Reference are created in `AssociationVisitor` (`Associations` builds them). The owner of each
+(accessor, sender, referencer) is the current behaviour: the method; a lambda body counts for the enclosing method
+(G39); a field initializer for the `<Initializer>` of its type. Nothing is read from the pages beyond the rules below;
+the points they leave open are the choices. No `previous` / `next`.
+
+- Access (accessor, candidates = one variable, `isWrite`): every use of an attribute (declared or stub), parameter, local
+  variable, enum value, and each use of `this` / `super` (an Access to the ImplicitVariable, G9: `this.x` gives one to
+  `this` and one to `x`; `super.m()`, `super.x`, `super::m` one to `super`; not the calls `this(...)` / `super(...)`).
+  A declaration is not an access. Writes: the target of an assignment of any operator (`x += 1` is one Access, write: Access.md says
+  the metamodel cannot mark read and write), the operand of `++` / `--`, a local variable declared with an
+  initializer (G40), a field with an initializer (G16: from the `<Initializer>`, the Access is anchored on the declarator
+  name). A read has `isWrite` false, set (an unset one is "unknown" in Famix). Only the name directly assigned is a
+  write (`a.b = 1` writes `b`, reads `a`; `arr[i] = 1` reads `arr`). An enum constant is not a field initializer, so it
+  makes no Access (see above). Anchor: the variable name at the use (`this` / `super`: the keyword).
+  The `candidates` / `variable` naming: the model jar names the end `candidates` (a collection); there is exactly one.
+- Invocation (sender, receiver, signature, candidates = exactly one method, G22): method calls, `super.m()`,
+  constructor calls `new X(...)`, and the written `this(...)` / `super(...)` (the implicit `super()` is not one, G17). The
+  candidate is the method the compiler resolves (`super.m()`: the one found from the superclass); the signature is its
+  signature (`X()` for `new X()`, `add(E)` for a library method, G15). Receiver (G30/G31): the variable (`x.m()`,
+  `this.f.m()`: the field `f`), `this`, `super`, or the type written (`Type.m()`); none for `m()`, for `new X()` and the
+  constructor calls, and for a call on the result of another call or on a parenthesized or cast expression (no entity
+  is written). Anchor: the call node, from the receiver to the closing `)`; `new X()`: the class name as written (the
+  anchor of its Reference); `this(...)` / `super(...)`: from the keyword to the `)`, the `;` excluded.
+  Anonymous classes (G42): `new C(args) { }` invokes the constructor of the superclass `C` that matches (found in the
+  declared constructors of `C` by parameter types); `new I() { }` none. A class with no declared constructor has
+  no default-constructor entity (G17), so `new X()`, `super(...)` and the constructor of an anonymous class give no
+  Invocation then (the Reference of `new X()` remains). `values()` and `valueOf` of an enum are not declared: none.
+- Reference (referencer, referredEntity): `new X()` to X, an anonymous `new Runnable() { }` to the supertype written;
+  and, taking Reference.md's "entity manipulated as a variable" for the type names of expressions, a type name that
+  qualifies a static member: `Foo.m()`, `Foo.CONST` (one Reference per use, anchored on the name as written, `pkg.Foo`
+  whole), and a class literal `Foo.class` / `int.class` (the type as written). Not references (choice made here, the
+  page gives only these cases): casts, `instanceof`, type arguments, generic bounds, `throws`, `catch` (they are types of
+  entities or already associations), `Foo::m` and `Foo::new` (the page says a Method cannot be referred to; the
+  type `Foo` is left out too, nothing says otherwise), `Outer.this`.
+- Stubs: invocations and accesses of library members use the stubs `MemberResolver` makes from the binding. A member of
+  an unresolved type uses the call-site stub (`x.go(1)`, `Bar.stat()`, `new Unk(2)`, `w.f`), looked up at the end of the
+  run (`ModelBuilder.finish`), like the associations to unresolved types. An expression that does not resolve (a call
+  with no receiver, a chain through an unresolved result, a lowercase unknown name) gives no association. JDT often
+  gives no type to `x` in an unresolved `x.f` when `x` is a parameter (the binding of the parts of a qualified name is
+  unreliable): no Access to the stub then (for a field `w.f` it works).
+- No entity, so no association: the `length` of an array, the members of a record (and the record itself), a method of
+  an array.
+- Annotations are not visited (generics and annotations come later), so a constant used as an annotation value, or as the
+  default value of an annotation type member, makes no Access. Enum constant arguments (`A(1)`) are not
+  Invocations of the constructor (nothing in the pages): left out.
+- Not covered yet: the Parametric* variants (`ParametricInvocation`, `ParametricReference`), the metrics.
 
 ## The jars in `libs/`
 
