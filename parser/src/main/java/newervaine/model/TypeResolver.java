@@ -1,5 +1,9 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.QualifiedName;
@@ -66,6 +70,7 @@ public final class TypeResolver {
     private final Map<String, Integer> unresolvedArities = new HashMap<>();
     private final Map<String, TypeParameter> typeParameters = new HashMap<>();
     private final Map<TParametricEntity, List<TypeParameter>> typeParametersOfGeneric = new IdentityHashMap<>();
+    private final Map<ASTNode, Type> anonymousTypes = new IdentityHashMap<>();
     private ITypeBinding object;
 
     public TypeResolver(FamixModel model) {
@@ -229,6 +234,57 @@ public final class TypeResolver {
     /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes()}. */
     Type unresolvedType(String qualifiedName) {
         return unresolvedTypes.get(qualifiedName);
+    }
+
+    /**
+     * The entity of a declared type, or of an anonymous class: the one thing the visitors ask for a declaration node.
+     * An anonymous class is found by its node: its entity comes from its binding, or, when JDT gives none (the diamond
+     * of an unresolved type, a lambda body whose target type does not resolve), is built from the declaration.
+     */
+    Type declaredOf(ASTNode declaration) {
+        if (declaration instanceof AnonymousClassDeclaration anonymous) {
+            return anonymousTypes.computeIfAbsent(anonymous, this::anonymousEntity);
+        }
+        return entityOf(((AbstractTypeDeclaration) declaration).resolveBinding());
+    }
+
+    private Type anonymousEntity(ASTNode node) {
+        AnonymousClassDeclaration declaration = (AnonymousClassDeclaration) node;
+        if (declaration.resolveBinding() != null) {
+            return entityOf(declaration.resolveBinding());
+        }
+        // no binding, so the class is created by an expression of an unresolved type: `_Anonymous(Written)`, a Class
+        Class created = new Class();
+        created.setName("_Anonymous(" + ReferencedTypesVisitor.writtenSupertype(((ClassInstanceCreation) declaration.getParent()).getType()) + ")");
+        model.repository().add(created);
+        return created;
+    }
+
+    /**
+     * Makes sure the primitive type written has its entity. JDT gives no binding to the types written in the body of
+     * an anonymous class it did not resolve ({@link #declaredOf}); a primitive type is then known by its name.
+     */
+    void referencePrimitive(org.eclipse.jdt.core.dom.PrimitiveType written) {
+        ITypeBinding binding = written.resolveBinding();
+        if (binding != null) {
+            reference(binding);
+            return;
+        }
+        String name = written.getPrimitiveTypeCode().toString();
+        types.computeIfAbsent(name, key -> {
+            PrimitiveType created = new PrimitiveType();
+            created.setName(name);
+            created.setIsStub(true);
+            model.repository().add(created);
+            return created;
+        });
+    }
+
+    /** References the superclass of an anonymous class; the written type of one with no binding is referenced by name elsewhere. */
+    void referenceSuperclassOf(AnonymousClassDeclaration node) {
+        if (node.resolveBinding() != null) { // designed value: none when JDT could not resolve the creation
+            reference(node.resolveBinding().getSuperclass());
+        }
     }
 
     /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */

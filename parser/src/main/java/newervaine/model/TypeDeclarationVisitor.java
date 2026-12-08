@@ -61,7 +61,7 @@ final class TypeDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
-        Type type = types.entityOf(node.resolveBinding());
+        Type type = types.declaredOf(node);
         IndexedFileAnchor anchor;
         if (node.getParent() instanceof EnumConstantDeclaration constant) {
             // choice made here (docs do not cover it): the whole constant, from its first annotation or its name
@@ -75,7 +75,7 @@ final class TypeDeclarationVisitor extends ASTVisitor {
     }
 
     private boolean declared(AbstractTypeDeclaration node) {
-        Type type = types.entityOf(node.resolveBinding());
+        Type type = types.declaredOf(node);
         IndexedFileAnchor anchor = anchors.ofDeclaration(node);
         type.setSourceAnchor(anchor);
         if (!(node instanceof AnnotationTypeDeclaration)) { // the example shows none on an annotation type

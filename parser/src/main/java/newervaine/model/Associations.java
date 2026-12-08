@@ -585,11 +585,10 @@ final class Associations {
      */
     private void target(org.eclipse.jdt.core.dom.Type written, Consumer<Type> action) {
         ITypeBinding binding = written.resolveBinding();
-        if (binding == null) { // designed value: JDT could not resolve the type, no association
-            return;
-        }
-        ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
-        if (TypeResolver.isUnresolved(element)) {
+        ITypeBinding element = binding == null || !binding.isArray() ? binding : binding.getElementType();
+        // JDT gives no binding to a type written in a body it did not resolve, or the name of a parameterized type
+        // that does not resolve: the type is named from the source, like an unresolved one (the visitor made its stub)
+        if (element == null || TypeResolver.isUnresolved(element)) {
             String name = unresolvedName(written);
             if (name != null) { // designed value: a union or intersection type has no name
                 deferred.add(() -> action.accept(types.unresolvedType(name)));

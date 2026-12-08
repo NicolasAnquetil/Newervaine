@@ -101,14 +101,14 @@ class MemberDeclarationVisitor extends ASTVisitor {
     @Override
     public boolean visit(TypeDeclarationStatement node) {
         if (!(node.getDeclaration() instanceof RecordDeclaration)) {
-            contain(types.entityOf(((AbstractTypeDeclaration) node.getDeclaration()).resolveBinding()));
+            contain(types.declaredOf(node.getDeclaration()));
         }
         return true;
     }
 
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
-        contain(types.entityOf(node.resolveBinding()));
+        contain(types.declaredOf(node));
         return true;
     }
 
@@ -163,10 +163,9 @@ class MemberDeclarationVisitor extends ASTVisitor {
         behaviours.pop();
     }
 
-    private static ITypeBinding declaringClassOf(ASTNode member) {
-        return member.getParent() instanceof AnonymousClassDeclaration anonymous
-                ? anonymous.resolveBinding()
-                : ((AbstractTypeDeclaration) member.getParent()).resolveBinding();
+    /** The entity of the type or anonymous class that declares a member. */
+    private org.moosetechnology.model.famix.famixjavaentities.Type declaringClassOf(ASTNode member) {
+        return types.declaredOf(member.getParent());
     }
 
     @Override
@@ -197,7 +196,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     private void attribute(FieldDeclaration field, VariableDeclarationFragment fragment) {
         IVariableBinding binding = fragment.resolveBinding();
-        ITypeBinding owner = declaringClassOf(field);
+        var owner = declaringClassOf(field);
         Attribute attribute = binding == null // no binding when the type is an unresolved generic type (Missing<A>)
                 ? members.attributeDeclaredBy(owner, field.getModifiers(), fragment.getName().getIdentifier(), fragment)
                 : (Attribute) members.variable(binding);
@@ -238,7 +237,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
         declared.put(node, value);
         // not a field initializer: the static <Initializer> of the enum is created only if what the constant
         // holds (an anonymous class, a lambda, a local variable...) needs an owner
-        ITypeBinding enumType = ((EnumDeclaration) node.getParent()).resolveBinding();
+        var enumType = types.declaredOf(node.getParent());
         behaviours.push(() -> members.fieldInitializer(enumType, true));
         return true;
     }

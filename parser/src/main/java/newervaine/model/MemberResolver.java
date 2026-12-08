@@ -7,7 +7,9 @@ import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
+import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationTypeAttribute;
+import org.moosetechnology.model.famix.famixjavaentities.Interface;
 import org.moosetechnology.model.famix.famixjavaentities.Attribute;
 import org.moosetechnology.model.famix.famixjavaentities.EnumValue;
 import org.moosetechnology.model.famix.famixjavaentities.ImplicitVariable;
@@ -52,8 +54,8 @@ import java.util.StringJoiner;
  * name, type arguments, arrays and varargs written as in Java; a constructor is {@code X(...)}.
  * A generic method (or constructor) is a ParametricMethod; its TypeParameters are made with it ({@link TypeResolver#declareTypeParameters}).
  * Main API: {@link #method(IMethodBinding)}, {@link #variable(IVariableBinding)},
- * {@link #annotationTypeAttribute(IMethodBinding)}, {@link #fieldInitializer(ITypeBinding, boolean)},
- * {@link #initializationBlock(ITypeBinding, boolean)}, {@link #parameter}, {@link #localVariable},
+ * {@link #annotationTypeAttribute(IMethodBinding)}, {@link #fieldInitializer(Type, boolean)},
+ * {@link #initializationBlock(Type, boolean)}, {@link #parameter}, {@link #localVariable},
  * {@link #implicitVariable}, {@link #variableOf(IVariableBinding)}, {@link #variableDeclaredBy(ASTNode)},
  * {@link #unresolvedMethod}, {@link #unresolvedAttribute}.
  */
@@ -70,7 +72,9 @@ public final class MemberResolver {
     private final Map<String, String[]> unresolvedElements = new LinkedHashMap<>();
     private final Map<String, AnnotationTypeAttribute> unresolvedElementStubs = new HashMap<>();
     private final Map<String, UnresolvedMember> unresolvedMembers = new LinkedHashMap<>();
-    private final Map<String, Initializer> fieldInitializers = new HashMap<>();
+    /** The {@code <Initializer>} of the field initializers of a type, static and instance, by type entity. */
+    private final Map<Type, Initializer[]> fieldInitializers = new IdentityHashMap<>();
+    private final Map<Type, Map<String, Method>> methodsDeclaredBy = new IdentityHashMap<>();
     /** The stubs {@link #createUnresolvedMembers()} made, by (type name, signature) or (type name, field name). */
     private final Map<String, Method> unresolvedMethodStubs = new HashMap<>();
     private final Map<String, Attribute> unresolvedAttributeStubs = new HashMap<>();
@@ -151,7 +155,7 @@ public final class MemberResolver {
      * return type; found by a synthetic key, the declaring type and the signature. Everything inside it is resolved
      * by JDT as usual.
      */
-    public Method methodDeclaredBy(MethodDeclaration node, ITypeBinding owner) {
+    public Method methodDeclaredBy(MethodDeclaration node, Type owner) {
         StringJoiner signature = new StringJoiner(", ", node.getName().getIdentifier() + "(", ")");
         for (Object each : node.parameters()) {
             SingleVariableDeclaration parameter = (SingleVariableDeclaration) each;
@@ -163,27 +167,31 @@ public final class MemberResolver {
                         : written(binding.getType()));
             }
         }
-        String key = owner.getTypeDeclaration().getKey() + "#" + signature;
-        Method existing = methods.get(key);
+        Map<String, Method> declaredIn = methodsDeclaredBy.computeIfAbsent(owner, type -> new HashMap<>());
+        Method existing = declaredIn.get(signature.toString());
         if (existing != null) {
             return existing;
         }
         Method created = new Method();
         created.setName(node.getName().getIdentifier());
         created.setSignature(signature.toString());
-        created.setParentType((TWithMethods) types.entityOf(owner));
-        setDeclaredModifiers(created, node.getModifiers(), owner);
-        methods.put(key, created);
+        created.setParentType((TWithMethods) owner);
+        setDeclaredModifiers(created, node.getModifiers(), isInterface(owner));
+        declaredIn.put(signature.toString(), created);
         model.repository().add(created);
         return created;
     }
 
     private static void setDeclaredModifiers(Method method, IMethodBinding declaration, ITypeBinding owner) {
-        setDeclaredModifiers(method, declaration.getModifiers(), owner);
+        setDeclaredModifiers(method, declaration.getModifiers(), owner.isInterface());
     }
 
-    private static void setDeclaredModifiers(Method method, int modifiers, ITypeBinding owner) {
-        boolean inInterface = owner.isInterface();
+    /** An interface or an annotation type, as JDT's {@code isInterface}. */
+    private static boolean isInterface(Type owner) {
+        return owner instanceof Interface || owner instanceof AnnotationType;
+    }
+
+    private static void setDeclaredModifiers(Method method, int modifiers, boolean inInterface) {
         boolean isPrivate = Modifier.isPrivate(modifiers);
         boolean isDefault = Modifier.isDefault(modifiers);
         boolean isStatic = Modifier.isStatic(modifiers);
@@ -216,7 +224,8 @@ public final class MemberResolver {
             value.setIsStub(!owner.isFromSource());
             created = value;
         } else {
-            created = attribute(owner, declaration.getModifiers(), ownerEntity);
+            created = owner.isFromSource() ? declaredAttribute(ownerEntity, declaration.getModifiers())
+                    : stubAttribute(ownerEntity, declaration.getModifiers());
         }
         created.setName(declaration.getName());
         variables.put(declaration.getKey(), created);
@@ -228,33 +237,36 @@ public final class MemberResolver {
      * The Attribute of a field JDT gave no binding for (its type is an unresolved generic type, {@code Missing<A>}),
      * found by its declaration node, as the variables whose binding is missing.
      */
-    public Attribute attributeDeclaredBy(ITypeBinding owner, int modifiers, String name, ASTNode declaration) {
-        Attribute attribute = attribute(owner, modifiers, types.entityOf(owner));
+    public Attribute attributeDeclaredBy(Type owner, int modifiers, String name, ASTNode declaration) {
+        Attribute attribute = declaredAttribute(owner, modifiers);
         attribute.setName(name);
         variablesByNode.put(declaration, attribute);
         model.repository().add(attribute);
         return attribute;
     }
 
-    private static Attribute attribute(ITypeBinding owner, int modifiers, Type ownerEntity) {
+    private static Attribute declaredAttribute(Type owner, int modifiers) {
         Attribute attribute = new Attribute();
-        attribute.setParentType((TWithAttributes) ownerEntity);
-        if (owner.isFromSource()) {
-            if (owner.isInterface()) { // fields of an interface are implicitly public static final (G20)
-                attribute.setVisibility("public");
-                attribute.setIsClassSide(true);
-                attribute.setIsFinal(true);
-            } else {
-                attribute.setVisibility(TypeResolver.visibilityOf(modifiers));
-                attribute.setIsClassSide(Modifier.isStatic(modifiers));
-                attribute.setIsFinal(Modifier.isFinal(modifiers));
-            }
-            attribute.setIsTransient(Modifier.isTransient(modifiers));
-            attribute.setIsVolatile(Modifier.isVolatile(modifiers));
+        attribute.setParentType((TWithAttributes) owner);
+        if (isInterface(owner)) { // fields of an interface are implicitly public static final (G20)
+            attribute.setVisibility("public");
+            attribute.setIsClassSide(true);
+            attribute.setIsFinal(true);
         } else {
-            attribute.setIsStub(true);
+            attribute.setVisibility(TypeResolver.visibilityOf(modifiers));
             attribute.setIsClassSide(Modifier.isStatic(modifiers));
+            attribute.setIsFinal(Modifier.isFinal(modifiers));
         }
+        attribute.setIsTransient(Modifier.isTransient(modifiers));
+        attribute.setIsVolatile(Modifier.isVolatile(modifiers));
+        return attribute;
+    }
+
+    private static Attribute stubAttribute(Type owner, int modifiers) {
+        Attribute attribute = new Attribute();
+        attribute.setParentType((TWithAttributes) owner);
+        attribute.setIsStub(true);
+        attribute.setIsClassSide(Modifier.isStatic(modifiers));
         return attribute;
     }
 
@@ -274,24 +286,28 @@ public final class MemberResolver {
      * The {@code <Initializer>} of the field initializers of a type (G16), static or instance, created on first
      * request: no anchor, no visibility; the caller asks only when there is such an initializer.
      */
-    public Initializer fieldInitializer(ITypeBinding owner, boolean classSide) {
-        return fieldInitializers.computeIfAbsent(owner.getTypeDeclaration().getKey() + classSide,
-                key -> newInitializer(owner, classSide));
+    public Initializer fieldInitializer(Type owner, boolean classSide) {
+        Initializer[] initializers = fieldInitializers.computeIfAbsent(owner, type -> new Initializer[2]);
+        int index = classSide ? 1 : 0;
+        if (initializers[index] == null) {
+            initializers[index] = newInitializer(owner, classSide);
+        }
+        return initializers[index];
     }
 
     /** A new Initializer for one initialization block ({@code static { }} or {@code { }}) of a type. */
-    public Initializer initializationBlock(ITypeBinding owner, boolean classSide) {
+    public Initializer initializationBlock(Type owner, boolean classSide) {
         Initializer block = newInitializer(owner, classSide);
         block.setIsInitializationBlock(true);
         return block;
     }
 
-    private Initializer newInitializer(ITypeBinding owner, boolean classSide) {
+    private Initializer newInitializer(Type owner, boolean classSide) {
         Initializer initializer = new Initializer();
         initializer.setName(INITIALIZER_NAME);
         initializer.setSignature(INITIALIZER_NAME + "()");
         initializer.setIsClassSide(classSide);
-        initializer.setParentType((TWithMethods) types.entityOf(owner));
+        initializer.setParentType((TWithMethods) owner);
         model.repository().add(initializer);
         return initializer;
     }

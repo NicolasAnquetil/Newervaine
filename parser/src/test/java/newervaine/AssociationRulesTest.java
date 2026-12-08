@@ -143,6 +143,36 @@ class AssociationRulesTest {
     }
 
     @Test
+    void anAnonymousClassJdtGivesNoBindingIsBuiltFromItsDeclaration() throws IOException {
+        // the diamond of an unresolved type, and a body in a lambda cast to an unresolved type: no binding for the class
+        var model = parse("""
+                package p;
+                class A {
+                    void diamond() {
+                        new LinkedHashMap<>() {{ int x = 1; }
+                            int f;
+                            void g() { }
+                        };
+                    }
+                    void lambda(Missing m) {
+                        lambda((Missing) () -> { throw new IllegalStateException() { }; });
+                    }
+                }
+                """);
+        assertEquals(sorted("_Anonymous(IllegalStateException)", "_Anonymous(LinkedHashMap)"),
+                model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Class.class).stream()
+                        .map(c -> c.getName()).filter(name -> name.startsWith("_Anonymous")).sorted().toList());
+        assertEquals(sorted("Inheritance A -> Object", "Inheritance _Anonymous(LinkedHashMap) -> LinkedHashMap",
+                "Inheritance _Anonymous(IllegalStateException) -> IllegalStateException"), rows(model, "Inheritance"));
+        // its members and the local variable of its initialization block are built from the declarations
+        assertEquals(List.of("Attribute _Anonymous(LinkedHashMap).f | package",
+                        "Initializer _Anonymous(LinkedHashMap).<Initializer>() | name=<Initializer> block",
+                        "LocalVariable _Anonymous(LinkedHashMap).<Initializer>().x |",
+                        "Method _Anonymous(LinkedHashMap).g() | name=g package"),
+                MemberRows.rows(model).stream().filter(row -> row.contains("_Anonymous(LinkedHashMap)")).toList());
+    }
+
+    @Test
     void aParameterizedSupertypeGivesTheParametricAssociationAnchoredWithItsTypeArguments() throws IOException {
         String source = """
                 package p;

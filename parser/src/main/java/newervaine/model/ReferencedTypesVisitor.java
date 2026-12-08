@@ -174,7 +174,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     }
 
     /** The type of {@code new T() { }} as it is written: the binding's name if it resolves, else the name in the source. */
-    private static String writtenSupertype(org.eclipse.jdt.core.dom.Type written) {
+    static String writtenSupertype(org.eclipse.jdt.core.dom.Type written) {
         ITypeBinding binding = written.resolveBinding();
         if (binding == null || binding.isRecovered()) {
             return simpleName(written.toString().replaceAll("<.*", ""));
@@ -238,7 +238,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(PrimitiveType type) {
-        types.reference(type.resolveBinding());
+        types.referencePrimitive(type);
         return false;
     }
 
@@ -262,7 +262,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
-        types.reference(node.resolveBinding().getSuperclass());
+        types.referenceSuperclassOf(node);
         return true;
     }
 
