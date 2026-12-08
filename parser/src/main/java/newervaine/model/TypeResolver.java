@@ -243,6 +243,14 @@ public final class TypeResolver {
                 && !binding.getTypeDeclaration().isRecovered();
     }
 
+    /**
+     * True for a type JDT could not resolve (absent from the classpath). {@code List<lib.Missing>} is recovered too, but
+     * its declaration is the real {@code List}: that is a resolved type with an unresolved argument.
+     */
+    static boolean isUnresolved(ITypeBinding binding) {
+        return binding.isRecovered() && binding.getTypeDeclaration().isRecovered();
+    }
+
     /** A record, or a type nested in one, is declared but not represented: the metamodel has no Record (decision on #19). */
     private static boolean inRecord(ITypeBinding binding) {
         for (ITypeBinding type = binding; type != null; type = type.getDeclaringClass()) {

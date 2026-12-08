@@ -174,11 +174,14 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     private void attribute(FieldDeclaration field, VariableDeclarationFragment fragment) {
         IVariableBinding binding = fragment.resolveBinding();
-        Attribute attribute = (Attribute) members.variable(binding);
+        ITypeBinding owner = declaringClassOf(field);
+        Attribute attribute = binding == null // no binding when the type is an unresolved generic type (Missing<A>)
+                ? members.attributeDeclaredBy(owner, field.getModifiers(), fragment.getName().getIdentifier(), fragment)
+                : (Attribute) members.variable(binding);
         attribute.setSourceAnchor(anchors.ofDeclarator(field, fragment));
         if (fragment.getInitializer() != null) {
             // the initializer belongs to the static or instance <Initializer> of the type (G16)
-            Method initializer = members.fieldInitializer(binding.getDeclaringClass(), attribute.getIsClassSide());
+            Method initializer = members.fieldInitializer(owner, attribute.getIsClassSide());
             behaviours.push(() -> initializer);
         }
     }

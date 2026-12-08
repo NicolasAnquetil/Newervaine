@@ -142,7 +142,7 @@ public final class MemberResolver {
             value.setIsStub(!owner.isFromSource());
             created = value;
         } else {
-            created = attribute(declaration, owner, ownerEntity);
+            created = attribute(owner, declaration.getModifiers(), ownerEntity);
         }
         created.setName(declaration.getName());
         variables.put(declaration.getKey(), created);
@@ -150,10 +150,21 @@ public final class MemberResolver {
         return created;
     }
 
-    private static Attribute attribute(IVariableBinding declaration, ITypeBinding owner, Type ownerEntity) {
+    /**
+     * The Attribute of a field JDT gave no binding for (its type is an unresolved generic type, {@code Missing<A>}),
+     * found by its declaration node, as the variables whose binding is missing.
+     */
+    public Attribute attributeDeclaredBy(ITypeBinding owner, int modifiers, String name, ASTNode declaration) {
+        Attribute attribute = attribute(owner, modifiers, types.entityOf(owner));
+        attribute.setName(name);
+        variablesByNode.put(declaration, attribute);
+        model.repository().add(attribute);
+        return attribute;
+    }
+
+    private static Attribute attribute(ITypeBinding owner, int modifiers, Type ownerEntity) {
         Attribute attribute = new Attribute();
         attribute.setParentType((TWithAttributes) ownerEntity);
-        int modifiers = declaration.getModifiers();
         if (owner.isFromSource()) {
             if (owner.isInterface()) { // fields of an interface are implicitly public static final (G20)
                 attribute.setVisibility("public");

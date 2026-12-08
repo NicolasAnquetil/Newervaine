@@ -326,7 +326,8 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (binding instanceof IVariableBinding variable) {
             access(variable, node.getName(), isWritten(node));
             qualifier(node.getQualifier());
-        } else if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
+        } else if (binding == null && node.getLocationInParent() != SimpleType.NAME_PROPERTY) {
+            // a field of an unresolved type: x.field, Bar.CONST (not the name of the type of lib.Missing<A>)
             unresolvedAccess(node.getQualifier(), node.getName(), isWritten(node));
             qualifier(node.getQualifier());
         }
@@ -469,7 +470,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         }
         IMethodBinding method = node.resolveMethodBinding();
         if (method != null) {
-            invoke(method, receiver == null ? null : receiverOf(receiver), node);
+            invoke(method, receiver == null ? null : receiverOf(receiver), node, node.typeArguments());
         } else if (receiver != null) {
             unresolvedInvocation(node, receiver);
         }
@@ -488,7 +489,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public void endVisit(SuperMethodInvocation node) {
         IMethodBinding method = node.resolveMethodBinding();
         if (method != null) { // designed value: null when the method does not resolve
-            invoke(method, implicitVariable(SUPER), node);
+            invoke(method, implicitVariable(SUPER), node, node.typeArguments());
         }
     }
 
@@ -497,7 +498,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(ConstructorInvocation node) {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the constructor does not resolve
-            invoke(constructor, null, node, () -> anchors.ofCall(node));
+            invoke(constructor, null, node, () -> anchors.ofCall(node), node.typeArguments());
         }
         return true;
     }
@@ -507,7 +508,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(SuperConstructorInvocation node) {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the constructor does not resolve
-            invoke(constructor, null, node, () -> anchors.ofCall(node));
+            invoke(constructor, null, node, () -> anchors.ofCall(node), node.typeArguments());
         }
         return true;
     }
@@ -525,11 +526,11 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         boolean anonymous = node.getAnonymousClassDeclaration() != null;
         if (constructor != null) {
             if (!anonymous) {
-                invoke(constructor, null, node, () -> anchors.ofNode(written));
+                invoke(constructor, null, node, () -> anchors.ofNode(written), node.typeArguments());
             } else if (!written.resolveBinding().isInterface()) {
                 IMethodBinding invoked = superConstructor(constructor);
                 if (invoked != null) { // designed value: none when the superclass has no declared constructor
-                    invoke(invoked, null, node, () -> anchors.ofNode(written));
+                    invoke(invoked, null, node, () -> anchors.ofNode(written), List.of());
                 }
             }
         } else if (!anonymous) {
@@ -579,19 +580,21 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         return true;
     }
 
-    private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node) {
-        invoke(method, receiver, node, () -> anchors.ofNode(node));
+    private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node, List<?> typeArguments) {
+        invoke(method, receiver, node, () -> anchors.ofNode(node), typeArguments);
     }
 
     /**
      * The Invocation of the method the compiler resolved (never null); none when the method has no
      * entity (the default constructor G17, {@code values()} / {@code valueOf} of an enum, a method of an array or a
-     * record).
+     * record). A call of a generic method is a ParametricInvocation, with the type arguments written
+     * ({@code typeArguments}) or inferred.
      */
     private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node,
-            Supplier<IndexedFileAnchor> anchor) {
+            Supplier<IndexedFileAnchor> anchor, List<?> typeArguments) {
         if (hasEntity(method)) {
-            associations.invocation(currentBehaviour(), receiver, members.method(method), anchor);
+            associations.invocation(currentBehaviour(), receiver, members.method(method), anchor,
+                    associations.methodArguments(method, typeArguments), anchors);
         }
     }
 

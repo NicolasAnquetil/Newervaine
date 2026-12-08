@@ -11,9 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Purpose: the rows (H, L, E, G, X, I, R rows and the exceptions of the Method rows) and the anchors of the
  * associations of the five worked examples (docs/examples): Inheritance, Implementation, EntityTyping, Import, Access,
- * Invocation, Reference, and the exceptions of the methods. Left for later slices, as in the examples: the
- * Parametric* associations and the Concretizations (a parameterized use gives the plain association for now);
- * the typings by a type parameter (no TypeParameter yet); the annotation uses (so no Access in them); the metrics.
+ * Invocation, Reference, and the exceptions of the methods. The Parametric* associations and their
+ * Concretizations (H1, E2, C1, C2 of example 3) are here. Left for a later slice, as in the examples: the annotation uses (so no Access in them); the metrics.
  * Collaborators: {@link AssociationRows}.
  */
 class ExampleAssociationsTest {
@@ -63,12 +62,24 @@ class ExampleAssociationsTest {
 
     @Test
     void inheritanceAndImplementationOfGenerics() throws IOException {
-        // H1 is a ParametricInheritance in the example: a plain Inheritance until the generics slice
+        // H1 is a ParametricInheritance; H2, the implicit Inheritance to Object, is plain
         check("03-generics", List.of(
-                "Inheritance IntBox -> Box",
+                "Inheritance IntBox -> Box parametric",
                 "Inheritance Box -> Object"), List.of(
-                "Inheritance IntBox -> Box util/Box.java 322-333 UTF-8"),
+                "Inheritance IntBox -> Box parametric util/Box.java 322-333 UTF-8"),
                 "Inheritance", "Implementation");
+    }
+
+    @Test
+    void concretizationsOfGenerics() throws IOException {
+        // C1 (IntBox extends Box<Integer>: T by Integer) and C2 (List<T>: E by the type parameter T), anchored on the
+        // type argument as written
+        check("03-generics", List.of(
+                "Concretization [Inheritance IntBox -> Box parametric] T of Box by Integer",
+                "Concretization [EntityTyping Attribute Box.items -> List parametric] E of List by T"), List.of(
+                "Concretization [Inheritance IntBox -> Box parametric] T of Box by Integer util/Box.java 326-332 UTF-8",
+                "Concretization [EntityTyping Attribute Box.items -> List parametric] E of List by T util/Box.java 115-115 UTF-8"),
+                "Concretization");
     }
 
     @Test
@@ -128,17 +139,17 @@ class ExampleAssociationsTest {
 
     @Test
     void typingsOfGenerics() throws IOException {
-        // E2 is a ParametricEntityTyping in the example: a plain EntityTyping to List until the next commit
+        // E2 is a ParametricEntityTyping, the others plain (E1, E3, E4, E5 by a TypeParameter)
         String file = "util/Box.java";
         check("03-generics", List.of(
                 "EntityTyping Attribute Box.value -> T",
-                "EntityTyping Attribute Box.items -> List",
+                "EntityTyping Attribute Box.items -> List parametric",
                 "EntityTyping Method Box.get() -> T",
                 "EntityTyping ParametricMethod Box.pick(R) -> R",
                 "EntityTyping Parameter Box.pick(R).other -> R",
                 "EntityTyping Method Box.count() -> int"), List.of(
                 "EntityTyping Attribute Box.value -> T " + file + " 89-89 UTF-8",
-                "EntityTyping Attribute Box.items -> List " + file + " 110-116 UTF-8",
+                "EntityTyping Attribute Box.items -> List parametric " + file + " 110-116 UTF-8",
                 "EntityTyping Method Box.get() -> T " + file + " 137-137 UTF-8",
                 "EntityTyping ParametricMethod Box.pick(R) -> R " + file + " 191-191 UTF-8",
                 "EntityTyping Parameter Box.pick(R).other -> R " + file + " 198-198 UTF-8",
@@ -213,6 +224,16 @@ class ExampleAssociationsTest {
         for (String example : List.of("01-basic-class", "02-inheritance-interfaces", "03-generics",
                 "05-lambdas-inner-classes")) {
             check(example, List.of(), List.of(), "Method");
+        }
+    }
+
+    @Test
+    void theOtherExamplesUseNoParameterizedType() throws IOException {
+        for (String example : List.of("01-basic-class", "02-inheritance-interfaces", "04-annotations-exceptions",
+                "05-lambdas-inner-classes")) {
+            var model = TypeRows.parse(ExamplePackages.example(example));
+            assertEquals(List.of(), AssociationRows.rows(model).stream()
+                    .filter(row -> row.endsWith(" parametric") || row.startsWith("Concretization ")).toList(), example);
         }
     }
 

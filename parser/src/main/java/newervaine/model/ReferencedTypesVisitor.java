@@ -71,10 +71,13 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     @Override
     public boolean visit(SimpleName name) {
         IBinding binding = name.resolveBinding();
-        if (binding instanceof ITypeBinding type && type.isRecovered()) {
+        if (binding instanceof ITypeBinding type && TypeResolver.isUnresolved(type)) {
             types.unresolved(TypeResolver.writtenName(name), useOf(name), arityOf(name));
         } else if (binding instanceof ITypeBinding type) {
             types.reference(type);
+        } else if (binding == null && name.getLocationInParent() == SimpleType.NAME_PROPERTY) {
+            // JDT gives no binding to the name of a parameterized type whose type does not resolve: Missing<A>
+            types.unresolved(TypeResolver.writtenName(name), useOf(name), arityOf(name));
         } else if (binding instanceof IVariableBinding variable) {
             reference(variable);
         } else if (binding instanceof IMethodBinding method) {
@@ -87,8 +90,12 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     @Override
     public boolean visit(QualifiedName name) {
         IBinding binding = name.resolveBinding();
-        if (binding instanceof ITypeBinding type && type.isRecovered()) {
+        if (binding instanceof ITypeBinding type && TypeResolver.isUnresolved(type)) {
             types.unresolved(name.getFullyQualifiedName(), useOf(name), arityOf(name));
+            return false;
+        }
+        if (binding == null && name.getLocationInParent() == SimpleType.NAME_PROPERTY) {
+            types.unresolved(name.getFullyQualifiedName(), useOf(name), arityOf(name)); // lib.Missing<A>
             return false;
         }
         if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
