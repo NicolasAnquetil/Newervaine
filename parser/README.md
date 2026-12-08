@@ -94,7 +94,7 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   owned by the entity, its supertype named from the source like an unresolved type. A type written in a body JDT did not
   resolve (no binding) is looked up as Java does (as written when qualified or imported by a single-type import, else the
   package of the unit, the on-demand imports, `java.lang`) through JDT binding keys when the stubs are created
-  (`TypeLookup`): the type found is the entity (no duplicate next to `java.lang.IllegalStateException`), else it is named
+  (`TypeLookup`), per compilation unit: the type found is the entity (no duplicate next to `java.lang.IllegalStateException`), else it is named
   from the source like an unresolved type; a primitive type by its name.
 - Anchors: `fileName` relative to the project root (`--root`); none on packages and stubs.
 

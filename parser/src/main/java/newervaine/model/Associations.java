@@ -591,7 +591,8 @@ final class Associations {
         if (element == null || TypeResolver.isUnresolved(element)) {
             String name = unresolvedName(written);
             if (name != null) { // designed value: a union or intersection type has no name
-                deferred.add(() -> action.accept(types.unresolvedType(name)));
+                CompilationUnit unit = (CompilationUnit) written.getRoot();
+                deferred.add(() -> action.accept(types.bindinglessType(name, unit)));
             }
         } else {
             target(element, action);

@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -69,10 +70,15 @@ public final class TypeResolver {
     private final Map<String, Type> types = new HashMap<>();
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
     private final Map<String, Type> unresolvedTypes = new HashMap<>();
-    /** The qualified names a type written with no binding may stand for, in the order Java looks them up, by written name. */
-    private final Map<String, List<String>> bindinglessCandidates = new LinkedHashMap<>();
-    /** The entity a written name with no binding turned out to be, by written name. */
-    private final Map<String, Type> bindinglessResolved = new HashMap<>();
+    /**
+     * The qualified names a type written with no binding may stand for, in the order Java looks them up, by unit and
+     * written name (the same simple name can be another type in another package or with other imports).
+     */
+    private final Map<CompilationUnit, Map<String, List<String>>> bindinglessCandidates = new IdentityHashMap<>();
+    /** The entity a written name with no binding turned out to be, by unit and written name. */
+    private final Map<CompilationUnit, Map<String, Type>> bindinglessResolved = new IdentityHashMap<>();
+    /** The names some use of which is plainly unresolved (not binding-less): their stub is made whatever else is found. */
+    private final Set<String> plainlyUnresolved = new HashSet<>();
     private final Map<String, Integer> unresolvedArities = new HashMap<>();
     private final Map<String, TypeParameter> typeParameters = new HashMap<>();
     private final Map<TParametricEntity, List<TypeParameter>> typeParametersOfGeneric = new IdentityHashMap<>();
@@ -129,6 +135,11 @@ public final class TypeResolver {
      * with as many type parameters as the largest number of arguments written (G24).
      */
     public void unresolved(String qualifiedName, UseKind use, int arity) {
+        plainlyUnresolved.add(qualifiedName);
+        unresolvedUse(qualifiedName, use, arity);
+    }
+
+    private void unresolvedUse(String qualifiedName, UseKind use, int arity) {
         unresolvedKinds.merge(qualifiedName, use, (known, other) -> known.compareTo(other) >= 0 ? known : other);
         unresolvedArities.merge(qualifiedName, arity, Math::max);
     }
@@ -141,9 +152,10 @@ public final class TypeResolver {
      * {@link #createUnresolvedTypes(TypeLookup)} makes the stub only when none exists.
      */
     void unresolvedBindingless(String qualifiedName, UseKind use, int arity, CompilationUnit unit) {
-        unresolved(qualifiedName, use, arity);
+        unresolvedUse(qualifiedName, use, arity);
+        Map<String, List<String>> inUnit = bindinglessCandidates.computeIfAbsent(unit, key -> new LinkedHashMap<>());
         if (qualifiedName.contains(".")) {
-            bindinglessCandidates.putIfAbsent(qualifiedName, List.of(qualifiedName));
+            inUnit.putIfAbsent(qualifiedName, List.of(qualifiedName));
             return;
         }
         List<String> candidates = new ArrayList<>();
@@ -156,7 +168,7 @@ public final class TypeResolver {
             }
         }
         candidates.add("java.lang." + qualifiedName);
-        bindinglessCandidates.putIfAbsent(qualifiedName, candidates);
+        inUnit.putIfAbsent(qualifiedName, candidates);
     }
 
     /**
@@ -165,14 +177,19 @@ public final class TypeResolver {
      */
     public void createUnresolvedTypes(TypeLookup lookup) {
         Set<String> wanted = new LinkedHashSet<>();
-        bindinglessCandidates.values().forEach(wanted::addAll);
+        bindinglessCandidates.values().forEach(inUnit -> inUnit.values().forEach(wanted::addAll));
         Map<String, ITypeBinding> found = wanted.isEmpty() ? Map.of() : lookup.find(wanted);
-        bindinglessCandidates.forEach((name, candidates) -> candidates.stream().map(found::get)
-                .filter(binding -> binding != null).findFirst().ifPresent(binding -> {
-                    bindinglessResolved.put(name, entityOf(binding));
-                    unresolvedKinds.remove(name);
-                    unresolvedArities.remove(name);
-                }));
+        Set<String> notFound = new HashSet<>(plainlyUnresolved); // the names that still need their stub
+        bindinglessCandidates.forEach((unit, inUnit) -> inUnit.forEach((name, candidates) -> {
+            ITypeBinding binding = candidates.stream().map(found::get).filter(each -> each != null).findFirst().orElse(null);
+            if (binding == null) { // designed value: the name is no type for the compiler either
+                notFound.add(name);
+            } else {
+                bindinglessResolved.computeIfAbsent(unit, key -> new HashMap<>()).put(name, entityOf(binding));
+            }
+        }));
+        unresolvedKinds.keySet().removeIf(name -> !notFound.contains(name));
+        unresolvedArities.keySet().removeIf(name -> !notFound.contains(name));
         unresolvedKinds.forEach(this::createUnresolved);
         unresolvedKinds.clear();
         unresolvedArities.clear();
@@ -277,8 +294,13 @@ public final class TypeResolver {
 
     /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes(TypeLookup)}. */
     Type unresolvedType(String qualifiedName) {
-        Type resolved = bindinglessResolved.get(qualifiedName);
-        return resolved != null ? resolved : unresolvedTypes.get(qualifiedName); // designed value: null if neither
+        return unresolvedTypes.get(qualifiedName);
+    }
+
+    /** As {@link #unresolvedType(String)}, for a type written in this unit with no binding: it may be a type that exists. */
+    Type bindinglessType(String name, CompilationUnit unit) {
+        Type resolved = bindinglessResolved.getOrDefault(unit, Map.of()).get(name);
+        return resolved != null ? resolved : unresolvedTypes.get(name); // designed value: the stub if the name is no type
     }
 
     /**

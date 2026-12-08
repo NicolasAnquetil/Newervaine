@@ -220,6 +220,29 @@ class AssociationRulesTest {
     }
 
     @Test
+    void aTypeWrittenWithNoBindingIsLookedUpFromItsOwnUnit() throws IOException {
+        for (String pack : List.of("a", "b")) {
+            Files.createDirectories(dir.resolve(pack));
+            Files.writeString(dir.resolve(pack + "/Helper.java"), "package " + pack + ";\npublic class Helper { }\n");
+            Files.writeString(dir.resolve(pack + "/User.java"), "package " + pack + ";\n"
+                    + "class User {\n  void meth(Missing m) { }\n  void bug() {\n"
+                    + "    meth((Missing) () -> { Helper in" + pack + " = null; });\n  }\n}\n");
+        }
+        var model = TypeRows.parse(dir);
+        var variables = model.repository().all(org.moosetechnology.model.famix.famixjavaentities.LocalVariable.class);
+        assertEquals(2, variables.size());
+        for (var variable : variables) {
+            String pack = variable.getName().substring(2);
+            var helper = (org.moosetechnology.model.famix.famixjavaentities.Class) variable.getTyping().getDeclaredType();
+            assertEquals("Helper", helper.getName());
+            assertEquals(pack, ((org.moosetechnology.model.famix.famixtraits.TNamedEntity) helper.getTypeContainer()).getName());
+            assertEquals(false, Boolean.TRUE.equals(helper.getIsStub()));
+        }
+        assertEquals(2, model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Class.class).stream()
+                .filter(type -> type.getName().equals("Helper")).count());
+    }
+
+    @Test
     void aParameterizedSupertypeGivesTheParametricAssociationAnchoredWithItsTypeArguments() throws IOException {
         String source = """
                 package p;
