@@ -86,18 +86,13 @@ final class MetricsVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(MethodDeclaration node) {
-        if (!declared.containsKey(node)) {
-            return false; // invalid source: the method was skipped
-        }
         counters.push(new Counter());
         return true;
     }
 
     @Override
     public void endVisit(MethodDeclaration node) {
-        if (declared.containsKey(node)) {
-            set((Method) declared.get(node), counters.pop());
-        }
+        set((Method) declared.get(node), counters.pop());
     }
 
     @Override

@@ -579,16 +579,17 @@ class MemberRulesTest {
     }
 
     @Test
-    void aMethodWithoutReturnTypeAndNotNamedLikeItsClassIsSkippedWithItsBody() throws IOException {
+    void aMethodWithoutReturnTypeAndNotNamedLikeItsClassIsBuiltFromItsDeclaration() throws IOException {
         FamixModel model = parse("""
                 package p;
                 class A {
-                    private broken() { class L { } int x = 1; }
+                    private broken(int a) { class L { } int x = 1; }
                     void ok() { }
                 }
                 """);
-        assertEquals(List.of("Method A.ok()"),
-                declared(model).stream().map(row -> row.substring(0, row.indexOf(" |"))).toList());
-        assertTrue(TypeRows.typeRows(model).stream().noneMatch(row -> row.contains(" L ")), TypeRows.typeRows(model).toString());
+        assertEquals(sorted("LocalVariable A.broken(int).x |", "Method A.broken(int) | name=broken private",
+                "Method A.ok() | name=ok package", "Parameter A.broken(int).a |"), declared(model));
+        assertTrue(TypeRows.typeRows(model).contains("Class L package | typeContainer=Method:broken(int)"),
+                TypeRows.typeRows(model).toString());
     }
 }
