@@ -173,6 +173,53 @@ class AssociationRulesTest {
     }
 
     @Test
+    void aTypeWrittenInABodyJdtDidNotResolveIsTheTypeTheCompilerFinds() throws IOException {
+        Files.createDirectories(dir.resolve("p"));
+        Files.createDirectories(dir.resolve("q"));
+        Files.createDirectories(dir.resolve("r"));
+        Files.writeString(dir.resolve("p/Same.java"), "package p;\npublic class Same { }\n");
+        Files.writeString(dir.resolve("q/Imp.java"), "package q;\npublic class Imp { }\n");
+        Files.writeString(dir.resolve("r/Demand.java"), "package r;\npublic class Demand { }\n");
+        // each type is written once where JDT resolves it, and once in the body of a lambda cast to an unresolved type
+        var model = parse("""
+                package p;
+                import q.Imp;
+                import r.*;
+                class A {
+                    void meth(Missing m) { }
+                    void bug() {
+                        IllegalStateException e1 = new IllegalStateException();
+                        Object o1 = null;
+                        String s1 = null;
+                        Same same1 = null;
+                        Imp imp1 = null;
+                        Demand demand1 = null;
+                        meth((Missing) () -> {
+                            IllegalStateException e2 = null;
+                            Object o2 = null;
+                            String s2 = null;
+                            Same same2 = null;
+                            Imp imp2 = null;
+                            Demand demand2 = null;
+                            Unknown unknown = null;
+                            java.util.List<String> list = null;
+                        });
+                    }
+                }
+                """);
+        List<String> names = model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Type.class).stream()
+                .map(type -> ((org.moosetechnology.model.famix.famixtraits.TNamedEntity) type).getName())
+                .sorted().toList();
+        // one entity per type: the second use of each is the same entity (no stub without package next to it)
+        for (String name : List.of("IllegalStateException", "Object", "String", "Same", "Imp", "Demand", "List")) {
+            assertEquals(1, names.stream().filter(name::equals).count(), name);
+        }
+        assertEquals(1, names.stream().filter("Unknown"::equals).count()); // really unresolved: the stub of the source name
+        assertEquals(1, model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Exception.class).stream()
+                .filter(type -> type.getName().equals("IllegalStateException") && type.getTypeContainer() != null).count());
+    }
+
+    @Test
     void aParameterizedSupertypeGivesTheParametricAssociationAnchoredWithItsTypeArguments() throws IOException {
         String source = """
                 package p;

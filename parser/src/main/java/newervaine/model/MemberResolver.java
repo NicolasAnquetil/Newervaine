@@ -404,7 +404,7 @@ public final class MemberResolver {
         unresolvedElements.putIfAbsent(typeName + "#" + name, new String[] {typeName, name});
     }
 
-    /** Creates the stubs of the recorded members; to call after {@link TypeResolver#createUnresolvedTypes()}. */
+    /** Creates the stubs of the recorded members; to call after {@link TypeResolver#createUnresolvedTypes(TypeLookup)}. */
     public void createUnresolvedMembers() {
         unresolvedMembers.values().forEach(this::createUnresolved);
         unresolvedMembers.clear();

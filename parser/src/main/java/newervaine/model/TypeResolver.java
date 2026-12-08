@@ -33,7 +33,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -48,7 +50,7 @@ import java.util.Map;
  * any other is a stub: {@code isStub}, its real kind from the binding, its package nested and stub, no
  * visibility, no modifiers. A primitive type is a stub without container.
  * Unresolved types (recovered bindings, unreliable: no package, wrong key) are not
- * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes()}).
+ * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes(TypeLookup)}).
  * A generic type (or method, see {@link MemberResolver}) gets its {@link TypeParameter}s with its entity: one per
  * type parameter binding (found by binding key), {@code typeContainer} and {@code genericEntity} the generic entity,
  * {@code isStub} iff it is, {@code upperBound} the first written bound ({@code Object} when unbounded, G27; the
@@ -67,6 +69,10 @@ public final class TypeResolver {
     private final Map<String, Type> types = new HashMap<>();
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
     private final Map<String, Type> unresolvedTypes = new HashMap<>();
+    /** The qualified names a type written with no binding may stand for, in the order Java looks them up, by written name. */
+    private final Map<String, List<String>> bindinglessCandidates = new LinkedHashMap<>();
+    /** The entity a written name with no binding turned out to be, by written name. */
+    private final Map<String, Type> bindinglessResolved = new HashMap<>();
     private final Map<String, Integer> unresolvedArities = new HashMap<>();
     private final Map<String, TypeParameter> typeParameters = new HashMap<>();
     private final Map<TParametricEntity, List<TypeParameter>> typeParametersOfGeneric = new IdentityHashMap<>();
@@ -111,7 +117,7 @@ public final class TypeResolver {
     /**
      * Records a use of a type JDT could not resolve (absent from the classpath), known by the qualified name written
      * or imported in the source ({@code lib.Foo}), or by its simple name if nothing tells its package. The stubs are
-     * created by {@link #createUnresolvedTypes()}, once all the uses are known: the kind is the one of the use with the
+     * created by {@link #createUnresolvedTypes(TypeLookup)}, once all the uses are known: the kind is the one of the use with the
      * highest precedence (Exception, then Interface, then Class), whatever the order of the uses.
      */
     public void unresolved(String qualifiedName, UseKind use) {
@@ -127,8 +133,46 @@ public final class TypeResolver {
         unresolvedArities.merge(qualifiedName, arity, Math::max);
     }
 
-    /** Creates the stub of each unresolved type used; the package is nested and stub, without package no container. */
-    public void createUnresolvedTypes() {
+    /**
+     * As {@link #unresolved(String, UseKind, int)}, for a type JDT gave no binding at all (written in a body it did not
+     * resolve): it may exist, so the types it can stand for are remembered, in the order Java looks a name up through
+     * the unit: as written when qualified (or imported by a single-type import: {@code qualifiedName} then is the
+     * import); else a type of the package of the unit, one of an on-demand import, then {@code java.lang}.
+     * {@link #createUnresolvedTypes(TypeLookup)} makes the stub only when none exists.
+     */
+    void unresolvedBindingless(String qualifiedName, UseKind use, int arity, CompilationUnit unit) {
+        unresolved(qualifiedName, use, arity);
+        if (qualifiedName.contains(".")) {
+            bindinglessCandidates.putIfAbsent(qualifiedName, List.of(qualifiedName));
+            return;
+        }
+        List<String> candidates = new ArrayList<>();
+        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
+        candidates.add(unitPackage + qualifiedName);
+        for (Object each : unit.imports()) {
+            ImportDeclaration imported = (ImportDeclaration) each;
+            if (imported.isOnDemand() && !imported.isStatic()) {
+                candidates.add(imported.getName().getFullyQualifiedName() + "." + qualifiedName);
+            }
+        }
+        candidates.add("java.lang." + qualifiedName);
+        bindinglessCandidates.putIfAbsent(qualifiedName, candidates);
+    }
+
+    /**
+     * Creates the stub of each unresolved type used; the package is nested and stub, without package no container.
+     * A name JDT gave no binding that is a type for the compiler (found by {@code lookup}) is that type's entity, not a stub.
+     */
+    public void createUnresolvedTypes(TypeLookup lookup) {
+        Set<String> wanted = new LinkedHashSet<>();
+        bindinglessCandidates.values().forEach(wanted::addAll);
+        Map<String, ITypeBinding> found = wanted.isEmpty() ? Map.of() : lookup.find(wanted);
+        bindinglessCandidates.forEach((name, candidates) -> candidates.stream().map(found::get)
+                .filter(binding -> binding != null).findFirst().ifPresent(binding -> {
+                    bindinglessResolved.put(name, entityOf(binding));
+                    unresolvedKinds.remove(name);
+                    unresolvedArities.remove(name);
+                }));
         unresolvedKinds.forEach(this::createUnresolved);
         unresolvedKinds.clear();
         unresolvedArities.clear();
@@ -231,9 +275,10 @@ public final class TypeResolver {
         return parameter;
     }
 
-    /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes()}. */
+    /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes(TypeLookup)}. */
     Type unresolvedType(String qualifiedName) {
-        return unresolvedTypes.get(qualifiedName);
+        Type resolved = bindinglessResolved.get(qualifiedName);
+        return resolved != null ? resolved : unresolvedTypes.get(qualifiedName); // designed value: null if neither
     }
 
     /**

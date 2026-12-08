@@ -33,9 +33,11 @@ public final class ModelBuilder {
     private final TypeResolver types;
     private final MemberResolver members;
     private final Associations associations;
+    private final TypeLookup lookup;
 
-    public ModelBuilder(FamixModel model) {
+    public ModelBuilder(FamixModel model, TypeLookup lookup) {
         this.model = model;
+        this.lookup = lookup;
         this.types = new TypeResolver(model);
         this.members = new MemberResolver(model, types);
         this.associations = new Associations(model, types, members);
@@ -70,7 +72,7 @@ public final class ModelBuilder {
      * uses, then of their members.
      */
     public void finish() {
-        types.createUnresolvedTypes();
+        types.createUnresolvedTypes(lookup);
         members.createUnresolvedMembers();
         associations.createDeferred();
     }
