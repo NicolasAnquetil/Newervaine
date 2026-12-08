@@ -271,8 +271,10 @@ the points they leave open are the choices below.
   An unresolved first bound is the stub of the missing type, set once it exists.
 - A type variable has no type entity but its TypeParameter: `T value`, `R other`, `T[]` give an EntityTyping to it, a
   `throws X` or `throw e` an exception that is the TypeParameter. Casts and `instanceof` give nothing, as before.
-- A use of a parameterized type gives the Parametric* variant to the generic entity, with one Concretization per
-  type parameter of the target, in order: EntityTyping, Inheritance (`extends`, anonymous class of a class),
+- A use of a parameterized type gives the Parametric* variant to the generic entity, with exactly one Concretization
+  per type parameter of the target, in order; if one argument has no entity (type of a record, unresolvable) or the
+  number of arguments differs from the number of parameters (invalid source), the association is plain, with no
+  Concretization (never fewer than the parameters): EntityTyping, Inheritance (`extends`, anonymous class of a class),
   Implementation, Reference (`new Box<Integer>()`, `new Comparator<String>() { }`), and the Invocation of a generic
   method. A raw use (`List raw`), the implicit superclass (`Enum<E>`: nothing is written) and the static call of a
   method of a generic class (`Box.make()`) stay plain. The constructor of `new Box<Integer>()` is a plain Invocation
@@ -281,12 +283,14 @@ the points they leave open are the choices below.
   (the whole wildcard for `? extends X`). The argument is a type; a type variable is its TypeParameter; a wildcard its
   bound (`? extends X` and `? super X`: `X`), `Object` for `?`; an array its element type (as for typings); an
   unresolved type its stub. No anchor when nothing is written: the diamond `new Box<>()` (the arguments are the
-  inferred ones) and an inferred method type argument. An argument with no entity (type of a record) gives no
-  Concretization.
+  inferred ones) and an inferred method type argument. `Map<String, int[]>` gives `V` by `int` (a consequence of
+  the array-by-element rule above).
 - A nested argument (`Map<String, List<Integer>>`): the outer Concretization has the generic `List`; a second
   ParametricEntityTyping to `List`, anchored on `List<Integer>`, carries `E` by `Integer`. The page does not say what it
   types: a typed entity has only one typing (`typing` is a single-valued property), so that EntityTyping has no
-  `typedEntity`. It is made for any outer association (also `extends HashMap<String, List<Integer>>`), recursively.
+  `typedEntity`. It is made for any outer association (also `extends HashMap<String, List<Integer>>`), recursively, and only for a
+  nested argument written in the source: an inferred one (diamond, `var`, inferred method argument) has the generic
+  type in the Concretization but no typing, as nothing anchors it.
 - Generic method call: the type arguments written (`A.<String>id(x)`) or else the inferred ones of the binding give a
   ParametricInvocation with one Concretization per type parameter of the method. A plain Invocation when an inferred
   argument cannot be resolved (a capture, an intersection or an unresolved type) and for a non generic method.

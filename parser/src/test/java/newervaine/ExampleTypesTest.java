@@ -75,6 +75,22 @@ class ExampleTypesTest {
     }
 
     @Test
+    void typeParametersOfGenericsHaveTheirGenericEntityAndUpperBound() throws IOException {
+        var model = TypeRows.parse(ExamplePackages.example("03-generics"));
+        var rows = new java.util.TreeSet<String>();
+        for (var each : model.repository().all(org.moosetechnology.model.famix.famixjavaentities.TypeParameter.class)) {
+            var generic = each.getGenericEntity();
+            rows.add(each.getName() + " of " + generic.getClass().getSimpleName() + " "
+                    + (generic instanceof org.moosetechnology.model.famix.famixjavaentities.Method method
+                            ? method.getSignature()
+                            : ((org.moosetechnology.model.famix.famixjavaentities.Type) generic).getName())
+                    + " upperBound=" + ((org.moosetechnology.model.famix.famixjavaentities.Type) each.getUpperBound()).getName());
+        }
+        assertEquals(Set.of("E of ParametricInterface List upperBound=Object", "T of ParametricClass Box upperBound=Number",
+                "R of ParametricMethod pick(R) upperBound=Object"), rows);
+    }
+
+    @Test
     void annotationsExceptions() throws IOException {
         check("04-annotations-exceptions", Set.of(
                 "Class String stub | " + JAVA_LANG,

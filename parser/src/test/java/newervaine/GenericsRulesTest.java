@@ -465,4 +465,67 @@ class GenericsRulesTest {
                 "EntityTyping Method A.r(Missing<A>) -> Missing parametric"), rows(model, "EntityTyping"));
         assertEquals(sorted("Reference A.r(Missing<A>) -> Missing parametric"), rows(model, "Reference"));
     }
+
+    @Test
+    void anArgumentWithNoEntityMakesThePlainAssociation() throws IOException {
+        var model = parse("""
+                package p;
+                import java.util.List;
+                import java.util.Map;
+                record R(int x) { }
+                class A {
+                    List<R> records;
+                    Map<String, R> mixed;
+                    List<String> fine;
+                }
+                """);
+        assertEquals(sorted("EntityTyping Attribute A.records -> List", "EntityTyping Attribute A.mixed -> Map",
+                "EntityTyping Attribute A.fine -> List parametric"), rows(model, "EntityTyping"));
+        assertEquals(sorted("Concretization [EntityTyping Attribute A.fine -> List parametric] E of List by String"),
+                rows(model, "Concretization"));
+    }
+
+    @Test
+    void aWrongNumberOfArgumentsMakesNoParametricAssociation() throws IOException {
+        var model = parse("""
+                package p;
+                import java.util.List;
+                class A {
+                    List<String, String> two;
+                    List<> none;
+                }
+                """);
+        assertEquals(List.of(), rows(model, "Concretization"));
+        assertEquals(List.of(), rows(model, "EntityTyping").stream().filter(row -> row.endsWith(" parametric")).toList());
+    }
+
+    @Test
+    void anArrayArgumentIsConcretizedByItsElementType() throws IOException {
+        var model = parse("package p;\nimport java.util.Map;\nclass A { Map<String, int[]> m; }\n");
+        assertEquals(sorted("Concretization [EntityTyping Attribute A.m -> Map parametric] K of Map by String",
+                "Concretization [EntityTyping Attribute A.m -> Map parametric] V of Map by int"),
+                rows(model, "Concretization"));
+    }
+
+    @Test
+    void onlyANestedArgumentWrittenInTheSourceHasItsTyping() throws IOException {
+        var model = parse("""
+                package p;
+                import java.util.HashMap;
+                import java.util.List;
+                import java.util.Map;
+                class A {
+                    void m() {
+                        var inferred = new HashMap<String, List<Integer>>();
+                        Map<String, List<Integer>> diamond = null;
+                        Map<String, List<Integer>> other = new HashMap<>();
+                    }
+                }
+                """);
+        // written: the type of `diamond`, the type of `other`, the creation `new HashMap<String, List<Integer>>()`;
+        // inferred (var, diamond): the Concretization has the generic List but no typing
+        assertEquals(3, rows(model, "EntityTyping").stream().filter(row -> row.startsWith("EntityTyping (nested)")).count());
+        assertEquals(3, rows(model, "Concretization").stream()
+                .filter(row -> row.startsWith("Concretization [EntityTyping (nested)")).count());
+    }
 }

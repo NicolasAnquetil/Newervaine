@@ -174,7 +174,11 @@ public final class TypeResolver {
      * {@code MemberResolver.method} on the declaring class or method first).
      */
     TypeParameter typeParameterOf(ITypeBinding variable) {
-        return typeParameters.get(variable.getKey());
+        TypeParameter parameter = typeParameters.get(variable.getKey());
+        if (parameter == null) {
+            throw new IllegalStateException("no TypeParameter for " + variable.getKey());
+        }
+        return parameter;
     }
 
     /** The TypeParameters of a generic entity, in declaration order. */
