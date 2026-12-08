@@ -319,10 +319,13 @@ decisions on #18); the points they leave open are the choices below. Made after 
   `NamedEntity` has `annotationInstances`); not annotated: ImplicitVariables (no source), TypeParameters and type uses
   (`List<@A String>`: no entity, as the page says), modules, the annotations inside a record.
 - `annotationType`: the declared AnnotationType, or the stub of a library one (`@Override`, `@Deprecated`, stub
-  package `java.lang`). An annotation whose type JDT does not resolve (absent from the classpath) gives no instance (a
-  choice made here: the stub machinery for unresolved types makes Classes, Interfaces and Exceptions only).
+  package `java.lang`). An annotation whose type JDT does not resolve (absent from the classpath: `@Missing`,
+  `@lib.Missing(x = 1)`) gets a stub AnnotationType too, named and placed as the other unresolved stubs (the matching
+  import, else the name as written); a use as an annotation makes it an AnnotationType, whatever its other uses
+  (`UseKind.ANNOTATION`, the highest precedence). Its instances are made once the stubs exist (`Associations.defer`).
 - AnnotationInstanceAttribute: one per element-value pair, `annotationTypeAttribute` the declared element or a stub
-  (`isStub`, in the stub AnnotationType, one per binding key); the single-element form `@A(5)` is the element `value`.
+  (`isStub`, in the stub AnnotationType, one per binding key; for an unresolved annotation type one per element name
+  written, `value` for the single-element form); the single-element form `@A(5)` is the element `value`.
   Anchor: the pair (`timeout = 500`), the value alone for `@A(5)`. A pair whose element does not exist in the
   annotation type gives nothing.
 - `value` is the source text of the value as written, quotes kept (`500`, `"abc"`, `'c'`, also `"a" + "b"`). Enum
@@ -340,12 +343,11 @@ decisions on #18); the points they leave open are the choices below. Made after 
   attached to, so (choices made here): a **Javadoc** goes to the declaration it documents (type, method, field,
   enum constant, annotation type element, initializer, package for `package-info.java`; the first variable of a
   field declaration with several declarators); **any other comment** (line, block, a Javadoc that documents nothing,
-  such as one in a method body) to the innermost declared entity whose declaration contains it: type, anonymous
-  class, method, initializer, attribute, enum value, annotation type element, and also a parameter or a local
-  variable (so a comment inside the initializer of a local variable, a lambda body for example, is on that variable),
-  else to the Package of the file (a header before `package`, comments between types, a trailing comment after the
-  last type). The ranges are JDT's: a declaration starts at its Javadoc, a variable fragment is from its name to the
-  end of its initializer, without the `;`, so a trailing `// c` after a statement is on the method.
+  such as one in a method body) to the innermost declared type (anonymous classes too), method (initializers and
+  initialization blocks too), attribute, enum value or annotation type element whose declaration contains it, never
+  to a parameter or a local variable (a comment in a lambda that initializes a local is on the method), else to the
+  Package of the file (a header before `package`, comments between types, a trailing comment after the last type).
+  The ranges are JDT's: a declaration starts at its Javadoc, so a trailing `// c` after a statement is on the method.
 - A comment in a record or documenting one is dropped: a record has no entity.
 
 ## The jars in `libs/`
