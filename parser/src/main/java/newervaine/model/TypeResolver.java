@@ -410,9 +410,12 @@ public final class TypeResolver {
     static String writtenName(String identifier, CompilationUnit unit) {
         for (Object each : unit.imports()) {
             ImportDeclaration imported = (ImportDeclaration) each;
-            if (!imported.isStatic() && !imported.isOnDemand()
-                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(identifier)) {
-                return imported.getName().getFullyQualifiedName();
+            if (!imported.isStatic() && !imported.isOnDemand()) {
+                // `import Name;` (no package: invalid source, JDT parses it) is a simple name, not a QualifiedName
+                String importedName = imported.getName().getFullyQualifiedName();
+                if (importedName.substring(importedName.lastIndexOf('.') + 1).equals(identifier)) {
+                    return importedName;
+                }
             }
         }
         return identifier;
