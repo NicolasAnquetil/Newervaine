@@ -150,12 +150,19 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         return qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
     }
 
-    /** {@code name(int, String)}: the argument types at the call site, {@code ?} when unknown. */
+    /**
+     * {@code name(int, String)}: the argument types at the call site, {@code ?} when unknown: no type, and a type with
+     * no name of its own (capture, intersection; the null literal is written null). An anonymous class ({@code new Patate() { }}) is its supertype as written.
+     */
     static String callSignature(String name, List<?> arguments) {
         StringJoiner signature = new StringJoiner(", ", name + "(", ")");
         for (Object each : arguments) {
-            ITypeBinding type = ((Expression) each).resolveTypeBinding();
-            if (type == null) { // unknown: no type, say so
+            Expression argument = (Expression) each;
+            ITypeBinding type = argument.resolveTypeBinding();
+            if (argument instanceof ClassInstanceCreation creation && creation.getAnonymousClassDeclaration() != null) {
+                signature.add(writtenSupertype(creation.getType()));
+            } else if (type == null || type.isCapture() || type.isIntersectionType()
+                    || type.getName().isEmpty()) {
                 signature.add("?");
             } else if (type.isRecovered()) {
                 signature.add(type.getErasure().getName());
@@ -164,6 +171,15 @@ final class ReferencedTypesVisitor extends ASTVisitor {
             }
         }
         return signature.toString();
+    }
+
+    /** The type of {@code new T() { }} as it is written: the binding's name if it resolves, else the name in the source. */
+    private static String writtenSupertype(org.eclipse.jdt.core.dom.Type written) {
+        ITypeBinding binding = written.resolveBinding();
+        if (binding == null || binding.isRecovered()) {
+            return simpleName(written.toString().replaceAll("<.*", ""));
+        }
+        return MemberResolver.written(binding);
     }
 
     /** A call on an unresolved type: through a variable (instance), through the type name (class side). */

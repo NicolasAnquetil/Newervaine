@@ -4,7 +4,9 @@ import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.Modifier;
+import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationTypeAttribute;
 import org.moosetechnology.model.famix.famixjavaentities.Attribute;
 import org.moosetechnology.model.famix.famixjavaentities.EnumValue;
@@ -109,8 +111,44 @@ public final class MemberResolver {
         return created;
     }
 
+    /**
+     * The Method of a declaration JDT gave no binding (invalid source: no return type, and not named like its class).
+     * Built from the declaration node: name, modifiers, the signature from the resolved types of its parameters, no
+     * return type; found by a synthetic key, the declaring type and the signature. Everything inside it is resolved
+     * by JDT as usual.
+     */
+    public Method methodDeclaredBy(MethodDeclaration node, ITypeBinding owner) {
+        StringJoiner signature = new StringJoiner(", ", node.getName().getIdentifier() + "(", ")");
+        for (Object each : node.parameters()) {
+            SingleVariableDeclaration parameter = (SingleVariableDeclaration) each;
+            IVariableBinding binding = parameter.resolveBinding();
+            if (binding == null) { // designed value: a parameter JDT gave no binding is written as it is
+                signature.add(parameter.getType().toString() + (parameter.isVarargs() ? "..." : ""));
+            } else {
+                signature.add(parameter.isVarargs() ? written(binding.getType().getComponentType()) + "..."
+                        : written(binding.getType()));
+            }
+        }
+        String key = owner.getTypeDeclaration().getKey() + "#" + signature;
+        Method existing = methods.get(key);
+        if (existing != null) {
+            return existing;
+        }
+        Method created = new Method();
+        created.setName(node.getName().getIdentifier());
+        created.setSignature(signature.toString());
+        created.setParentType((TWithMethods) types.entityOf(owner));
+        setDeclaredModifiers(created, node.getModifiers(), owner);
+        methods.put(key, created);
+        model.repository().add(created);
+        return created;
+    }
+
     private static void setDeclaredModifiers(Method method, IMethodBinding declaration, ITypeBinding owner) {
-        int modifiers = declaration.getModifiers();
+        setDeclaredModifiers(method, declaration.getModifiers(), owner);
+    }
+
+    private static void setDeclaredModifiers(Method method, int modifiers, ITypeBinding owner) {
         boolean inInterface = owner.isInterface();
         boolean isPrivate = Modifier.isPrivate(modifiers);
         boolean isDefault = Modifier.isDefault(modifiers);

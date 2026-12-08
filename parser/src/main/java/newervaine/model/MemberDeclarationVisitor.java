@@ -125,7 +125,15 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(MethodDeclaration node) {
-        Method method = members.method(node.resolveBinding());
+        Method method;
+        if (node.resolveBinding() == null) {
+            // invalid source (no return type, not named like its class): built from the declaration, body visited as usual
+            System.err.println(anchors.fileName() + ": method '" + node.getName()
+                    + "' has no binding (invalid source): built from its declaration");
+            method = members.methodDeclaredBy(node, declaringClassOf(node));
+        } else {
+            method = members.method(node.resolveBinding());
+        }
         IndexedFileAnchor anchor = anchors.ofDeclaration(node);
         method.setSourceAnchor(anchor);
         method.setNumberOfLinesOfCode(anchors.lineCount(anchor));

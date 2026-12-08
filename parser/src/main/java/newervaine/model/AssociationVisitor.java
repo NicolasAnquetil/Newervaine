@@ -185,7 +185,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     @Override
     public boolean visit(MethodDeclaration node) {
         super.visit(node);
-        Method method = members.method(node.resolveBinding());
+        Method method = (Method) declared().get(node);
         if (node.getReturnType2() != null) { // designed value: a constructor has no return type
             associations.typing(method, node.getReturnType2(), anchors);
         }
@@ -517,7 +517,8 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     /**
      * {@code new X(...)}: a Reference to X (to the supertype written, for an anonymous class) and an Invocation of
      * the constructor, anchored on the class name. {@code new C(args) { }} invokes the constructor of C;
-     * {@code new I() { }} (an interface) none (G42).
+     * {@code new I() { }} (an interface) none (G42). An unresolved type: the Invocation of its stub constructor,
+     * anonymous or not.
      */
     @Override
     public boolean visit(ClassInstanceCreation node) {
@@ -534,8 +535,8 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
                     invoke(invoked, null, node, () -> anchors.ofNode(written), List.of());
                 }
             }
-        } else if (!anonymous) {
-            String owner = ReferencedTypesVisitor.unresolvedCreated(node);
+        } else {
+            String owner = ReferencedTypesVisitor.unresolvedCreated(node); // anonymous or not: the call of the constructor
             if (owner != null) { // designed value: null when the type is not an unresolved simple type
                 String name = ReferencedTypesVisitor.simpleName(owner);
                 String signature = ReferencedTypesVisitor.callSignature(name, node.arguments());

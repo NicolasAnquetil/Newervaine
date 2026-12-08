@@ -577,4 +577,19 @@ class MemberRulesTest {
                 "LocalVariable A.m().f |",
                 "LocalVariable A.m().x |"), declared(model));
     }
+
+    @Test
+    void aMethodWithoutReturnTypeAndNotNamedLikeItsClassIsBuiltFromItsDeclaration() throws IOException {
+        FamixModel model = parse("""
+                package p;
+                class A {
+                    private broken(int a) { class L { } int x = 1; }
+                    void ok() { }
+                }
+                """);
+        assertEquals(sorted("LocalVariable A.broken(int).x |", "Method A.broken(int) | name=broken private",
+                "Method A.ok() | name=ok package", "Parameter A.broken(int).a |"), declared(model));
+        assertTrue(TypeRows.typeRows(model).contains("Class L package | typeContainer=Method:broken(int)"),
+                TypeRows.typeRows(model).toString());
+    }
 }
