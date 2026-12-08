@@ -92,7 +92,10 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   When JDT gives it no binding (the diamond of an unresolved type, `new LinkedHashMap<>() { }`; a body in a lambda whose
   target type does not resolve), it is built from the declaration: `_Anonymous(<type written>)`, a Class, its members
   owned by the entity, its supertype named from the source like an unresolved type. A type written in a body JDT did not
-  resolve (no binding) is named from the source in the same way; a primitive type by its name.
+  resolve (no binding) is looked up as Java does (as written when qualified or imported by a single-type import, else the
+  package of the unit, the on-demand imports, `java.lang`) through JDT binding keys when the stubs are created
+  (`TypeLookup`): the type found is the entity (no duplicate next to `java.lang.IllegalStateException`), else it is named
+  from the source like an unresolved type; a primitive type by its name.
 - Anchors: `fileName` relative to the project root (`--root`); none on packages and stubs.
 
 ## Members and variables (#52)

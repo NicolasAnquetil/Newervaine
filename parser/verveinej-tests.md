@@ -200,7 +200,7 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | AdHoc.testDeclaredTypeOfExternalEnum | passes | |
 | AdHoc.testStubConstructor | passes | |
 | AdHoc.testStubContainerAreNotEmpty | documented difference | the stub ArrayList has a parentPackage as well as a typeContainer, VerveineJ no parentPackage (README, types and stubs, decision on #18) |
-| AdHoc.testDictionary | documented difference | 8 methods, VerveineJ 9: not reconciled entity by entity (VerveineJ's source was not read) |
+| AdHoc.testDictionary | documented difference | 8 methods, VerveineJ 9: VerveineJ's ninth entity is not identified; the source declares 2 constructors and 6 methods |
 | AdHoc.testStaticMembers | passes | |
 | AdHoc.testUnknownMethod | documented difference | `mapBind.uniplementedMethod(..)` does not exist in Map (invalid source) and gives no stub, VerveineJ the stub `uniplementedMethod(?,?)` (README, behavioural associations, stubs) |
 | AdHoc.testClassWithNoBindingButCanBeIdentifiedAsException | passes | |

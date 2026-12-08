@@ -248,8 +248,9 @@ class VerveineJAdHocTest {
             }
         }
         assertNotNull(dictionary);
-        // VerveineJ expected 9; the 8 methods and constructors declared (two constructors, 6 methods). The ninth one of
-        // VerveineJ is not identified (its source was not read): not reconciled entity by entity
+        // VerveineJ expected 9; its ninth entity is not identified. The source declares 8: 2 constructors
+        // (`Dictionary(T)`, `Dictionary(Repository)`) and 6 methods (getEntityByName, getEntityByBinding,
+        // parameterClass, testMethodRettype, createFamixEntity, ensureFamixEntity); it has no field initializer
         assertEquals(8, dictionary.getMethods().size());
         assertEquals(3, dictionary.getAttributes().size());
         for (TAttribute tAttribute : dictionary.getAttributes()) {

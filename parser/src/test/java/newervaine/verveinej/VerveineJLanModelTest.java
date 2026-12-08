@@ -178,7 +178,11 @@ class VerveineJLanModelTest {
 
         // VerveineJ expected 45 = 17 accesses to the attributes + 9 to System.out + 18 `this` + 1 `super` (its comment),
         // and none to a parameter or a local variable (no -alllocals). Here every use of a parameter or a local variable
-        // is an Access too (README, behavioural associations): 25 + 5 more; and the sources write 19 `this` and 2 `super`
+        // is an Access too (README, behavioural associations): 25 + 5 more. The code (not the comments) writes 19 `this`
+        // and 2 `super`, so 47 with the 26 of the attributes, against VerveineJ's 19:
+        // this: Node.java:23, 27, 31, 35; SingleDestinationAddress.java:16, 20, 28; WorkStation.java:22, 33;
+        // Packet.java:18, 22, 26, 30, 34, 38; FileServer.java:28; PrintServer.java:28, 35, 53
+        // super: WorkStation.java:51, FileServer.java:24
         List<Access> accesses = all(model, Access.class);
         assertEquals(17 + 9, accesses.stream().filter(a -> firstOf(a.getCandidates()) instanceof Attribute).count());
         assertEquals(19, accesses.stream().filter(a -> ((TNamedEntity) firstOf(a.getCandidates())).getName().equals("this")).count());
