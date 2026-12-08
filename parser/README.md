@@ -1,8 +1,8 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48 and #50: the pipeline
-(command line, JDT front end, Fame model, JSON/MSE writers) and the Packages. Slice #50 adds the types (declared
-and library stubs) and the source anchors of declared types; methods, attributes, variables and associations come later.
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50 and #52: the pipeline
+(command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
+and their source anchors; the methods, attributes and variables. Associations come later.
 
 ## Build and run
 
@@ -37,14 +37,19 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
 - `frontend/`: `SourceParser`, JDT batch parse with bindings; JDT errors go to stderr, parsing continues.
 - `model/`: `FamixModel` (Fame repository with the FamixJava metamodel, one `SourceLanguage`, package lookup),
   `ModelBuilder` (compilation unit to entities), `TypeResolver` (JDT type binding to type entity: declared types
-  and library stubs, one entity per type, found by binding key), `TypeDeclarationVisitor` (declared types and their
-  anchors), `ReferencedTypesVisitor` (the library types referenced by names, variables, methods, primitive types,
-  implicit superclasses), `SourceAnchors` (`IndexedFileAnchor`s: UTF-8 byte positions from 1, `endPos` inclusive).
+  and library stubs, one entity per type, found by binding key), `MemberResolver` (JDT method and field bindings to
+  Methods, Attributes, EnumValues, Initializers and variables, declared and stub, one entity per binding key),
+  `TypeDeclarationVisitor` (declared types and their anchors), `MemberDeclarationVisitor` (declared methods,
+  attributes, variables, `this` / `super`, their anchors, the container of local and anonymous classes),
+  `ReferencedTypesVisitor` (the library types referenced by names, variables, methods, primitive types, implicit
+  superclasses; the stub methods and attributes), `SourceAnchors` (`IndexedFileAnchor`s: UTF-8 byte positions from 1,
+  `endPos` inclusive).
 - `output/`: `ModelWriter` interface, `JsonWriter`, `MseWriter` (Fame exporters). Add a format by implementing
   `ModelWriter` and registering it in `ModelWriter.forFormat`.
 - `src/test/resources/examples/0N-*`: Java sources of the worked examples in `../docs/examples`.
-  Tests check the Packages, the Types (declared and stubs) and the type anchors of each; the rows of the other
-  entities are for later slices.
+  Tests check the Packages, the Types (declared and stubs), the Methods, Initializers, Attributes, EnumValues,
+  AnnotationTypeAttributes, Parameters, LocalVariables and ImplicitVariables (declared and stubs) and their anchors;
+  the rows of the associations and the stored metrics are for later slices.
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -54,8 +59,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   gets no entity (nor its members, nor a stub for references to it): one warning per record on stderr, until Record
   is added to Famix (decision on #19). A library type gets its real kind from its binding.
 - Containers: top-level type in a package (`parentPackage` and `typeContainer`; an Enum only `typeContainer`; an
-  AnnotationType `parentPackage` and `annotationTypesContainer`); member type in the enclosing type. TODO (methods
-  slice): the container of local and anonymous classes is the enclosing method; it stays unset until then.
+  AnnotationType `parentPackage` and `annotationTypesContainer`); member type in the enclosing type; local and
+  anonymous class in the enclosing method or `<Initializer>` (see Members).
 - Stubs: `isStub`, package nested and stub, no visibility, no modifiers; primitive types and `void` are stubs
   without container. The implicit superclass (`Object`, `java.lang.Enum`) is referenced like a written one.
 - Unresolved types (absent from the classpath): a stub is created, named from the source (matching single-type
@@ -69,6 +74,47 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   of the body of an enum constant is the whole constant, from its first annotation or its name to the closing brace
   of the body (a choice made here, the docs do not cover it). It is a Class (JDT says `isEnum()` for it).
 - Anchors: `fileName` relative to the project root (`--root`); none on packages and stubs.
+
+## Members and variables (#52)
+
+Entities: Methods (a constructor is a Method named after its class; no default constructor), `<Initializer>`s,
+Attributes (one per declarator), EnumValues, AnnotationTypeAttributes, Parameters, LocalVariables, ImplicitVariables.
+Everything comes from the pages of `../docs`; the choices below are the points the pages leave open.
+
+- Method: signature with simple type names, `", "` separator, type variables by name, type arguments, arrays and
+  varargs written (`m(List<String>, int...)`; rendered from the binding, so `Map<String,Integer>` written without
+  a space is `Map<String, Integer>`); visibility from the modifiers, `public` for a non-private interface method;
+  `isAbstract` for `abstract` and for an interface method without body; `isClassSide`, `isFinal`, `isSynchronized`;
+  `kind` `default` for a default method, no other kind. A generic method is a ParametricMethod (its TypeParameters
+  come with the generics slice). The visibility is the one JDT gives: a constructor of an enum is `private` (JLS 8.9.2).
+- `<Initializer>`: at most one static and one instance per type, created at the first field initializer of that
+  kind; no anchor, no visibility, signature `<Initializer>()`. An initialization block is its own Initializer
+  (`isInitializationBlock`, `isClassSide` for `static`), anchored from `static` or `{` to `}`.
+  An enum constant with arguments or a class body counts as a static field initializer (choice made here: the docs
+  do not cover it): the enum gets a static `<Initializer>`, which contains what the constant holds.
+- Attributes: modifiers `isClassSide`, `isFinal`, `isTransient`, `isVolatile`, `visibility`; fields of an interface
+  or annotation type are `public static final`. In `int a, b;` each declarator is an Attribute anchored from the
+  start of the declaration (first modifier or type) to the end of its declarator, the `;` included for the last one
+  (choice made here: the docs do not cover it). An EnumValue is anchored on the whole constant, as the body of an
+  enum constant (same choice).
+- Parameters: anchor from the type to the name. LocalVariables, with the catch parameters, the lambda parameters,
+  the variables of `for`, of `try` resources and pattern variables: owned by the enclosing method, or by the
+  `<Initializer>` or Initializer block when in a field initializer or a block; anchor from the type to the end of the
+  declarator (the initializer included, not the `;`); an implicitly typed lambda parameter, only its name; the
+  declarators after the first one start at the shared type. `isFinal` is the `final` written (not the implicit
+  one of a multi-catch).
+- ImplicitVariables: one `this` and one `super` per method where the keyword is written (`this.x`, `Outer.this`,
+  `super.m()`, `super::m`, `Iface.super.m()` and the calls `this(...)`, `super(...)` included), anchored on the
+  keyword of its first occurrence in the method.
+- Stubs: the methods, constructors (`new X(...)`, `super(...)`), fields and enum constants of library types used by
+  the code (calls, field accesses, method references), in their stub type: `isStub`, `isClassSide` from the binding,
+  nothing else. The signature is the one of the declaration in the library (`add(E)` for `list.add("a")`, not
+  the types at the call site), so all the uses of a method share one stub. None for a library type that does not
+  resolve (no classpath), nor for the `length` of an array.
+- Local and anonymous classes: `typeContainer` is the enclosing method (G37) or, in a field initializer, the
+  `<Initializer>` (of the field's type; a local class's own fields use its own Initializer); the body of an enum constant,
+  the static `<Initializer>` of the enum.
+- Records and what they contain have no entity (as for the types).
 
 ## The jars in `libs/`
 
