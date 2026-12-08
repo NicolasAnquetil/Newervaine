@@ -125,6 +125,9 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(MethodDeclaration node) {
+        if (node.resolveBinding() == null) {
+            return skipUnresolvedMethod(node);
+        }
         Method method = members.method(node.resolveBinding());
         IndexedFileAnchor anchor = anchors.ofDeclaration(node);
         method.setSourceAnchor(anchor);
@@ -134,9 +137,20 @@ class MemberDeclarationVisitor extends ASTVisitor {
         return true;
     }
 
+    /**
+     * Invalid source: JDT gives no binding to a method with no return type that is not named like its class.
+     * Reported on stderr like a JDT problem, and skipped with its body (no entity, no association).
+     */
+    protected boolean skipUnresolvedMethod(MethodDeclaration node) {
+        System.err.println(anchors.fileName() + ": method '" + node.getName() + "' has no binding (invalid source): skipped");
+        return false;
+    }
+
     @Override
     public void endVisit(MethodDeclaration node) {
-        behaviours.pop();
+        if (declared.containsKey(node)) { // a skipped method pushed no behaviour
+            behaviours.pop();
+        }
     }
 
     @Override

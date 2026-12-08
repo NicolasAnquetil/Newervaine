@@ -75,6 +75,12 @@ final class AnnotationVisitor extends ASTVisitor {
         return false;
     }
 
+    /** Invalid source: a method JDT gives no binding is skipped with its body (see {@link MemberDeclarationVisitor}). */
+    @Override
+    public boolean visit(org.eclipse.jdt.core.dom.MethodDeclaration node) {
+        return node.resolveBinding() != null;
+    }
+
     @Override
     public boolean visit(MarkerAnnotation node) {
         instances(node, List.of());

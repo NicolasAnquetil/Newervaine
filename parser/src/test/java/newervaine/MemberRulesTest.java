@@ -577,4 +577,18 @@ class MemberRulesTest {
                 "LocalVariable A.m().f |",
                 "LocalVariable A.m().x |"), declared(model));
     }
+
+    @Test
+    void aMethodWithoutReturnTypeAndNotNamedLikeItsClassIsSkippedWithItsBody() throws IOException {
+        FamixModel model = parse("""
+                package p;
+                class A {
+                    private broken() { class L { } int x = 1; }
+                    void ok() { }
+                }
+                """);
+        assertEquals(List.of("Method A.ok()"),
+                declared(model).stream().map(row -> row.substring(0, row.indexOf(" |"))).toList());
+        assertTrue(TypeRows.typeRows(model).stream().noneMatch(row -> row.contains(" L ")), TypeRows.typeRows(model).toString());
+    }
 }

@@ -68,6 +68,12 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         this.members = members;
     }
 
+    /** Invalid source: a method JDT gives no binding is skipped with its body (see {@link MemberDeclarationVisitor}). */
+    @Override
+    public boolean visit(MethodDeclaration node) {
+        return node.resolveBinding() != null;
+    }
+
     @Override
     public boolean visit(SimpleName name) {
         IBinding binding = name.resolveBinding();

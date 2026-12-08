@@ -184,7 +184,9 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     /** The return type types the method; a constructor has none (G10). {@code void} is the PrimitiveType void. */
     @Override
     public boolean visit(MethodDeclaration node) {
-        super.visit(node);
+        if (!super.visit(node)) {
+            return false;
+        }
         Method method = members.method(node.resolveBinding());
         if (node.getReturnType2() != null) { // designed value: a constructor has no return type
             associations.typing(method, node.getReturnType2(), anchors);
