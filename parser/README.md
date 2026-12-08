@@ -60,9 +60,14 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   without container. The implicit superclass (`Object`, `java.lang.Enum`) is referenced like a written one.
 - Unresolved types (absent from the classpath): a stub is created, named from the source (matching single-type
   import, or the qualified name written, else no package and no container), kind from the use: `implements X`
-  Interface; `throws`, `catch`, `throw new X()` Exception; any other use, `extends X` included, Class. The first use
-  decides; an import alone gives Class only if nothing else uses the type. Type arguments of an unresolved generic
+  Interface; `throws`, `catch`, `throw new X()` Exception; any other use, `extends X` included, Class. Type arguments of an unresolved generic
   type (`Missing<A>`) are not handled yet (generics slice).
+- Unresolved names are keyed by the name written or imported: without a classpath `Foo` (no import) and `lib.Foo`
+  for the same missing type can give two stubs, and `a.B.C` is split as package `a.B`, name `C`. The kind does not
+  depend on the order of the uses: Exception, then Interface, then Class (an import is a Class-only use).
+- Anonymous classes: `_Anonymous(Super)`; the anchor of one created by `new X() { ... }` runs from `new`; the anchor
+  of the body of an enum constant is the whole constant, from its first annotation or its name to the closing brace
+  of the body (a choice made here, the docs do not cover it). It is a Class (JDT says `isEnum()` for it).
 - Anchors: `fileName` relative to the project root (`--root`); none on packages and stubs.
 
 ## The jars in `libs/`
