@@ -76,8 +76,10 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         } else if (binding instanceof ITypeBinding type) {
             types.reference(type);
         } else if (binding == null && name.getLocationInParent() == SimpleType.NAME_PROPERTY) {
-            // JDT gives no binding to the name of a parameterized type whose type does not resolve: Missing<A>
-            types.unresolved(TypeResolver.writtenName(name), useOf(name), arityOf(name));
+            // JDT gives no binding to the name of a parameterized type whose type does not resolve: Missing<A>, nor to
+            // a type written in a body it did not resolve: it may exist (java.lang.IllegalStateException)
+            types.unresolvedBindingless(TypeResolver.writtenName(name), useOf(name), arityOf(name),
+                    (CompilationUnit) name.getRoot());
         } else if (binding instanceof IVariableBinding variable) {
             reference(variable);
         } else if (binding instanceof IMethodBinding method) {
@@ -95,7 +97,8 @@ final class ReferencedTypesVisitor extends ASTVisitor {
             return false;
         }
         if (binding == null && name.getLocationInParent() == SimpleType.NAME_PROPERTY) {
-            types.unresolved(name.getFullyQualifiedName(), useOf(name), arityOf(name)); // lib.Missing<A>
+            types.unresolvedBindingless(name.getFullyQualifiedName(), useOf(name), arityOf(name),
+                    (CompilationUnit) name.getRoot()); // lib.Missing<A>
             return false;
         }
         if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
@@ -174,7 +177,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     }
 
     /** The type of {@code new T() { }} as it is written: the binding's name if it resolves, else the name in the source. */
-    private static String writtenSupertype(org.eclipse.jdt.core.dom.Type written) {
+    static String writtenSupertype(org.eclipse.jdt.core.dom.Type written) {
         ITypeBinding binding = written.resolveBinding();
         if (binding == null || binding.isRecovered()) {
             return simpleName(written.toString().replaceAll("<.*", ""));
@@ -238,7 +241,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(PrimitiveType type) {
-        types.reference(type.resolveBinding());
+        types.referencePrimitive(type);
         return false;
     }
 
@@ -262,7 +265,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
-        types.reference(node.resolveBinding().getSuperclass());
+        types.referenceSuperclassOf(node);
         return true;
     }
 

@@ -45,8 +45,8 @@ final class DeclaredEntities {
             return null;
         }
         return switch (node) {
-            case AbstractTypeDeclaration type -> types.entityOf(type.resolveBinding());
-            case AnonymousClassDeclaration anonymous -> types.entityOf(anonymous.resolveBinding());
+            case AbstractTypeDeclaration type -> types.declaredOf(type);
+            case AnonymousClassDeclaration anonymous -> types.declaredOf(anonymous);
             default -> declared.get(node);
         };
     }

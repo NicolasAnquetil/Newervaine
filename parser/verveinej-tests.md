@@ -1,4 +1,20 @@
-# VerveineJ's tests ported (#64), batches 1 and 2
+# VerveineJ's tests ported (#64), batches 1, 2 and 3
+
+## Summary (all three batches)
+
+246 tests of VerveineJ's 22 test classes, one row each: 121 pass, 83 documented differences, 17 bugs fixed, 0 bugs open, 25 not applicable.
+
+Parser bugs fixed thanks to the port (one commit each, except the last; the rule test is in the matching `*RulesTest`):
+- an invalid method declaration (`private myMethod()`, no return type) crashed the run: its Method is built from the declaration (Inner);
+- the call-site signature of an anonymous class argument (`f(new Patate() { })`) is named by its supertype (Inner);
+- an unresolved type imported by a simple name (invalid `import Name;`) is named from the import (batch 2);
+- the library constructor of a diamond creation JDT cannot infer is invoked (batch 2);
+- a comment that directly precedes a declaration is attached to it (batch 2);
+- the name of an invalid `import static Foo;` is the imported type (batch 2).
+
+- an anonymous class JDT gives no binding (the diamond of an unresolved type, `new LinkedHashMap<>() {{ }}`; a `throw new X() { }` in a lambda cast to an unresolved type) crashed the run with a NullPointerException: it is now one entity found by its declaration node, `_Anonymous(<written supertype>)`, whose members and associations are built as usual (AdHoc.testJunit5Bug1, testJunit5Bug2).
+
+No parser bug is open.
 
 One row per test of VerveineJ's `fr.inria.verveine.extractor.java.VerveineJTest_<Class>`; the ported test is
 `newervaine.verveinej.VerveineJ<Class>Test.<test>`. Status: passes, documented difference (the ported test asserts the
@@ -146,6 +162,112 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | Generics.testTypeParameterInheritances | passes | also asserts the upper bound of `B extends String & Animal & Interface2` is `String` (README, generics) |
 | Generics.testParametricReference | documented difference | 0 References and 1 EntityTyping, VerveineJ 1 ParametricReference: a cast is no Reference (README, behavioural associations) |
 | Generics.testSparqlListenerBug | documented difference | signature `copyOf(Collection<? extends E>)`, VerveineJ `copyOf(delegates)` (README, behavioural associations) |
+| LanModel.testBelongsTo | passes | |
+| LanModel.testMethodAndClassSourceAnchor | passes | |
+| LanModel.testJavaCore | passes | |
+| LanModel.testSystemClass | passes | |
+| LanModel.testSourceLanguage | passes | |
+| LanModel.testPrimitiveTypes | passes | |
+| LanModel.testEntitiesNumber | documented difference | 15 classes, 1 interface, 6 packages, 10 inheritances, 48 methods, 54 invocations, 77 accesses, 2 local variables, no ParametricInterface (VerveineJ: counts from the JDK supertypes of the library types, the stub constructor and the Invocation of the anonymous class, 45 accesses without the parameters and locals, 0 local variables): README, types and stubs; behavioural associations; members and variables |
+| LanModel.testClassProperties | passes | |
+| LanModel.testAnonymous | documented difference | 1 method, VerveineJ 2 (a stub constructor): no constructor entity for an anonymous class (README, behavioural associations; G17); the Accesses to its parameter and local variable are counted (README, behavioural associations) |
+| LanModel.testStubPackages | passes | |
+| LanModel.testEntitiesWithoutKeyAreDuplicated | not applicable | tests VerveineJ's EntityDictionary (`@Disabled`) |
+| LanModel.testNamedEntities | not applicable | tests VerveineJ's EntityDictionary (`@Disabled`) |
+| LanModel.testInheritance | documented difference | no `previous` / `next` between Inheritance and Implementation (README, structural associations) |
+| LanModel.testMethodProperties | documented difference | a constructor is a Method, never an Initializer (Method.md, decision on #18): VerveineJ checked `getIsConstructor` on its Initializers |
+| LanModel.testFieldType | passes | |
+| LanModel.testStubs | passes | |
+| LanModel.testParameter | passes | |
+| LanModel.testImplicitVar | passes | |
+| LanModel.testInvocation | documented difference | the unqualified call `id()` has no receiver, VerveineJ `this` (README, behavioural associations, Invocation); no `previous` / `next` chain (README, structural associations) |
+| LanModel.testAccess | documented difference | the accessor of a field initializer is an Initializer (a Method subclass), VerveineJ a Method (Initializer.md); also 3 Accesses to `output`'s parameter and local `i`, VerveineJ none (README, behavioural associations) |
+| LanModel.testSourceAnchors | documented difference | Node starts at `public class`, VerveineJ at its Javadoc (docs/entities/IndexedFileAnchor.md: a declaration starts at its first modifier); the attribute `originator` is anchored on `private Node originator;`, VerveineJ on its name; file names relative to the project root |
+| LanModel.testModifiers | documented difference | the `<Initializer>` has no visibility, VerveineJ private (README, members and variables) |
+| LanModel.testMetric | passes | |
+| LanModel.testAnnotation | passes | |
+| AdHoc.testClassImplementfullyQualifiedName | passes | |
+| AdHoc.testSeveralFieldsOneInit | passes | |
+| AdHoc.testCharTypeReference | documented difference | a plain Reference to `char`, VerveineJ a ParametricReference to `Array` with `char` (README, EntityTyping: an array is its element type) |
+| AdHoc.testJunit5Bug1 | bug fixed | crash (NullPointerException) on an anonymous class JDT gives no binding (`throw new X() { }` in a lambda cast to an unresolved type): now built from its declaration (README, types and stubs) |
+| AdHoc.testJunit5Bug2 | bug fixed | same crash for the diamond `new LinkedHashMap<>() {{ }}` of an unresolved type |
+| AdHoc.testClassConvertionToException | not applicable | tests VerveineJ's EntityDictionary.asException (`@Disabled`) |
+| AdHoc.testUnresolvedDeclaration | passes | |
+| AdHoc.testInvocationOfOwnMethodWithUnresolvedTypes | passes | |
+| AdHoc.testConstructorInvocations | documented difference | signatures of the invoked constructors (`JFrame(String)`, `DefaultConstructor(String)`, `Book(String, String)`), VerveineJ the call as written (Invocation.md, decision on #18); `super(why)` is invalid and resolves to `Object()` |
+| AdHoc.testNoReferenceOnNew | documented difference | 2 References (`new DefaultConstructor()`, `new JFrame(..)`), VerveineJ 0 (its issue 109): `new X()` is a Reference to X (Reference.md, decision on #18; README, behavioural associations) |
+| AdHoc.testNoReferenceOnNewInArgument | documented difference | 1 Reference, VerveineJ 0 (same); 1 Invocation, VerveineJ 2: NewArgument has no declared constructor, no default constructor entity (G17), signature `consume(Object)` |
+| AdHoc.testDeclaredTypeOfExternalEnum | passes | |
+| AdHoc.testStubConstructor | passes | |
+| AdHoc.testStubContainerAreNotEmpty | documented difference | the stub ArrayList has a parentPackage as well as a typeContainer, VerveineJ no parentPackage (README, types and stubs, decision on #18) |
+| AdHoc.testDictionary | documented difference | 8 methods, VerveineJ 9: VerveineJ's ninth entity is not identified; the source declares 2 constructors and 6 methods |
+| AdHoc.testStaticMembers | passes | |
+| AdHoc.testUnknownMethod | documented difference | `mapBind.uniplementedMethod(..)` does not exist in Map (invalid source) and gives no stub, VerveineJ the stub `uniplementedMethod(?,?)` (README, behavioural associations, stubs) |
+| AdHoc.testClassWithNoBindingButCanBeIdentifiedAsException | passes | |
+| AdHoc.testClassVar | documented difference | `ImplicitVariable.class` is a Reference, not an Access to a `class` attribute; 12 Accesses, only `mapBind` of an attribute, VerveineJ 2 (README, behavioural associations) |
+| AdHoc.testImplicitVarType | passes | |
+| AdHoc.testArrayListMatthias | documented difference | 5 classes, 1 interface, 1 parametric class and interface, VerveineJ the JDK supertypes of the library types and an `Array` class (README, types and stubs; EntityTyping) |
+| AdHoc.testMethodLocalVariableArgumentTypes | passes | |
+| AdHoc.testMethodReturnArgumentTypes | passes | |
+| AdHoc.testEnumDecl | documented difference | 9 methods in Planet, VerveineJ 10: no `values()` (README, behavioural associations) |
+| AdHoc.testEnumValues | passes | |
+| AdHoc.testEnumAsVariableType | passes | |
+| AdHoc.testAccessInCase | passes | |
+| AdHoc.testEnumAccess | documented difference | no method `values` in Planet, so none of its 2 incoming Invocations (README, behavioural associations) |
+| AdHoc.testReadWriteAccess | passes | |
+| AdHoc.testStaticInitializationBlock | documented difference | the static block of Card has 2 outgoing Invocations, VerveineJ 4: `Suit.values()`, `Rank.values()` are none (README, behavioural associations) |
+| AdHoc.testStaticInitializationBlockNewString | passes | |
+| AdHoc.testCastInEnumInitialization | documented difference | the Reference is the one of `new String(..)` (a Class), VerveineJ the cast type CharSequence: a cast is no Reference (README, behavioural associations) |
+| AdHoc.testInvocationInEnumInitialization | documented difference | signature `String(String)`, VerveineJ `String("whatever")` (Invocation.md, decision on #18) |
+| AdHoc.testWrongMethodOwner | passes | |
+| AdHoc.testModifiers | passes | |
+| AdHoc.testMultipleSignatures | passes | |
+| AdHoc.testInvokSelfNoBinding | passes | |
+| AdHoc.testInstanceOf | documented difference | 1 Reference (`Planet`), VerveineJ 2 with IOException: `instanceof` is no Reference (README, behavioural associations) |
+| AdHoc.testPublicStaticInnerClass | passes | |
+| AdHoc.testSuperConstructorInvocation | documented difference | the stub constructor is `ArrayList`, VerveineJ `ArrayList<String>` (a constructor is named after its class, README, members and variables) |
+| AdHoc.testSuperConstructorInvocationOfStub | documented difference | 1 `callingSuper`, VerveineJ 2: `super.callingSuper()` does not exist in ArrayList (invalid source) and gives no stub (README, behavioural associations, stubs) |
+| AdHoc.testMethodModifiers | passes | |
+| AdHoc.testAttributeModifiers | passes | |
+| AdHoc.testCreateInheritanceForStubSuperInterface | passes | |
+| AdHoc.testReferencedExceptionInCatch | passes | |
+| AdHoc.testDeclaredAndDefinedInterfaceMethods | passes | |
+| AdHoc.testOwnerOfObjectIsNotAlwaysJavaLang | passes | |
+| AdHoc.testInvocationReceiverCanBeATextBlock | passes | |
+| AdHoc.testEnumValuesHaveTheRightTypingOfMethodParamaters | passes | |
+| AdHoc.testNativeMethodIsNotAbstract | passes | |
+| AdHoc.testNativeMethodOverride | passes | VerveineJ's last assertion compared `toString()` with "Override" (always false); asserts what its comment says: the method carries @Override |
+| AdHoc.testAbstractMapStubIsNotDuplicated | passes | |
+| AdHoc.testSameNameStubsWithDifferentPackagesShouldNotBeMerged | passes | |
+| Configuration.testChangeOutputFilePath | passes | `-o` is `--output`; no default output file |
+| Configuration.testValidMSEFormat | passes | `-format mse` is `--format mse` |
+| Configuration.testChangeOutputFormat | passes | |
+| Configuration.testNotAlllocals | not applicable | VerveineJ builds no local variable without `-alllocals`; here all are built (README, members and variables) (`@Disabled`) |
+| Configuration.testAlllocals | passes | without option: local variables are always built |
+| Configuration.testAlllocalsKeepsControlFlowVariableTypes | passes | without option |
+| Configuration.testUnresolvedTypeStubsAreContainedByPackage | documented difference | no container for the stub of `List` written by its simple name without import, VerveineJ the default package (README, types and stubs, unresolved types) |
+| Configuration.testEncodingUTF8 | not applicable | VerveineJ's `-encoding` (`@Disabled`) |
+| Configuration.testEncodingMissing | not applicable | same |
+| Configuration.testEncodingWrong | not applicable | same |
+| Configuration.testModuleRootUsesParentAsJDTSourcePath | passes | the source path VerveineJ's options compute is not checked (internal); the class `One` is found |
+| Configuration.testOpenJDKModuleRootUsesModulesDirectoryAsJDTSourcePath | passes | same, `OpenJDKOne` |
+| Configuration.testParseFailsWhenJDTAcceptsNoSelectedSources | not applicable | VerveineJ's parser internals (`@Disabled`) |
+| Configuration.testLenientParseExportsAcceptedASTsAfterJDTFailure | not applicable | VerveineJ's lenient mode (`@Disabled`) |
+| Configuration.testStrictParseFailsAfterJDTFailure | not applicable | VerveineJ's `-strict` (`@Disabled`) |
+| Configuration.testCommentsAnchorWithoutOption | documented difference | the content is always set, VerveineJ none without `-commenttext` (README, annotations and comments) |
+| Configuration.testCommentsTextWithOption | documented difference | the anchor is always set, VerveineJ none with `-commenttext` (README, annotations and comments) |
+| Configuration.testClassDeclsInExpr | passes | without `-alllocals` |
+| Configuration.testAlllocalsAndInitializerAndField | passes | without `-alllocals` |
+| Configuration.testAnchorsAssoc | documented difference | an Access is anchored on the variable name (`printer`, 589-595), VerveineJ on `this.printer` (584-595) (README, behavioural associations, Access); the Invocation anchor is the same; `-anchor assoc` is always on |
+| Configuration.testExcludepath | not applicable | VerveineJ's `-excludepath` (`@Disabled`) |
+| Configuration.testFormatAndIncrementalIncompatibility | not applicable | VerveineJ's `-i` (`@Disabled`) |
+| Configuration.testStrictModeIsFalseByDefault | not applicable | VerveineJ's `-strict` (`@Disabled`) |
+| Configuration.testStrictModeTrueWhenSet | not applicable | same |
+| Configuration.testUseMissingPackageModeIsFalseByDefault | not applicable | VerveineJ's `-useMissingPackage` (`@Disabled`) |
+| Configuration.testUseMissingPackageModeTrueWhenSet | not applicable | same |
+| Configuration.testStubsAreClassifiedInMissingPackageWhenUseMissingPackageOptionIsActivated | not applicable | `-useMissingPackage` and VerveineJ's StubMethodContainer class (`@Disabled`) |
+| Configuration.testStubsAreClassifiedInDefaultPackageWhenUseMissingPackageOptionIsDeactivated | not applicable | VerveineJ's StubMethodContainer class (`@Disabled`) |
+| Configuration.testNoDuplicatedStubContainersAreCreated | not applicable | same |
 
 The sources of `jdk_import` (a `Toto` calling `String.length()`, minimal `java/lang/String.java` and `Object.java`) were written for
 this port: VerveineJ reads its own from a directory outside its test resources.

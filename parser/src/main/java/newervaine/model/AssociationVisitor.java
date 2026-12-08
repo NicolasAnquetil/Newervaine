@@ -133,10 +133,11 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
         super.visit(node);
-        Type type = types.entityOf(node.resolveBinding());
+        Type type = types.declaredOf(node);
         if (node.getParent() instanceof ClassInstanceCreation creation) {
             org.eclipse.jdt.core.dom.Type written = creation.getType();
-            if (written.resolveBinding().isInterface()) {
+            ITypeBinding writtenBinding = written.resolveBinding();
+            if (writtenBinding != null && writtenBinding.isInterface()) { // designed value: no binding, an unresolved class
                 associations.implementation(type, written, anchors);
                 implicitSuperclass(type, node.resolveBinding());
             } else {

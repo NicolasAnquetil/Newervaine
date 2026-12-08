@@ -1,5 +1,9 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.QualifiedName;
@@ -29,7 +33,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -44,7 +51,7 @@ import java.util.Map;
  * any other is a stub: {@code isStub}, its real kind from the binding, its package nested and stub, no
  * visibility, no modifiers. A primitive type is a stub without container.
  * Unresolved types (recovered bindings, unreliable: no package, wrong key) are not
- * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes()}).
+ * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes(TypeLookup)}).
  * A generic type (or method, see {@link MemberResolver}) gets its {@link TypeParameter}s with its entity: one per
  * type parameter binding (found by binding key), {@code typeContainer} and {@code genericEntity} the generic entity,
  * {@code isStub} iff it is, {@code upperBound} the first written bound ({@code Object} when unbounded, G27; the
@@ -63,9 +70,19 @@ public final class TypeResolver {
     private final Map<String, Type> types = new HashMap<>();
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
     private final Map<String, Type> unresolvedTypes = new HashMap<>();
+    /**
+     * The qualified names a type written with no binding may stand for, in the order Java looks them up, by unit and
+     * written name (the same simple name can be another type in another package or with other imports).
+     */
+    private final Map<CompilationUnit, Map<String, List<String>>> bindinglessCandidates = new IdentityHashMap<>();
+    /** The entity a written name with no binding turned out to be, by unit and written name. */
+    private final Map<CompilationUnit, Map<String, Type>> bindinglessResolved = new IdentityHashMap<>();
+    /** The names some use of which is plainly unresolved (not binding-less): their stub is made whatever else is found. */
+    private final Set<String> plainlyUnresolved = new HashSet<>();
     private final Map<String, Integer> unresolvedArities = new HashMap<>();
     private final Map<String, TypeParameter> typeParameters = new HashMap<>();
     private final Map<TParametricEntity, List<TypeParameter>> typeParametersOfGeneric = new IdentityHashMap<>();
+    private final Map<ASTNode, Type> anonymousTypes = new IdentityHashMap<>();
     private ITypeBinding object;
 
     public TypeResolver(FamixModel model) {
@@ -106,7 +123,7 @@ public final class TypeResolver {
     /**
      * Records a use of a type JDT could not resolve (absent from the classpath), known by the qualified name written
      * or imported in the source ({@code lib.Foo}), or by its simple name if nothing tells its package. The stubs are
-     * created by {@link #createUnresolvedTypes()}, once all the uses are known: the kind is the one of the use with the
+     * created by {@link #createUnresolvedTypes(TypeLookup)}, once all the uses are known: the kind is the one of the use with the
      * highest precedence (Exception, then Interface, then Class), whatever the order of the uses.
      */
     public void unresolved(String qualifiedName, UseKind use) {
@@ -118,12 +135,61 @@ public final class TypeResolver {
      * with as many type parameters as the largest number of arguments written (G24).
      */
     public void unresolved(String qualifiedName, UseKind use, int arity) {
+        plainlyUnresolved.add(qualifiedName);
+        unresolvedUse(qualifiedName, use, arity);
+    }
+
+    private void unresolvedUse(String qualifiedName, UseKind use, int arity) {
         unresolvedKinds.merge(qualifiedName, use, (known, other) -> known.compareTo(other) >= 0 ? known : other);
         unresolvedArities.merge(qualifiedName, arity, Math::max);
     }
 
-    /** Creates the stub of each unresolved type used; the package is nested and stub, without package no container. */
-    public void createUnresolvedTypes() {
+    /**
+     * As {@link #unresolved(String, UseKind, int)}, for a type JDT gave no binding at all (written in a body it did not
+     * resolve): it may exist, so the types it can stand for are remembered, in the order Java looks a name up through
+     * the unit: as written when qualified (or imported by a single-type import: {@code qualifiedName} then is the
+     * import); else a type of the package of the unit, one of an on-demand import, then {@code java.lang}.
+     * {@link #createUnresolvedTypes(TypeLookup)} makes the stub only when none exists.
+     */
+    void unresolvedBindingless(String qualifiedName, UseKind use, int arity, CompilationUnit unit) {
+        unresolvedUse(qualifiedName, use, arity);
+        Map<String, List<String>> inUnit = bindinglessCandidates.computeIfAbsent(unit, key -> new LinkedHashMap<>());
+        if (qualifiedName.contains(".")) {
+            inUnit.putIfAbsent(qualifiedName, List.of(qualifiedName));
+            return;
+        }
+        List<String> candidates = new ArrayList<>();
+        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
+        candidates.add(unitPackage + qualifiedName);
+        for (Object each : unit.imports()) {
+            ImportDeclaration imported = (ImportDeclaration) each;
+            if (imported.isOnDemand() && !imported.isStatic()) {
+                candidates.add(imported.getName().getFullyQualifiedName() + "." + qualifiedName);
+            }
+        }
+        candidates.add("java.lang." + qualifiedName);
+        inUnit.putIfAbsent(qualifiedName, candidates);
+    }
+
+    /**
+     * Creates the stub of each unresolved type used; the package is nested and stub, without package no container.
+     * A name JDT gave no binding that is a type for the compiler (found by {@code lookup}) is that type's entity, not a stub.
+     */
+    public void createUnresolvedTypes(TypeLookup lookup) {
+        Set<String> wanted = new LinkedHashSet<>();
+        bindinglessCandidates.values().forEach(inUnit -> inUnit.values().forEach(wanted::addAll));
+        Map<String, ITypeBinding> found = wanted.isEmpty() ? Map.of() : lookup.find(wanted);
+        Set<String> notFound = new HashSet<>(plainlyUnresolved); // the names that still need their stub
+        bindinglessCandidates.forEach((unit, inUnit) -> inUnit.forEach((name, candidates) -> {
+            ITypeBinding binding = candidates.stream().map(found::get).filter(each -> each != null).findFirst().orElse(null);
+            if (binding == null) { // designed value: the name is no type for the compiler either
+                notFound.add(name);
+            } else {
+                bindinglessResolved.computeIfAbsent(unit, key -> new HashMap<>()).put(name, entityOf(binding));
+            }
+        }));
+        unresolvedKinds.keySet().removeIf(name -> !notFound.contains(name));
+        unresolvedArities.keySet().removeIf(name -> !notFound.contains(name));
         unresolvedKinds.forEach(this::createUnresolved);
         unresolvedKinds.clear();
         unresolvedArities.clear();
@@ -226,9 +292,66 @@ public final class TypeResolver {
         return parameter;
     }
 
-    /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes()}. */
+    /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes(TypeLookup)}. */
     Type unresolvedType(String qualifiedName) {
         return unresolvedTypes.get(qualifiedName);
+    }
+
+    /** As {@link #unresolvedType(String)}, for a type written in this unit with no binding: it may be a type that exists. */
+    Type bindinglessType(String name, CompilationUnit unit) {
+        Type resolved = bindinglessResolved.getOrDefault(unit, Map.of()).get(name);
+        return resolved != null ? resolved : unresolvedTypes.get(name); // designed value: the stub if the name is no type
+    }
+
+    /**
+     * The entity of a declared type, or of an anonymous class: the one thing the visitors ask for a declaration node.
+     * An anonymous class is found by its node: its entity comes from its binding, or, when JDT gives none (the diamond
+     * of an unresolved type, a lambda body whose target type does not resolve), is built from the declaration.
+     */
+    Type declaredOf(ASTNode declaration) {
+        if (declaration instanceof AnonymousClassDeclaration anonymous) {
+            return anonymousTypes.computeIfAbsent(anonymous, this::anonymousEntity);
+        }
+        return entityOf(((AbstractTypeDeclaration) declaration).resolveBinding());
+    }
+
+    private Type anonymousEntity(ASTNode node) {
+        AnonymousClassDeclaration declaration = (AnonymousClassDeclaration) node;
+        if (declaration.resolveBinding() != null) {
+            return entityOf(declaration.resolveBinding());
+        }
+        // no binding, so the class is created by an expression of an unresolved type: `_Anonymous(Written)`, a Class
+        Class created = new Class();
+        created.setName("_Anonymous(" + ReferencedTypesVisitor.writtenSupertype(((ClassInstanceCreation) declaration.getParent()).getType()) + ")");
+        model.repository().add(created);
+        return created;
+    }
+
+    /**
+     * Makes sure the primitive type written has its entity. JDT gives no binding to the types written in the body of
+     * an anonymous class it did not resolve ({@link #declaredOf}); a primitive type is then known by its name.
+     */
+    void referencePrimitive(org.eclipse.jdt.core.dom.PrimitiveType written) {
+        ITypeBinding binding = written.resolveBinding();
+        if (binding != null) {
+            reference(binding);
+            return;
+        }
+        String name = written.getPrimitiveTypeCode().toString();
+        types.computeIfAbsent(name, key -> {
+            PrimitiveType created = new PrimitiveType();
+            created.setName(name);
+            created.setIsStub(true);
+            model.repository().add(created);
+            return created;
+        });
+    }
+
+    /** References the superclass of an anonymous class; the written type of one with no binding is referenced by name elsewhere. */
+    void referenceSuperclassOf(AnonymousClassDeclaration node) {
+        if (node.resolveBinding() != null) { // designed value: none when JDT could not resolve the creation
+            reference(node.resolveBinding().getSuperclass());
+        }
     }
 
     /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */

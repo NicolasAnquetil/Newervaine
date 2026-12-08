@@ -9,6 +9,8 @@ import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.FileASTRequestor;
+import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -17,6 +19,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +43,7 @@ public final class SourceParser {
 
     public void parseInto(FamixModel model) throws IOException {
         List<String> files = javaFiles();
-        ModelBuilder builder = new ModelBuilder(model);
+        ModelBuilder builder = new ModelBuilder(model, this::findTypes);
         ASTParser parser = newParser();
         parser.createASTs(files.toArray(String[]::new), utf8(files.size()), new String[0], new FileASTRequestor() {
             @Override
@@ -57,6 +61,24 @@ public final class SourceParser {
             }
         }, null);
         builder.finish();
+    }
+
+    /** The bindings of the types of these qualified names that exist (sources, classpath, JDK), by name. */
+    private Map<String, ITypeBinding> findTypes(Collection<String> qualifiedNames) {
+        Map<String, String> names = new HashMap<>();
+        for (String name : qualifiedNames) {
+            names.put("L" + name.replace('.', '/') + ";", name);
+        }
+        Map<String, ITypeBinding> found = new HashMap<>();
+        newParser().createASTs(new String[0], new String[0], names.keySet().toArray(String[]::new), new FileASTRequestor() {
+            @Override
+            public void acceptBinding(String key, IBinding binding) {
+                if (binding instanceof ITypeBinding type && !type.isRecovered()) {
+                    found.put(names.get(key), type);
+                }
+            }
+        }, null);
+        return found;
     }
 
     /** Path of a file relative to the project root, with {@code /} separators. */

@@ -65,7 +65,7 @@ import java.util.function.Supplier;
  * {@link Concretization} per type parameter of the target: the type argument as written ({@link Argument}), or
  * inferred when nothing is written (diamond, inferred method type arguments: no anchor on the Concretization).
  * Invariants: an association whose target is an unresolved type (absent from the classpath) cannot be created before
- * {@link TypeResolver#createUnresolvedTypes()}, which needs all the uses: it is kept and created by
+ * {@link TypeResolver#createUnresolvedTypes(TypeLookup)}, which needs all the uses: it is kept and created by
  * {@link #createDeferred()}. A raw use ({@code List}), the implicit superclass ({@code Enum<E>}: nothing is
  * written) and a static call on a generic class give the plain association. An array type is typed by its
  * element type (the metamodel has no array entity). A type variable is its TypeParameter; a type with no entity (type of a record)
@@ -218,7 +218,7 @@ final class Associations {
         }
     }
 
-    /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes()}. */
+    /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes(TypeLookup)}. */
     void createDeferred() {
         stubsExist = true;
         for (int i = 0; i < deferred.size(); i++) { // what runs may add more (an argument of a deferred association)
@@ -585,14 +585,14 @@ final class Associations {
      */
     private void target(org.eclipse.jdt.core.dom.Type written, Consumer<Type> action) {
         ITypeBinding binding = written.resolveBinding();
-        if (binding == null) { // designed value: JDT could not resolve the type, no association
-            return;
-        }
-        ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
-        if (TypeResolver.isUnresolved(element)) {
+        ITypeBinding element = binding == null || !binding.isArray() ? binding : binding.getElementType();
+        // JDT gives no binding to a type written in a body it did not resolve, or the name of a parameterized type
+        // that does not resolve: the type is named from the source, like an unresolved one (the visitor made its stub)
+        if (element == null || TypeResolver.isUnresolved(element)) {
             String name = unresolvedName(written);
             if (name != null) { // designed value: a union or intersection type has no name
-                deferred.add(() -> action.accept(types.unresolvedType(name)));
+                CompilationUnit unit = (CompilationUnit) written.getRoot();
+                deferred.add(() -> action.accept(types.bindinglessType(name, unit)));
             }
         } else {
             target(element, action);

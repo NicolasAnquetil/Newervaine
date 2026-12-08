@@ -143,6 +143,106 @@ class AssociationRulesTest {
     }
 
     @Test
+    void anAnonymousClassJdtGivesNoBindingIsBuiltFromItsDeclaration() throws IOException {
+        // the diamond of an unresolved type, and a body in a lambda cast to an unresolved type: no binding for the class
+        var model = parse("""
+                package p;
+                class A {
+                    void diamond() {
+                        new LinkedHashMap<>() {{ int x = 1; }
+                            int f;
+                            void g() { }
+                        };
+                    }
+                    void lambda(Missing m) {
+                        lambda((Missing) () -> { throw new IllegalStateException() { }; });
+                    }
+                }
+                """);
+        assertEquals(sorted("_Anonymous(IllegalStateException)", "_Anonymous(LinkedHashMap)"),
+                model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Class.class).stream()
+                        .map(c -> c.getName()).filter(name -> name.startsWith("_Anonymous")).sorted().toList());
+        assertEquals(sorted("Inheritance A -> Object", "Inheritance _Anonymous(LinkedHashMap) -> LinkedHashMap",
+                "Inheritance _Anonymous(IllegalStateException) -> IllegalStateException"), rows(model, "Inheritance"));
+        // its members and the local variable of its initialization block are built from the declarations
+        assertEquals(List.of("Attribute _Anonymous(LinkedHashMap).f | package",
+                        "Initializer _Anonymous(LinkedHashMap).<Initializer>() | name=<Initializer> block",
+                        "LocalVariable _Anonymous(LinkedHashMap).<Initializer>().x |",
+                        "Method _Anonymous(LinkedHashMap).g() | name=g package"),
+                MemberRows.rows(model).stream().filter(row -> row.contains("_Anonymous(LinkedHashMap)")).toList());
+    }
+
+    @Test
+    void aTypeWrittenInABodyJdtDidNotResolveIsTheTypeTheCompilerFinds() throws IOException {
+        Files.createDirectories(dir.resolve("p"));
+        Files.createDirectories(dir.resolve("q"));
+        Files.createDirectories(dir.resolve("r"));
+        Files.writeString(dir.resolve("p/Same.java"), "package p;\npublic class Same { }\n");
+        Files.writeString(dir.resolve("q/Imp.java"), "package q;\npublic class Imp { }\n");
+        Files.writeString(dir.resolve("r/Demand.java"), "package r;\npublic class Demand { }\n");
+        // each type is written once where JDT resolves it, and once in the body of a lambda cast to an unresolved type
+        var model = parse("""
+                package p;
+                import q.Imp;
+                import r.*;
+                class A {
+                    void meth(Missing m) { }
+                    void bug() {
+                        IllegalStateException e1 = new IllegalStateException();
+                        Object o1 = null;
+                        String s1 = null;
+                        Same same1 = null;
+                        Imp imp1 = null;
+                        Demand demand1 = null;
+                        meth((Missing) () -> {
+                            IllegalStateException e2 = null;
+                            Object o2 = null;
+                            String s2 = null;
+                            Same same2 = null;
+                            Imp imp2 = null;
+                            Demand demand2 = null;
+                            Unknown unknown = null;
+                            java.util.List<String> list = null;
+                        });
+                    }
+                }
+                """);
+        List<String> names = model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Type.class).stream()
+                .map(type -> ((org.moosetechnology.model.famix.famixtraits.TNamedEntity) type).getName())
+                .sorted().toList();
+        // one entity per type: the second use of each is the same entity (no stub without package next to it)
+        for (String name : List.of("IllegalStateException", "Object", "String", "Same", "Imp", "Demand", "List")) {
+            assertEquals(1, names.stream().filter(name::equals).count(), name);
+        }
+        assertEquals(1, names.stream().filter("Unknown"::equals).count()); // really unresolved: the stub of the source name
+        assertEquals(1, model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Exception.class).stream()
+                .filter(type -> type.getName().equals("IllegalStateException") && type.getTypeContainer() != null).count());
+    }
+
+    @Test
+    void aTypeWrittenWithNoBindingIsLookedUpFromItsOwnUnit() throws IOException {
+        for (String pack : List.of("a", "b")) {
+            Files.createDirectories(dir.resolve(pack));
+            Files.writeString(dir.resolve(pack + "/Helper.java"), "package " + pack + ";\npublic class Helper { }\n");
+            Files.writeString(dir.resolve(pack + "/User.java"), "package " + pack + ";\n"
+                    + "class User {\n  void meth(Missing m) { }\n  void bug() {\n"
+                    + "    meth((Missing) () -> { Helper in" + pack + " = null; });\n  }\n}\n");
+        }
+        var model = TypeRows.parse(dir);
+        var variables = model.repository().all(org.moosetechnology.model.famix.famixjavaentities.LocalVariable.class);
+        assertEquals(2, variables.size());
+        for (var variable : variables) {
+            String pack = variable.getName().substring(2);
+            var helper = (org.moosetechnology.model.famix.famixjavaentities.Class) variable.getTyping().getDeclaredType();
+            assertEquals("Helper", helper.getName());
+            assertEquals(pack, ((org.moosetechnology.model.famix.famixtraits.TNamedEntity) helper.getTypeContainer()).getName());
+            assertEquals(false, Boolean.TRUE.equals(helper.getIsStub()));
+        }
+        assertEquals(2, model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Class.class).stream()
+                .filter(type -> type.getName().equals("Helper")).count());
+    }
+
+    @Test
     void aParameterizedSupertypeGivesTheParametricAssociationAnchoredWithItsTypeArguments() throws IOException {
         String source = """
                 package p;
