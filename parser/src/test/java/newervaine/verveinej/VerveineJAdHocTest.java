@@ -81,17 +81,11 @@ class VerveineJAdHocTest {
     }
 
     @Test
-    @Disabled("parser bug: an anonymous class whose binding JDT does not give (here `throw new X() { }` in a lambda "
-            + "cast to a type that does not resolve) crashes the run (NullPointerException in TypeResolver.entityOf); "
-            + "the entity, its members and its associations must be built from the declaration, which touches "
-            + "TypeResolver, MemberResolver and four visitors")
     void testJunit5Bug1() throws IOException {
         assertExports("Junit5Bug1.java");
     }
 
     @Test
-    @Disabled("parser bug: same crash for `new LinkedHashMap<>() {{ }}` when LinkedHashMap does not resolve (diamond "
-            + "of an unresolved type)")
     void testJunit5Bug2() throws IOException {
         assertExports("Junit5Bug2.java");
     }
