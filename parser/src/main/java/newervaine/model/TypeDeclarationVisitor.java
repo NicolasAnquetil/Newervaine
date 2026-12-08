@@ -1,11 +1,10 @@
 package newervaine.model;
 
-import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnnotationTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
-import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
@@ -19,7 +18,8 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
  * {@link SourceAnchors} builds the anchor; {@link ModelBuilder} runs it on each unit.
  * Invariants: one anchor per declared type, from the first modifier or annotation (Javadoc excluded) to the
  * closing brace; for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
- * brace. A record (and everything inside it) gets no entity: one warning on stderr per record.
+ * brace; for the body of an enum constant, the whole constant (first annotation or name to the closing brace; a
+ * choice made here, the docs do not cover it). A record (and everything inside it) gets no entity: one warning on stderr per record.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class TypeDeclarationVisitor extends ASTVisitor {
@@ -58,9 +58,13 @@ final class TypeDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
-        ASTNode creation = node.getParent() instanceof ClassInstanceCreation ? node.getParent() : node;
         Type type = types.entityOf(node.resolveBinding());
-        type.setSourceAnchor(anchors.ofNode(creation));
+        if (node.getParent() instanceof EnumConstantDeclaration constant) {
+            // choice made here (docs do not cover it): the whole constant, from its first annotation or its name
+            type.setSourceAnchor(anchors.ofDeclaration(constant));
+        } else {
+            type.setSourceAnchor(anchors.ofNode(node.getParent()));
+        }
         return true;
     }
 
