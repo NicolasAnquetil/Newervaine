@@ -6,7 +6,7 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 
 | VerveineJ class.test | Status | Note |
 | --- | --- | --- |
-| ReferenceInstanceOf.testReferenceToString | documented difference | 0 References to String, VerveineJ 2 (a literal; no Reference, instanceof excluded): Reference.md, decisions on #18 |
+| ReferenceInstanceOf.testReferenceToString | documented difference | 0 References to String, VerveineJ 2 (a literal and `instanceof`: neither is a Reference): README, behavioural associations |
 | ReferenceInstanceOf.testExistingException | passes | |
 | TypeRecovery.testRecoveredParameterizedInterfaceCanBeImplementedByLocalClass | passes | sources declare `java.util.RecoveredInterface`, level 21 |
 | Ser.testDeclaredExceptions | documented difference | 10 methods, VerveineJ 11: no default constructor entity (G17, README) |
@@ -18,16 +18,16 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | ClassProperties.testImplicitAbstractInterfaceMethodDefaultVisibilityIsPublic | passes | |
 | ClassProperties.testExplicitAbstractInterfaceMethodDefaultVisibilityIsPublic | passes | |
 | ClassProperties.testInterfaceMethodWithBodyDefaultVisibilityIsPublic | passes | |
-| Inner.testNumberOfClass | bug fixed | crashed on the invalid `private myMethod()`; then 8 classes, 0 interfaces, 5 stubs: no stub for the supertypes of `Long`, no `AClass` (new README choice) |
+| Inner.testNumberOfClass | bug fixed | crashed on the invalid `private myMethod()` (now built from its declaration); then 9 classes, 0 interfaces, 5 stubs, VerveineJ 10, 4, 6: no stub for the supertypes of `Long` (README, types and stubs) |
 | Inner.testAnonymousClassArePatateAndCanard | bug fixed | same crash |
-| Inner.testInvocationsOfPatateAndCanardConstructor | bug fixed | crash, and `new Canard(..) { }` of an unresolved type gave no Invocation; now 2 (signature of the stub constructor, Invocation.md), VerveineJ 4 |
-| Inner.testMyMethodHasLocalVariableTest | bug fixed | crash; the invalid method is skipped, so no `myMethod` (new README choice) |
-| ClassRef.testHasRefToExternalClass | documented difference | 3 References, VerveineJ 5: cast and instanceof are not References (Reference.md, decisions on #18) |
+| Inner.testInvocationsOfPatateAndCanardConstructor | bug fixed | crash, and `new Canard(..) { }` of an unresolved type gave no Invocation; now 2 (`Canard(Patate)`, `Patate()`: signature of the stub constructor, Invocation.md), VerveineJ 4 (also default constructors: G17) |
+| Inner.testMyMethodHasLocalVariableTest | bug fixed | crash; `myMethod`, `AClass` with `i`, `j`, and `test` typed by it, as VerveineJ expects |
+| ClassRef.testHasRefToExternalClass | documented difference | 3 References, VerveineJ 5: cast and instanceof are not References (README, behavioural associations) |
 | ClassRef.testReferenceThroughClassAttribute | passes | |
 | ClassRef.testReferenceThroughStaticAttribute | passes | |
 | ClassRef.testReferenceThroughStaticMethod | passes | |
-| ClassRef.testReferenceThroughCast | documented difference | no Reference (Reference.md, decisions on #18) |
-| ClassRef.testReferenceThroughInstanceof | documented difference | no Reference (Reference.md, decisions on #18) |
+| ClassRef.testReferenceThroughCast | documented difference | no Reference (README, behavioural associations) |
+| ClassRef.testReferenceThroughInstanceof | documented difference | no Reference (README, behavioural associations) |
 | AssociationSourceAnchors.testAnchorAssocAddsSourceAnchorsToInheritanceImplementationAndEntityTyping | passes | anchored without an option |
 | AssociationSourceAnchors.testDefaultAnchorsDoNotAddSourceAnchorsToAssociations | not applicable | VerveineJ's `-anchor` option; the associations are always anchored (`@Disabled`) |
 | JavaNewFeature.testRecordsAreFinalClasses | documented difference | a record has no entity (decision on #19) |

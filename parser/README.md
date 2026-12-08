@@ -410,8 +410,11 @@ VerveineJ and the docs disagree on asserts the documented behaviour, with a comm
 while porting (the docs do not cover them):
 
 - A method JDT gives no binding (invalid source: no return type and not named like its class, `private myMethod() { }`)
-  is reported on stderr (`file: method 'm' has no binding (invalid source): skipped`) and skipped with its body: no entity
-  for it, its local classes, variables or associations.
+  is reported on stderr (`file: method 'm' has no binding (invalid source): built from its declaration`) and built from the
+  declaration node: name, modifiers, the signature from the resolved types of its parameters, no return typing, a synthetic
+  key (declaring type and signature). Its body is visited as usual (JDT resolves everything inside).
 - An anonymous class of an unresolved type (`new Unk(2) { }`) invokes the stub constructor of `Unk`, like `new Unk(2)`.
+- In the call-site signature of an unresolved call, an anonymous class argument (`new Patate() { }`) is its written
+  supertype (`Canard(Patate)`); a type with no name (capture, intersection) is `?`.
 - A library type that is imported has its stub, used or not (`import javax.jws.WebResult;` alone makes the AnnotationType stub).
 - Java sources that declare `java.lang` (`String`, `Object`) next to the JDK need `--java 1.7` (JDT refuses them with modules).

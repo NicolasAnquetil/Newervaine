@@ -11,7 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Purpose: test harness of the tests ported from VerveineJ (#64). Runs the parser on a resource project of
@@ -54,14 +56,29 @@ final class VerveineJModel {
      * relative to the resources, to a temporary project (its root), the way VerveineJ is given files.
      */
     private static FamixModel parseFiles(String level, List<String> files, String... classpath) {
+        Path project = null;
         try {
-            Path project = Files.createTempDirectory("verveinej-port");
+            project = Files.createTempDirectory("verveinej-port");
             for (String file : files) {
                 Path copy = project.resolve(file);
                 Files.createDirectories(copy.getParent());
                 Files.copy(RESOURCES.resolve(file), copy);
             }
             return parse(level, List.of(project), project, classpath);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            delete(project);
+        }
+    }
+
+    /** Deletes a temporary project; the model is complete once parsed, nothing reads the files later. */
+    private static void delete(Path project) {
+        if (project == null) {
+            return; // designed value: the directory could not be created
+        }
+        try (Stream<Path> walk = Files.walk(project)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -23,16 +23,16 @@ class VerveineJInnerTest {
     void testNumberOfClass() {
         FamixModel model = parse("inner");
         List<Class> classes = all(model, Class.class);
-        // VerveineJ expected 10 classes, 4 interfaces, 6 stubs and 4 declared classes: it modelled the supertypes of
-        // the stub Long (Serializable, Comparable, Constable, ConstantDesc: stubs are only made for the library types
-        // the code refers to, README, types and stubs) and the local class AClass, which is in the body of
-        // `private myMethod()`, an invalid method with no return type (skipped, new README choice)
-        assertEquals(8, classes.size());
+        // VerveineJ expected 10 classes, 4 interfaces and 6 stubs: it also modelled the supertypes of the stub Long
+        // (Serializable, Comparable, Constable, ConstantDesc); stubs are only made for the library types the code
+        // refers to (README, types and stubs). `private myMethod()` has no return type (invalid source): its
+        // Method is built from the declaration, so its local class AClass exists.
+        assertEquals(9, classes.size());
         assertEquals(0, all(model, Interface.class).size());
         // the stubs: Object, Long, Canard, Patate, Click
         assertEquals(5, classes.stream().filter(c -> isTrue(c.getIsStub())).count());
-        // InnerClass, _Anonymous(Patate), _Anonymous(Canard)
-        assertEquals(3, classes.stream().filter(c -> !isTrue(c.getIsStub())).count());
+        // InnerClass, _Anonymous(Patate), _Anonymous(Canard), AClass
+        assertEquals(4, classes.stream().filter(c -> !isTrue(c.getIsStub())).count());
         assertEquals(2, classes.stream().filter(c -> !isTrue(c.getIsStub()) && c.getName().contains("Anonymous")).count());
     }
 
@@ -52,20 +52,25 @@ class VerveineJInnerTest {
         List<Invocation> invocations = all(model, Invocation.class).stream()
                 .sorted(Comparator.comparing(Invocation::getSignature)).toList();
         // VerveineJ expected 4 invocations, with signatures like `_Anonymous(Canard)(new Patate()...`; the signature
-        // here is the one of the invoked constructor (docs/entities/Invocation.md, decision on #18), and an anonymous
-        // class has no constructor of its own to invoke (README, behavioural associations)
+        // here is the one of the invoked constructor (docs/entities/Invocation.md, decision on #18), and AClass and the
+        // anonymous classes have no declared constructor, so no entity to invoke (G17, README, behavioural associations)
         assertEquals(2, invocations.size());
-        assertEquals("Canard()", invocations.get(0).getSignature());
+        assertEquals("Canard(Patate)", invocations.get(0).getSignature());
         assertEquals("Patate()", invocations.get(1).getSignature());
     }
 
     @Test
     void testMyMethodHasLocalVariableTest() {
         FamixModel model = parse("inner");
-        // VerveineJ expected the method myMethod with its local variable `test`; `private myMethod()` has no return
-        // type and is not a constructor (invalid source): it is reported on stderr and skipped with its body
-        // (new README choice)
-        assertEquals(0, named(model, Method.class, "myMethod").size());
-        assertEquals(0, named(model, LocalVariable.class, "test").size());
+        List<Method> methods = named(model, Method.class, "myMethod");
+        assertEquals(1, methods.size());
+        assertEquals(1, methods.get(0).getLocalVariables().size());
+        assertEquals("test", ((TNamedEntity) methods.get(0).getLocalVariables().iterator().next()).getName());
+        // AClass, its attributes, and the typing of `test` by it
+        Class aClass = detect(model, Class.class, "AClass");
+        assertEquals(methods.get(0), aClass.getTypeContainer());
+        assertEquals(2, aClass.getAttributes().size());
+        LocalVariable test = (LocalVariable) methods.get(0).getLocalVariables().iterator().next();
+        assertEquals(aClass, test.getTyping().getDeclaredType());
     }
 }
