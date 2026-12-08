@@ -9,11 +9,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Purpose: the rows (H, L, E, G rows and the exceptions of the Method rows) and the anchors of the structural
- * associations of the five worked examples (docs/examples): Inheritance, Implementation, EntityTyping, Import, and
- * the exceptions of the methods. Left for later slices, as in the examples: Access, Invocation, Reference; the
+ * Purpose: the rows (H, L, E, G, X, I, R rows and the exceptions of the Method rows) and the anchors of the
+ * associations of the five worked examples (docs/examples): Inheritance, Implementation, EntityTyping, Import, Access,
+ * Invocation, Reference, and the exceptions of the methods. Left for later slices, as in the examples: the
  * Parametric* associations and the Concretizations (a parameterized use gives the plain association for now);
- * the typings by a type parameter (no TypeParameter yet).
+ * the typings by a type parameter (no TypeParameter yet); the annotation uses (so no Access in them); the metrics.
  * Collaborators: {@link AssociationRows}.
  */
 class ExampleAssociationsTest {
@@ -207,5 +207,79 @@ class ExampleAssociationsTest {
                 "05-lambdas-inner-classes")) {
             check(example, List.of(), List.of(), "Method");
         }
+    }
+
+    private static List<String> withAnchors(String file, List<String> rows, String... positions) {
+        List<String> anchored = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            anchored.add(rows.get(i) + " " + file + " " + positions[i] + " UTF-8");
+        }
+        return anchored;
+    }
+
+    @Test
+    void accessesInvocationsReferencesOfBasicClass() throws IOException {
+        // X1 to X8 and I1; the constructor call has no Reference (no new), label.trim() no Reference
+        List<String> rows = List.of(
+                "Access Counter.<Initializer>() -> Attribute Counter.count write",
+                "Access Counter.Counter(String) -> Attribute Counter.label write",
+                "Access Counter.Counter(String) -> Parameter Counter.Counter(String).label",
+                "Access Counter.Counter(String) -> ImplicitVariable Counter.Counter(String).this",
+                "Access Counter.next() -> Attribute Counter.count write",
+                "Access Counter.next() -> Attribute Counter.count",
+                "Access Counter.next() -> Attribute Counter.count",
+                "Access Counter.describe() -> Attribute Counter.label",
+                "Invocation Counter.describe() receiver Attribute Counter.label trim() -> Method String.trim()");
+        check("01-basic-class", rows, withAnchors("shop/Counter.java", rows,
+                "55-59", "147-151", "155-159", "142-145", "201-205", "209-213", "235-239", "295-299", "295-306"),
+                "Access", "Invocation", "Reference");
+    }
+
+    @Test
+    void accessesInvocationsReferencesOfInheritanceInterfaces() throws IOException {
+        List<String> rows = List.of(
+                "Access Dog.name() -> ImplicitVariable Dog.name().super",
+                "Invocation Dog.name() receiver ImplicitVariable Dog.name().super toString() -> Method Object.toString()",
+                "Invocation Dog.sound() receiver System lineSeparator() -> Method System.lineSeparator()",
+                "Reference Dog.sound() -> System");
+        check("02-inheritance-interfaces", rows, withAnchors("zoo/Animal.java", rows,
+                "193-197", "193-208", "261-282", "261-266"), "Access", "Invocation", "Reference");
+    }
+
+    @Test
+    void accessesInvocationsReferencesOfGenerics() throws IOException {
+        List<String> rows = List.of(
+                "Access Box.get() -> Attribute Box.value",
+                "Access Box.pick(R) -> Parameter Box.pick(R).other",
+                "Access Box.count() -> Attribute Box.items",
+                "Invocation Box.count() receiver Attribute Box.items size() -> Method List.size()");
+        check("03-generics", rows, withAnchors("util/Box.java", rows, "162-166", "224-228", "278-282", "278-289"),
+                "Access", "Invocation", "Reference");
+    }
+
+    @Test
+    void accessesInvocationsReferencesOfAnnotationsExceptions() throws IOException {
+        List<String> rows = List.of(
+                "Invocation Job.run() work() -> Method Job.work()",
+                "Invocation Job.run() JobException() -> Method JobException.JobException()",
+                "Reference Job.run() -> JobException");
+        check("04-annotations-exceptions", rows, withAnchors("app/Job.java", rows, "139-144", "213-224", "213-224"),
+                "Access", "Invocation", "Reference");
+    }
+
+    @Test
+    void accessesInvocationsReferencesOfLambdasInnerClasses() throws IOException {
+        List<String> rows = List.of(
+                "Access Inner.bump() -> Attribute Outer.total write",
+                "Access Inner.bump() -> Attribute Outer.total",
+                "Access Outer.run() -> Attribute Outer.total write",
+                "Access Outer.run() -> LocalVariable Outer.run().r write",
+                "Access Outer.run() -> LocalVariable Outer.run().a write",
+                "Access Outer.run() -> LocalVariable Outer.run().r",
+                "Invocation Outer.run() receiver LocalVariable Outer.run().r run() -> Method Runnable.run()",
+                "Reference Outer.run() -> Runnable");
+        check("05-lambdas-inner-classes", rows, withAnchors("ui/Outer.java", rows,
+                "140-144", "148-152", "244-248", "234-234", "272-272", "346-346", "346-352", "280-287"),
+                "Access", "Invocation", "Reference");
     }
 }
