@@ -2,6 +2,8 @@ package newervaine.model;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
+import org.eclipse.jdt.core.dom.FieldDeclaration;
+import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 
 import java.util.List;
@@ -15,7 +17,7 @@ import java.util.List;
  * Invariants: {@code fileName} is the path relative to the project root, with {@code /}
  * separators; {@code encoding} is always {@code UTF-8}; the text is the file as JDT parsed it.
  * Main API: {@link #ofDeclaration(BodyDeclaration)} (first modifier or annotation to the closing brace,
- * Javadoc excluded), {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)}.
+ * Javadoc excluded), {@link #ofDeclarator}, {@link #ofSpan}, {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)}.
  */
 final class SourceAnchors {
 
@@ -55,6 +57,31 @@ final class SourceAnchors {
     /** The anchor of a declaration: from its first modifier or annotation (else its first token, Javadoc excluded) to its end. */
     IndexedFileAnchor ofDeclaration(BodyDeclaration declaration) {
         return ofRange(declarationStart(declaration), end(declaration));
+    }
+
+    /**
+     * The anchor of one declarator of a field declaration ({@code int a, b;}): from the start of the declaration
+     * to the end of this declarator, the {@code ;} included for the last one (a choice made here, the docs do not
+     * cover it). For a single declarator, the whole declaration.
+     */
+    IndexedFileAnchor ofDeclarator(BodyDeclaration declaration, VariableDeclarationFragment fragment) {
+        boolean last = declaration instanceof FieldDeclaration field && field.fragments().getLast() == fragment;
+        return ofRange(declarationStart(declaration), last ? end(declaration) : end(fragment));
+    }
+
+    /** The anchor from the start of one node to the end of another ({@code from} and {@code to} may be the same). */
+    IndexedFileAnchor ofSpan(ASTNode from, ASTNode to) {
+        return ofRange(from.getStartPosition(), end(to));
+    }
+
+    /** The position (char offset) of the first {@code keyword} at or after {@code from}. */
+    int indexOf(String keyword, int from) {
+        return text.indexOf(keyword, from);
+    }
+
+    /** The char offset just after this node. */
+    static int endOf(ASTNode node) {
+        return end(node);
     }
 
     /** The anchor covering a whole node (for example the {@code new X() { ... }} of an anonymous class). */

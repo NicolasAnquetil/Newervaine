@@ -11,22 +11,27 @@ import java.nio.file.Path;
 /**
  * Purpose: turns JDT CompilationUnits into FamixJava entities in a {@link FamixModel}.
  * Collaborators: {@link newervaine.frontend.SourceParser} calls it once per unit; writes into {@link FamixModel};
- * delegates to {@link TypeResolver} (binding to type entity, stubs), {@link TypeDeclarationVisitor} (declared
- * types and their anchors), {@link ReferencedTypesVisitor} (stubs for the referenced library types) and
+ * delegates to {@link TypeResolver} (binding to type entity, stubs), {@link MemberResolver} (binding to member
+ * entity, stubs), {@link TypeDeclarationVisitor} (declared types and their anchors),
+ * {@link MemberDeclarationVisitor} (declared methods, attributes, variables and their anchors),
+ * {@link ReferencedTypesVisitor} (stubs for the referenced library types, methods and attributes) and
  * {@link SourceAnchors}.
- * Invariants: one {@link TypeResolver} for the whole model, so a type has one entity across units.
- * Scope of this slice: Packages, types (declared and stubs) and the anchors of declared types; methods,
- * attributes and associations come later.
+ * Invariants: one {@link TypeResolver} and one {@link MemberResolver} for the whole model, so a type or a
+ * member has one entity across units.
+ * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
+ * of declared entities; associations come later.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
 
     private final FamixModel model;
     private final TypeResolver types;
+    private final MemberResolver members;
 
     public ModelBuilder(FamixModel model) {
         this.model = model;
         this.types = new TypeResolver(model);
+        this.members = new MemberResolver(model, types);
     }
 
     /**
@@ -41,8 +46,10 @@ public final class ModelBuilder {
             model.packageNamed(declaration.getName().getFullyQualifiedName());
         }
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-        unit.accept(new TypeDeclarationVisitor(types, new SourceAnchors(model, fileName, text)));
-        unit.accept(new ReferencedTypesVisitor(types));
+        SourceAnchors anchors = new SourceAnchors(model, fileName, text);
+        unit.accept(new TypeDeclarationVisitor(types, anchors));
+        unit.accept(new MemberDeclarationVisitor(types, members, anchors));
+        unit.accept(new ReferencedTypesVisitor(types, members));
     }
 
     /** To call once after the last unit: creates the stubs of the unresolved types, whose kind needs all their uses. */

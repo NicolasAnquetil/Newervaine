@@ -21,6 +21,7 @@ import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
 import org.eclipse.jdt.core.dom.SimpleType;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.StructuralPropertyDescriptor;
@@ -37,7 +38,9 @@ import java.util.List;
  * annotations, {@code throws}, {@code new}, casts...), by the type of a variable, field or method name it
  * resolves (declared type, return type, parameter types, declaring type), by a primitive type keyword
  * (including {@code void}), and by the implicit superclass of a declared class.
- * Collaborators: {@link TypeResolver} (does the work for each binding), {@link ModelBuilder} runs it on each unit.
+ * Collaborators: {@link TypeResolver} and {@link MemberResolver} (do the work for each binding), {@link ModelBuilder} runs it on each unit.
+ * It also creates the stubs of the methods, constructors and fields of library types that the code uses (calls,
+ * field accesses, method references, {@code new X(...)}, {@code super(...)}), through {@link MemberResolver}.
  * Invariants: it creates entities only, no association; a type that does not resolve gets a stub named from
  * the source (matching import or qualified name written) with the kind its use implies (the first use decides); the return type of a constructor is not a reference.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
@@ -45,10 +48,12 @@ import java.util.List;
 final class ReferencedTypesVisitor extends ASTVisitor {
 
     private final TypeResolver types;
+    private final MemberResolver members;
     private final List<ImportDeclaration> imports = new ArrayList<>();
 
-    ReferencedTypesVisitor(TypeResolver types) {
+    ReferencedTypesVisitor(TypeResolver types, MemberResolver members) {
         this.types = types;
+        this.members = members;
     }
 
     @Override
@@ -180,6 +185,9 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         types.reference(variable.getType());
         if (variable.getDeclaringClass() != null) { // designed value: only fields have a declaring class
             types.reference(variable.getDeclaringClass());
+            if (MemberResolver.hasStubMembers(variable.getDeclaringClass())) {
+                members.variable(variable);
+            }
         }
     }
 
@@ -192,5 +200,28 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         for (ITypeBinding parameter : declaration.getParameterTypes()) {
             types.reference(parameter);
         }
+        if (MemberResolver.hasStubMembers(declaration.getDeclaringClass())) {
+            members.method(declaration);
+        }
+    }
+
+    /** The constructor of a library class called by {@code new X(...)}; an anonymous class has its own constructor. */
+    @Override
+    public boolean visit(ClassInstanceCreation node) {
+        IMethodBinding constructor = node.resolveConstructorBinding();
+        if (constructor != null) { // designed value: null when the type is unresolved
+            reference(constructor);
+        }
+        return true;
+    }
+
+    /** The constructor of a library superclass called by {@code super(...)}. */
+    @Override
+    public boolean visit(SuperConstructorInvocation node) {
+        IMethodBinding constructor = node.resolveConstructorBinding();
+        if (constructor != null) { // designed value: null when the superclass is unresolved
+            reference(constructor);
+        }
+        return true;
     }
 }

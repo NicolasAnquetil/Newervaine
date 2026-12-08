@@ -210,8 +210,8 @@ public final class TypeResolver {
         } else if (!binding.isLocal()) {
             setPackage(type, binding);
         }
-        // TODO methods (next slice): the typeContainer of a local or anonymous class (isLocal) is the
-        // enclosing method (docs/entities/Class.md, decision on #18); until Methods exist it stays unset.
+        // a local or anonymous class (isLocal) gets its container, the enclosing method or <Initializer>
+        // (docs/entities/Class.md, decision on #18), from MemberDeclarationVisitor
     }
 
     /** Top-level type: both parentPackage and typeContainer are the package (decision on #18). */
@@ -272,7 +272,8 @@ public final class TypeResolver {
         }
     }
 
-    private static String visibilityOf(int modifiers) {
+    /** {@code public}, {@code protected}, {@code private}, else {@code package}. */
+    static String visibilityOf(int modifiers) {
         if (Modifier.isPublic(modifiers)) {
             return "public";
         }

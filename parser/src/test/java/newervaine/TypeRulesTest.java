@@ -275,7 +275,7 @@ class TypeRulesTest {
         for (Package p : model.repository().all(Package.class)) {
             assertNull(p.getSourceAnchor());
         }
-        assertEquals(1, model.repository().all(IndexedFileAnchor.class).size());
+        assertEquals(2, model.repository().all(IndexedFileAnchor.class).size()); // A and its attribute s
     }
 
     @Test
@@ -289,9 +289,9 @@ class TypeRulesTest {
                 }
                 """);
         List<String> rows = declared(model);
-        assertTrue(rows.contains("Class _Anonymous(Object) |"), rows.toString());
-        assertTrue(rows.contains("Class _Anonymous(Runnable) |"), rows.toString());
-        assertTrue(rows.contains("Class _Anonymous(ArrayList) |"), rows.toString());
+        assertTrue(rows.contains("Class _Anonymous(Object) | typeContainer=Method:<Initializer>()"), rows.toString());
+        assertTrue(rows.contains("Class _Anonymous(Runnable) | typeContainer=Method:<Initializer>()"), rows.toString());
+        assertTrue(rows.contains("Class _Anonymous(ArrayList) | typeContainer=Method:<Initializer>()"), rows.toString());
     }
 
     @Test
@@ -363,7 +363,7 @@ class TypeRulesTest {
     void enumConstantWithABodyIsAnAnonymousClassAnchoredOnTheWholeConstant() throws IOException {
         String text = "package p;\nenum E {\n    /** doc */\n    @Deprecated A { void f() { } },\n    B\n}\n";
         FamixModel model = parse("p/E.java", text);
-        assertEquals(rows("Enum E package | typeContainer=Package:p", "Class _Anonymous(E) |"), declared(model));
+        assertEquals(rows("Enum E package | typeContainer=Package:p", "Class _Anonymous(E) | typeContainer=Method:<Initializer>()"), declared(model));
         int start = text.indexOf("@Deprecated") + 1;
         int end = text.indexOf("} },") + 3; // the closing brace of the body, 1-based
         assertEquals(rows("E p/E.java 12-" + (text.length() - 1) + " UTF-8",
@@ -373,7 +373,7 @@ class TypeRulesTest {
     @Test
     void anAnonymousClassOfAnUnresolvedTypeIsNamedAfterIt() throws IOException {
         FamixModel model = parse("p/A.java", "package p;\nclass A { Object o = new Missing() { }; }\n");
-        assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p", "Class _Anonymous(Missing) |"),
+        assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p", "Class _Anonymous(Missing) | typeContainer=Method:<Initializer>()"),
                 declared(model));
         assertTrue(stubs(model).contains("Class Missing stub |"), stubs(model).toString());
     }
