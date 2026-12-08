@@ -3,10 +3,10 @@ package newervaine.model;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.Javadoc;
 import org.eclipse.jdt.core.dom.NodeFinder;
 import org.eclipse.jdt.core.dom.PackageDeclaration;
-import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.moosetechnology.model.famix.famixjavaentities.Comment;
 import org.moosetechnology.model.famix.famixjavaentities.LocalVariable;
 import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
@@ -22,7 +22,8 @@ import org.moosetechnology.model.famix.famixtraits.TWithComments;
  * documents (the first variable of a field declaration with several declarators; the package of a
  * {@code package-info.java}); any other comment (line, block, a Javadoc that documents nothing) to the innermost
  * declared type (anonymous classes too), method (initializers too), attribute, enum value or annotation type element
- * whose declaration contains it (ranges as JDT gives them); never a parameter or a local variable, so a comment in a
+ * whose declaration contains it (ranges as JDT gives them; a comment between the declarators of a field, or between its
+ * type and a name, is on the first declarator); never a parameter or a local variable, so a comment in a
  * lambda that initializes a local is on the method; else to the package of the
  * file (header, comments between types). A comment in a record, or documenting one, is dropped (no entity).
  * Main API: {@link #attach(CompilationUnit)}.
@@ -59,11 +60,14 @@ final class CommentAttacher {
             return documented(javadoc.getParent());
         }
         ASTNode node = new NodeFinder(unit, comment.getStartPosition(), comment.getLength()).getCoveringNode();
+        if (DeclaredEntities.inRecord(node)) {
+            return null;
+        }
         for (; node != null; node = node.getParent()) {
-            if (node instanceof RecordDeclaration) {
-                return null;
-            }
-            NamedEntity declared = entities.declaredBy(node);
+            // between the declarators of a field (or between its type and its name): the first declarator
+            NamedEntity declared = node instanceof FieldDeclaration field
+                    ? entities.annotatedBy(field).getFirst()
+                    : entities.declaredBy(node);
             if (declared != null && !(declared instanceof Parameter || declared instanceof LocalVariable)) {
                 return (TWithComments) declared;
             }
@@ -72,7 +76,7 @@ final class CommentAttacher {
     }
 
     private TWithComments documented(ASTNode declaration) {
-        if (declaration instanceof RecordDeclaration) {
+        if (DeclaredEntities.inRecord(declaration)) {
             return null;
         }
         if (declaration instanceof PackageDeclaration || declaration instanceof BodyDeclaration) {

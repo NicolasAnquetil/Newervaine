@@ -20,7 +20,7 @@ import java.util.Map;
  * Collaborators: {@link TypeResolver} (types and anonymous classes, by binding), {@link FamixModel} (packages), the
  * map {@link MemberDeclarationVisitor#declared()} (members and variables); used by {@link AnnotationVisitor} and
  * {@link CommentAttacher}.
- * Invariants: a record and what it holds have no entity.
+ * Invariants: a record and everything in it (nested types included) have no entity.
  * Main API: {@link #declaredBy(ASTNode)}, {@link #annotatedBy(ASTNode)}.
  */
 final class DeclaredEntities {
@@ -41,12 +41,24 @@ final class DeclaredEntities {
      * most nodes declare nothing).
      */
     NamedEntity declaredBy(ASTNode node) {
+        if (inRecord(node)) {
+            return null;
+        }
         return switch (node) {
-            case RecordDeclaration ignored -> null;
             case AbstractTypeDeclaration type -> types.entityOf(type.resolveBinding());
             case AnonymousClassDeclaration anonymous -> types.entityOf(anonymous.resolveBinding());
             default -> declared.get(node);
         };
+    }
+
+    /** True for a record and everything in it: not represented, so no entity (not even for a type nested in it). */
+    static boolean inRecord(ASTNode node) {
+        for (ASTNode each = node; each != null; each = each.getParent()) {
+            if (each instanceof RecordDeclaration) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The entities the annotations of this declaration node apply to: one per fragment of a field or local declaration. */
