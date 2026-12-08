@@ -98,7 +98,9 @@ public final class TypeResolver {
         /** {@code implements X}: an Interface. */
         INTERFACE,
         /** {@code throws X}, {@code catch (X e)}, {@code throw new X()}: an Exception. */
-        EXCEPTION
+        EXCEPTION,
+        /** {@code @X}: an AnnotationType. */
+        ANNOTATION
     }
 
     /**
@@ -129,7 +131,8 @@ public final class TypeResolver {
 
     private void createUnresolved(String qualifiedName, UseKind kind) {
         int arity = unresolvedArities.get(qualifiedName);
-        Type created = switch (kind) { // an Exception is never generic (JLS 8.1.2)
+        Type created = switch (kind) { // an Exception is never generic (JLS 8.1.2), nor an AnnotationType
+            case ANNOTATION -> new AnnotationType();
             case INTERFACE -> arity > 0 ? new ParametricInterface() : new Interface();
             case CLASS -> arity > 0 ? new ParametricClass() : new Class();
             case EXCEPTION -> new Exception();
@@ -139,7 +142,10 @@ public final class TypeResolver {
         created.setIsStub(true);
         if (lastDot >= 0) {
             Package aPackage = model.stubPackageNamed(qualifiedName.substring(0, lastDot));
-            if (created instanceof Interface anInterface) {
+            if (created instanceof AnnotationType annotationType) {
+                annotationType.setParentPackage(aPackage);
+                annotationType.setAnnotationTypesContainer(aPackage);
+            } else if (created instanceof Interface anInterface) {
                 anInterface.setParentPackage(aPackage);
             } else {
                 ((Class) created).setParentPackage(aPackage);

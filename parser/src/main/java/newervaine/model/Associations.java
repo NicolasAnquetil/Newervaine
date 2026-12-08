@@ -229,7 +229,7 @@ final class Associations {
     }
 
     /** Runs the action after the stubs of the unresolved types exist: at once if they already do. */
-    private void defer(Runnable action) {
+    void defer(Runnable action) {
         if (stubsExist) {
             action.run();
         } else {

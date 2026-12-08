@@ -215,18 +215,49 @@ class AnnotationRulesTest {
     }
 
     @Test
-    void typeUsesAndUnresolvedAnnotationsGiveNothing() throws IOException {
+    void typeUsesGiveNothing() throws IOException {
         String source = """
                 package p;
                 import java.util.List;
-                import lib.Missing;
                 @interface T { }
                 class A<@T X> {
                     List<@T String> list;
-                    @Missing void m() { }
                 }
                 """;
         var model = parse(source);
         assertEquals(List.of(), AnnotationRows.instances(model));
+    }
+
+    @Test
+    void unresolvedAnnotationTypesAreStubAnnotationTypesWithStubElements() throws IOException {
+        String source = """
+                package p;
+                import lib.Imported;
+                class A {
+                    @Missing void a() { }
+                    @Imported(5) void b() { }
+                    @lib.pkg.Qual(x = 1, y = "s") void c() { }
+                    @Imported(x = @Missing) void d() { }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(List.of("@Imported(stub) on Method A.b()", "@Imported(stub) on Method A.d()",
+                "@Missing(stub) on Method A.a()", "@Qual(stub) on Method A.c()"), AnnotationRows.instances(model));
+        assertEquals(List.of("@Imported(stub) on Method A.b() | value(stub)=5",
+                "@Qual(stub) on Method A.c() | x(stub)=1", "@Qual(stub) on Method A.c() | y(stub)=\"s\""),
+                AnnotationRows.attributes(model));
+        var types = new java.util.TreeSet<String>();
+        model.repository().all(org.moosetechnology.model.famix.famixjavaentities.AnnotationType.class)
+                .forEach(each -> types.add(TypeRows.row(each)));
+        assertEquals(java.util.Set.of(
+                "AnnotationType Imported stub | parentPackage=lib annotationTypesContainer=Package:lib typeContainer=Package:lib",
+                "AnnotationType Missing stub |",
+                "AnnotationType Qual stub | parentPackage=lib.pkg annotationTypesContainer=Package:lib.pkg typeContainer=Package:lib.pkg"),
+                types);
+        // no other stub for them: one entity per name, even if also used as a class
+        assertEquals(1, model.repository().all(org.moosetechnology.model.famix.famixjavaentities.AnnotationTypeAttribute.class)
+                .stream().filter(each -> each.getName().equals("value")).count());
+        assertEquals(List.of(anchored("@Missing on Method A.a()", source, "@Missing").replace("@Missing on", "@Missing(stub) on")),
+                AnnotationRows.anchorRows(model).stream().filter(row -> row.startsWith("@Missing")).toList());
     }
 }

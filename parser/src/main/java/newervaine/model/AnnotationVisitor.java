@@ -11,6 +11,8 @@ import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.MarkerAnnotation;
 import org.eclipse.jdt.core.dom.MemberValuePair;
+import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.NormalAnnotation;
 import org.eclipse.jdt.core.dom.PackageDeclaration;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
@@ -19,7 +21,13 @@ import org.eclipse.jdt.core.dom.StructuralPropertyDescriptor;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationInstance;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationInstanceAttribute;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
+import org.moosetechnology.model.famix.famixjavaentities.AnnotationTypeAttribute;
 import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
+import org.moosetechnology.model.famix.famixtraits.TWithAnnotationInstances;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Purpose: gives the annotations of a compilation unit their {@link AnnotationInstance}s and
@@ -31,7 +39,9 @@ import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
  * element, parameter, local variable, catch / lambda parameter) or of a package declaration ({@code package-info.java})
  * is an AnnotationInstance of its annotation type; one per variable of a declaration with several declarators
  * ({@code @A int a, b;}). A type use ({@code List<@A String>}), a type parameter, a module, a record and an annotation
- * inside an annotation or a default value give nothing; neither does an annotation whose type does not resolve.
+ * inside an annotation or a default value give nothing. An annotation whose type does not resolve gets a stub
+ * AnnotationType (a use as annotation makes the stub an AnnotationType) and a stub element per name written
+ * ({@code value} for {@code @A(5)}).
  * Anchor of the instance: the whole annotation; of an attribute: the element-value pair, the value alone for the single
  * element form {@code @A(5)} (element {@code value}). {@code value} is the source text of the value, quotes kept; an
  * enum constant, a class literal or an array is text too, with no Access or Reference (moosetechnology/Famix#1163).
@@ -40,14 +50,19 @@ import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
  */
 final class AnnotationVisitor extends ASTVisitor {
 
+    private static final String VALUE = "value";
+
     private final TypeResolver types;
     private final MemberResolver members;
     private final SourceAnchors anchors;
     private final DeclaredEntities entities;
     private final FamixModel model;
+    /** Runs an action once the stubs of the unresolved types exist. */
+    private final Consumer<Runnable> later;
 
     AnnotationVisitor(FamixModel model, TypeResolver types, MemberResolver members, SourceAnchors anchors,
-            DeclaredEntities entities) {
+            DeclaredEntities entities, Consumer<Runnable> later) {
+        this.later = later;
         this.model = model;
         this.types = types;
         this.members = members;
@@ -62,64 +77,91 @@ final class AnnotationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(MarkerAnnotation node) {
-        instances(node, instance -> { });
+        instances(node, List.of());
         return false;
     }
 
     @Override
     public boolean visit(SingleMemberAnnotation node) {
-        instances(node, instance -> {
-            // the element `value`: JDT's binding of the pair, absent when the annotation type has no such element
-            IMemberValuePairBinding[] pairs = node.resolveAnnotationBinding().getDeclaredMemberValuePairs();
-            if (pairs.length > 0) {
-                attribute(instance, pairs[0].getMethodBinding(), node.getValue(), node.getValue());
-            }
-        });
+        // the element `value`: JDT's binding of the pair, absent when the annotation type has no such element
+        IMemberValuePairBinding[] pairs = node.resolveAnnotationBinding() == null
+                ? new IMemberValuePairBinding[0]
+                : node.resolveAnnotationBinding().getDeclaredMemberValuePairs();
+        instances(node, List.of(new Pair(VALUE, pairs.length > 0 ? pairs[0].getMethodBinding() : null,
+                node.getValue(), node.getValue())));
         return false;
     }
 
     @Override
     public boolean visit(NormalAnnotation node) {
-        instances(node, instance -> {
-            for (Object each : node.values()) {
-                MemberValuePair pair = (MemberValuePair) each;
-                IMemberValuePairBinding binding = pair.resolveMemberValuePairBinding();
-                if (binding != null) { // designed: the element does not exist in the annotation type
-                    attribute(instance, binding.getMethodBinding(), pair, pair.getValue());
-                }
-            }
-        });
+        List<Pair> pairs = new ArrayList<>();
+        for (Object each : node.values()) {
+            MemberValuePair pair = (MemberValuePair) each;
+            IMemberValuePairBinding binding = pair.resolveMemberValuePairBinding();
+            pairs.add(new Pair(pair.getName().getIdentifier(), binding == null ? null : binding.getMethodBinding(),
+                    pair, pair.getValue()));
+        }
+        instances(node, pairs);
         return false;
     }
 
-    /** One instance per annotated entity; {@code fill} adds its attributes. */
-    private void instances(Annotation node, java.util.function.Consumer<AnnotationInstance> fill) {
+    /** An element-value pair: the element name, its binding (null if JDT has none), the node to anchor, the value. */
+    private record Pair(String name, IMethodBinding element, ASTNode anchored, Expression value) { }
+
+    /**
+     * One instance per annotated entity. An annotation type that does not resolve (absent from the classpath) is a stub
+     * AnnotationType, with a stub element per name written: made once the stubs of the unresolved types exist.
+     */
+    private void instances(Annotation node, List<Pair> pairs) {
         if (!declares(node)) {
             return;
         }
+        List<NamedEntity> annotated = entities.annotatedBy(node.getParent());
         ITypeBinding binding = node.resolveTypeBinding();
-        if (binding == null || !TypeResolver.hasEntity(binding)) { // designed: an annotation type absent from the classpath
-            return;
-        }
-        for (NamedEntity annotated : entities.annotatedBy(node.getParent())) {
-            AnnotationInstance instance = new AnnotationInstance();
-            instance.setAnnotatedEntity((org.moosetechnology.model.famix.famixtraits.TWithAnnotationInstances) annotated);
-            instance.setAnnotationType((AnnotationType) types.entityOf(binding));
-            instance.setSourceAnchor(anchors.ofNode(node));
-            model.repository().add(instance);
-            fill.accept(instance);
+        if (binding != null && TypeResolver.hasEntity(binding)) {
+            for (NamedEntity each : annotated) {
+                AnnotationInstance instance = instance(each, (AnnotationType) types.entityOf(binding), node);
+                for (Pair pair : pairs) {
+                    if (pair.element() != null) { // designed: the element does not exist in the annotation type
+                        attribute(instance, members.annotationTypeAttribute(pair.element()), pair);
+                    }
+                }
+            }
+        } else if (!annotated.isEmpty()) {
+            Name name = node.getTypeName();
+            String written = name instanceof SimpleName simple ? TypeResolver.writtenName(simple) : name.getFullyQualifiedName();
+            types.unresolved(written, TypeResolver.UseKind.ANNOTATION);
+            pairs.stream().filter(pair -> !containsAnnotation(pair.value()))
+                    .forEach(pair -> members.unresolvedElement(written, pair.name()));
+            later.accept(() -> {
+                for (NamedEntity each : annotated) {
+                    AnnotationInstance instance = instance(each, (AnnotationType) types.unresolvedType(written), node);
+                    for (Pair pair : pairs) {
+                        attribute(instance, members.unresolvedElementStub(written, pair.name()), pair);
+                    }
+                }
+            });
         }
     }
 
-    private void attribute(AnnotationInstance instance, IMethodBinding element, ASTNode anchored, Expression value) {
-        if (containsAnnotation(value)) {
+    private AnnotationInstance instance(NamedEntity annotated, AnnotationType type, Annotation node) {
+        AnnotationInstance instance = new AnnotationInstance();
+        instance.setAnnotatedEntity((TWithAnnotationInstances) annotated);
+        instance.setAnnotationType(type);
+        instance.setSourceAnchor(anchors.ofNode(node));
+        model.repository().add(instance);
+        return instance;
+    }
+
+    private void attribute(AnnotationInstance instance, AnnotationTypeAttribute element, Pair pair) {
+        if (containsAnnotation(pair.value())) {
             return; // a nested annotation is not represented
         }
         AnnotationInstanceAttribute attribute = new AnnotationInstanceAttribute();
         attribute.setParentAnnotationInstance(instance);
-        attribute.setAnnotationTypeAttribute(members.annotationTypeAttribute(element));
-        attribute.setValue(anchors.textOf(value));
-        attribute.setSourceAnchor(anchors.ofNode(anchored));
+        attribute.setAnnotationTypeAttribute(element);
+        attribute.setValue(anchors.textOf(pair.value()));
+        attribute.setSourceAnchor(anchors.ofNode(pair.anchored()));
         model.repository().add(attribute);
     }
 

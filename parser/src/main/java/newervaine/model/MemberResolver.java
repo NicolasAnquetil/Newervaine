@@ -65,6 +65,8 @@ public final class MemberResolver {
     private final Map<String, Variable> variables = new HashMap<>();
     private final Map<ASTNode, Variable> variablesByNode = new IdentityHashMap<>();
     private final Map<String, AnnotationTypeAttribute> annotationTypeAttributes = new HashMap<>();
+    private final Map<String, String[]> unresolvedElements = new LinkedHashMap<>();
+    private final Map<String, AnnotationTypeAttribute> unresolvedElementStubs = new HashMap<>();
     private final Map<String, UnresolvedMember> unresolvedMembers = new LinkedHashMap<>();
     private final Map<String, Initializer> fieldInitializers = new HashMap<>();
     /** The stubs {@link #createUnresolvedMembers()} made, by (type name, signature) or (type name, field name). */
@@ -306,10 +308,32 @@ public final class MemberResolver {
         return new UnresolvedMember(known.typeName, known.name, known.signature, known.classSide || other.classSide);
     }
 
+    /**
+     * Records the use of an element ({@code x} in {@code @lib.Missing(x = 1)}, {@code value} for the single-element form)
+     * of an unresolved annotation type, known by the name {@link TypeResolver#unresolved} uses. One stub per (type, name).
+     */
+    public void unresolvedElement(String typeName, String name) {
+        unresolvedElements.putIfAbsent(typeName + "#" + name, new String[] {typeName, name});
+    }
+
     /** Creates the stubs of the recorded members; to call after {@link TypeResolver#createUnresolvedTypes()}. */
     public void createUnresolvedMembers() {
         unresolvedMembers.values().forEach(this::createUnresolved);
         unresolvedMembers.clear();
+        unresolvedElements.forEach((key, use) -> {
+            AnnotationTypeAttribute element = new AnnotationTypeAttribute();
+            element.setName(use[1]);
+            element.setIsStub(true);
+            element.setParentType((TWithAttributes) types.unresolvedType(use[0]));
+            model.repository().add(element);
+            unresolvedElementStubs.put(key, element);
+        });
+        unresolvedElements.clear();
+    }
+
+    /** The stub of an element of an unresolved annotation type, as {@link #unresolvedElement} recorded it; after {@link #createUnresolvedMembers()}. */
+    AnnotationTypeAttribute unresolvedElementStub(String typeName, String name) {
+        return unresolvedElementStubs.get(typeName + "#" + name);
     }
 
     private void createUnresolved(UnresolvedMember use) {

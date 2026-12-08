@@ -59,7 +59,7 @@ public final class ModelBuilder {
         unit.accept(declarations);
         unit.accept(new ReferencedTypesVisitor(types, members));
         DeclaredEntities entities = new DeclaredEntities(model, types, declarations.declared());
-        unit.accept(new AnnotationVisitor(model, types, members, anchors, entities));
+        unit.accept(new AnnotationVisitor(model, types, members, anchors, entities, associations::defer));
         new CommentAttacher(model, anchors, entities).attach(unit);
     }
 
