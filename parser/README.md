@@ -17,6 +17,17 @@ cd parser
 Options: `--source <dir>` (repeatable), `--classpath <path>` (path-separated jars and directories),
 `--java <level>` (default 21), `--format json|mse` (default json), `--output <file>`.
 
+Usage errors (unknown option or Java level, missing source directory, unknown format) print a message on stderr
+and exit with status 2. JDT errors in the analysed sources are reported on stderr and do not stop the run.
+
+## Output notes
+
+- The output is deterministic: Fame keeps its elements in a HashSet (identity-hash order, so ids changed between
+  runs); `model/OrderedRepository` keeps insertion order instead.
+- Fame does not export a boolean that is false: `isStub=false` is absent from the JSON/MSE. Moose reads an absent
+  boolean as false.
+- Fame's exporters close the stream they are given; `ModelWriter.write` closes it.
+
 ## Layout
 
 - `src/main/java/newervaine/Main.java`, `Options.java`: command line.

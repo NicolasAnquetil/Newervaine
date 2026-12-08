@@ -2,22 +2,26 @@ package newervaine;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ch.akuhn.fame.Repository;
 import newervaine.model.FamixModel;
 import newervaine.output.ModelWriter;
 import org.junit.jupiter.api.Test;
 import org.moosetechnology.model.famix.famixjavaentities.Package;
+import org.moosetechnology.model.famix.famixjavaentities.SourceLanguage;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Purpose: the JSON and MSE writers produce output that can be read back. MSE is imported with Fame's
- * importer into a fresh model; JSON is parsed and checked for the FM3 names and the package name.
+ * importer into a bare repository with the metamodel; JSON is parsed and  checked for the FM3 names and the package name.
+ * Output is deterministic: two runs on the same input give the same bytes (Fame exports false booleans as
+ * absent, so isStub=false is not in the output; Moose reads absence as false).
  * Collaborators: {@link ExamplePackages}, {@link ModelWriter}.
  */
 class WritersTest {
@@ -32,10 +36,18 @@ class WritersTest {
     @Test
     void mseIsReadBackByFame() throws IOException {
         String mse = new String(write("mse"), StandardCharsets.UTF_8);
-        FamixModel readBack = new FamixModel();
-        readBack.repository().importMSE(mse);
-        assertEquals(Map.of("util", false), ExamplePackages.packagesOf(readBack));
-        assertEquals(1, readBack.repository().all(Package.class).size());
+        Repository readBack = new Repository(FamixModel.metamodel());
+        readBack.importMSE(mse);
+        assertEquals(1, readBack.all(Package.class).size());
+        assertEquals("util", readBack.all(Package.class).iterator().next().getName());
+        assertEquals(1, readBack.all(SourceLanguage.class).size());
+    }
+
+    @Test
+    void sameInputGivesIdenticalOutput() throws IOException {
+        for (String format : new String[] {"json", "mse"}) {
+            assertArrayEquals(write(format), write(format), format);
+        }
     }
 
     @Test
