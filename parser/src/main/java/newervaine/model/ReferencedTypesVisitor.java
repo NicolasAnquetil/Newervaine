@@ -71,7 +71,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     public boolean visit(SimpleName name) {
         IBinding binding = name.resolveBinding();
         if (binding instanceof ITypeBinding type && type.isRecovered()) {
-            types.unresolved(writtenName(name), useOf(name));
+            types.unresolved(TypeResolver.writtenName(name), useOf(name));
         } else if (binding instanceof ITypeBinding type) {
             types.reference(type);
         } else if (binding instanceof IVariableBinding variable) {
@@ -116,6 +116,9 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         IBinding binding = typeName.resolveBinding();
         if (binding instanceof ITypeBinding type) { // not a package, for an on-demand import
             if (type.isRecovered()) {
+                if (namesPackage(node)) {
+                    return; // import lib.*; with nothing from lib on the classpath: a package, not a type
+                }
                 types.unresolved(typeName.getFullyQualifiedName(), TypeResolver.UseKind.CLASS);
             } else {
                 types.reference(type);
@@ -123,73 +126,15 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         }
     }
 
-    /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
-    private static String writtenName(SimpleName name) {
-        if (name.getLocationInParent() == QualifiedName.NAME_PROPERTY) {
-            return name.getIdentifier();
-        }
-        return writtenName(name.getIdentifier(), (CompilationUnit) name.getRoot());
-    }
-
-    private static String writtenName(String identifier, CompilationUnit unit) {
-        for (Object each : unit.imports()) {
-            ImportDeclaration imported = (ImportDeclaration) each;
-            if (!imported.isStatic() && !imported.isOnDemand()
-                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(identifier)) {
-                return imported.getName().getFullyQualifiedName();
-            }
-        }
-        return identifier;
-    }
-
-    /**
-     * True if the name stands for a type JDT could not resolve ({@code Bar} in {@code Bar.go()}). JDT gives such a
-     * name in an expression no binding at all, so it is taken for a type when its last identifier starts with an
-     * upper case letter (Java naming convention), as {@code Imp} and {@code lib.Q}.
-     */
-    private static boolean namesUnresolvedType(Expression expression) {
-        if (!(expression instanceof Name name)) {
-            return false;
-        }
-        IBinding binding = name.resolveBinding();
-        if (binding == null) {
-            String last = name instanceof QualifiedName qualified
-                    ? qualified.getName().getIdentifier()
-                    : ((SimpleName) name).getIdentifier();
-            return Character.isUpperCase(last.charAt(0));
-        }
-        return binding instanceof ITypeBinding type && type.isRecovered();
-    }
-
-    /**
-     * The name an unresolved type is known by ({@link TypeResolver#unresolved}) for the type of an expression: the
-     * type name itself, or for a variable or other expression of unresolved type, the name written. JDT gives such a
-     * type the package of the unit, ignoring imports: a name in the unit's package is taken as written
-     * without package (so the import rule applies), another one as it is. Null if the expression has no unresolved
-     * type.
-     */
-    private static String unresolvedOwner(Expression expression) {
-        if (namesUnresolvedType(expression)) {
-            Name name = (Name) expression;
-            return name instanceof SimpleName simple ? writtenName(simple) : name.getFullyQualifiedName();
-        }
-        ITypeBinding type = expression.resolveTypeBinding();
-        if (type == null || !type.isRecovered()) { // designed value: resolved type, or no type at all
-            return null;
-        }
-        CompilationUnit unit = (CompilationUnit) expression.getRoot();
-        String simple = type.getErasure().getName();
-        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
-        String qualified = type.getErasure().getQualifiedName();
-        return qualified.equals(simple) || qualified.equals(unitPackage + simple)
-                ? writtenName(simple, unit)
-                : qualified;
+    /** True for {@code import p.*;}: what it names that is not on the classpath is a package, not a type. */
+    static boolean namesPackage(ImportDeclaration node) {
+        return node.isOnDemand() && !node.isStatic();
     }
 
     private void unresolvedField(Expression qualifier, SimpleName field) {
-        String owner = unresolvedOwner(qualifier);
+        String owner = TypeResolver.unresolvedOwner(qualifier);
         if (owner != null) { // designed value: null when the qualifier has no unresolved type
-            members.unresolvedAttribute(owner, field.getIdentifier(), namesUnresolvedType(qualifier));
+            members.unresolvedAttribute(owner, field.getIdentifier(), TypeResolver.namesUnresolvedType(qualifier));
         }
     }
 
@@ -217,11 +162,11 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     @Override
     public boolean visit(MethodInvocation node) {
         if (node.resolveMethodBinding() == null && node.getExpression() != null) {
-            String owner = unresolvedOwner(node.getExpression());
+            String owner = TypeResolver.unresolvedOwner(node.getExpression());
             if (owner != null) { // designed value: null when the receiver has no unresolved type
                 members.unresolvedMethod(owner, node.getName().getIdentifier(),
                         callSignature(node.getName().getIdentifier(), node.arguments()),
-                        namesUnresolvedType(node.getExpression()));
+                        TypeResolver.namesUnresolvedType(node.getExpression()));
             }
         }
         return true;
@@ -327,7 +272,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         } else if (node.getType().resolveBinding() != null && node.getType().resolveBinding().isRecovered()
                 && node.getType() instanceof SimpleType type) {
             String owner = type.getName() instanceof SimpleName simple
-                    ? writtenName(simple)
+                    ? TypeResolver.writtenName(simple)
                     : type.getName().getFullyQualifiedName();
             String name = simpleName(owner);
             members.unresolvedMethod(owner, name, callSignature(name, node.arguments()), false);

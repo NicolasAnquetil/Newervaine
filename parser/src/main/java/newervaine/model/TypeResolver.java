@@ -1,6 +1,13 @@
 package newervaine.model;
 
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
 import org.moosetechnology.model.famix.famixjavaentities.Class;
@@ -136,7 +143,7 @@ public final class TypeResolver {
         return created;
     }
 
-    private static boolean hasEntity(ITypeBinding binding) {
+    static boolean hasEntity(ITypeBinding binding) {
         return !binding.isTypeVariable() && !binding.isCapture() && !binding.isNullType() && !inRecord(binding)
                 && !binding.getTypeDeclaration().isRecovered();
     }
@@ -277,6 +284,69 @@ public final class TypeResolver {
             aClass.setIsFinal(Modifier.isFinal(modifiers));
             aClass.setIsClassSide(Modifier.isStatic(modifiers));
         }
+    }
+
+    /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
+    static String writtenName(SimpleName name) {
+        if (name.getLocationInParent() == QualifiedName.NAME_PROPERTY) {
+            return name.getIdentifier();
+        }
+        return writtenName(name.getIdentifier(), (CompilationUnit) name.getRoot());
+    }
+
+    static String writtenName(String identifier, CompilationUnit unit) {
+        for (Object each : unit.imports()) {
+            ImportDeclaration imported = (ImportDeclaration) each;
+            if (!imported.isStatic() && !imported.isOnDemand()
+                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(identifier)) {
+                return imported.getName().getFullyQualifiedName();
+            }
+        }
+        return identifier;
+    }
+
+    /**
+     * True if the name stands for a type JDT could not resolve ({@code Bar} in {@code Bar.go()}). JDT gives such a
+     * name in an expression no binding at all, so it is taken for a type when its last identifier starts with an
+     * upper case letter (Java naming convention), as {@code Imp} and {@code lib.Q}.
+     */
+    static boolean namesUnresolvedType(Expression expression) {
+        if (!(expression instanceof Name name)) {
+            return false;
+        }
+        IBinding binding = name.resolveBinding();
+        if (binding == null) {
+            String last = name instanceof QualifiedName qualified
+                    ? qualified.getName().getIdentifier()
+                    : ((SimpleName) name).getIdentifier();
+            return Character.isUpperCase(last.charAt(0));
+        }
+        return binding instanceof ITypeBinding type && type.isRecovered();
+    }
+
+    /**
+     * The name an unresolved type is known by ({@link TypeResolver#unresolved}) for the type of an expression: the
+     * type name itself, or for a variable or other expression of unresolved type, the name written. JDT gives such a
+     * type the package of the unit, ignoring imports: a name in the unit's package is taken as written
+     * without package (so the import rule applies), another one as it is. Null if the expression has no unresolved
+     * type.
+     */
+    static String unresolvedOwner(Expression expression) {
+        if (namesUnresolvedType(expression)) {
+            Name name = (Name) expression;
+            return name instanceof SimpleName simple ? writtenName(simple) : name.getFullyQualifiedName();
+        }
+        ITypeBinding type = expression.resolveTypeBinding();
+        if (type == null || !type.isRecovered()) { // designed value: resolved type, or no type at all
+            return null;
+        }
+        CompilationUnit unit = (CompilationUnit) expression.getRoot();
+        String simple = type.getErasure().getName();
+        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
+        String qualified = type.getErasure().getQualifiedName();
+        return qualified.equals(simple) || qualified.equals(unitPackage + simple)
+                ? writtenName(simple, unit)
+                : qualified;
     }
 
     /** {@code public}, {@code protected}, {@code private}, else {@code package}. */
