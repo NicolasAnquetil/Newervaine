@@ -84,6 +84,11 @@ final class SourceAnchors {
         return end(node);
     }
 
+    /** The anchor from the start of a call statement ({@code this(...);}) to its closing parenthesis, the {@code ;} excluded. */
+    IndexedFileAnchor ofCall(ASTNode node) {
+        return ofRange(node.getStartPosition(), text.lastIndexOf(')', end(node) - 1) + 1);
+    }
+
     /** The anchor covering a whole node (for example the {@code new X() { ... }} of an anonymous class). */
     IndexedFileAnchor ofNode(ASTNode node) {
         return ofRange(node.getStartPosition(), end(node));

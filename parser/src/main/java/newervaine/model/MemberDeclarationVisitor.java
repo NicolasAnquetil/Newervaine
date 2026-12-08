@@ -217,12 +217,15 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(ThisExpression node) {
-        // Outer.this: the keyword is the last token
-        int keyword = node.getQualifier() == null
+        implicit(THIS, thisKeyword(node));
+        return true;
+    }
+
+    /** The position of {@code this}; {@code Outer.this}: the keyword is the last token. */
+    static int thisKeyword(ThisExpression node) {
+        return node.getQualifier() == null
                 ? node.getStartPosition()
                 : SourceAnchors.endOf(node) - THIS.length();
-        implicit(THIS, keyword);
-        return true;
     }
 
     @Override
@@ -244,7 +247,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
     }
 
     /** The position of {@code super}: the start of the node, or after its qualifier ({@code Outer.super.m()}). */
-    private int keyword(ASTNode qualifier, ASTNode node) {
+    int keyword(ASTNode qualifier, ASTNode node) {
         return qualifier == null
                 ? node.getStartPosition()
                 : anchors.indexOf(SUPER, SourceAnchors.endOf(qualifier));
