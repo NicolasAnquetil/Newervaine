@@ -151,7 +151,7 @@ final class Associations {
      * generic, or when an inferred argument cannot be resolved (a capture, an intersection, an unresolved type).
      */
     List<Argument> methodArguments(IMethodBinding method, List<?> written) {
-        if (!method.getMethodDeclaration().isGenericMethod()) {
+        if (!MemberResolver.declarationOf(method).isGenericMethod()) {
             return List.of();
         }
         List<Argument> arguments = new ArrayList<>();

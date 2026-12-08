@@ -85,9 +85,43 @@ public final class MemberResolver {
         return !owner.isFromSource() && !owner.isRecovered() && !owner.isArray();
     }
 
+    /**
+     * The declaration a method binding stands for. For a diamond creation ({@code new HashSet<>()}) in a context JDT
+     * cannot infer (the argument of an unresolved call) the binding is a synthetic generic method named
+     * {@code <factory>}: the declaration is then the constructor of the class with the same parameter types.
+     */
+    static IMethodBinding declarationOf(IMethodBinding binding) {
+        IMethodBinding declaration = binding.getMethodDeclaration();
+        if (!declaration.getName().equals(FACTORY)) {
+            return declaration;
+        }
+        ITypeBinding[] parameters = declaration.getParameterTypes();
+        for (IMethodBinding each : declaration.getDeclaringClass().getTypeDeclaration().getDeclaredMethods()) {
+            if (each.isConstructor() && sameErasures(each.getParameterTypes(), parameters)) {
+                return each;
+            }
+        }
+        return declaration;
+    }
+
+    /** The name JDT gives the synthetic method of a diamond creation. */
+    private static final String FACTORY = "<factory>";
+
+    private static boolean sameErasures(ITypeBinding[] left, ITypeBinding[] right) {
+        if (left.length != right.length) {
+            return false;
+        }
+        for (int i = 0; i < left.length; i++) {
+            if (!left[i].getErasure().isEqualTo(right[i].getErasure())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The Method (or constructor) of this binding, declared or stub, created if needed. */
     public Method method(IMethodBinding binding) {
-        IMethodBinding declaration = binding.getMethodDeclaration();
+        IMethodBinding declaration = declarationOf(binding);
         Method existing = methods.get(declaration.getKey());
         if (existing != null) {
             return existing;

@@ -285,7 +285,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     }
 
     private void reference(IMethodBinding method) {
-        IMethodBinding declaration = method.getMethodDeclaration();
+        IMethodBinding declaration = MemberResolver.declarationOf(method);
         types.reference(declaration.getDeclaringClass());
         if (!declaration.isConstructor()) {
             types.reference(declaration.getReturnType());
