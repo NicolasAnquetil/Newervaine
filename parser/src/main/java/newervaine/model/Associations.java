@@ -11,7 +11,6 @@ import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.NameQualifiedType;
 import org.eclipse.jdt.core.dom.ParameterizedType;
-import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
@@ -151,7 +150,7 @@ final class Associations {
      * generic, or when an inferred argument cannot be resolved (a capture, an intersection, an unresolved type).
      */
     List<Argument> methodArguments(IMethodBinding method, List<?> written) {
-        if (!method.getMethodDeclaration().isGenericMethod()) {
+        if (!MemberResolver.declarationOf(method).isGenericMethod()) {
             return List.of();
         }
         List<Argument> arguments = new ArrayList<>();
@@ -502,7 +501,7 @@ final class Associations {
      * its overloads). A type that is not a TImportable (an AnnotationType) gives no Import.
      */
     void importing(ImportDeclaration node, List<Type> importingTypes, SourceAnchors anchors) {
-        Name named = node.isStatic() && !node.isOnDemand() ? ((QualifiedName) node.getName()).getQualifier() : node.getName();
+        Name named = TypeResolver.importedTypeName(node);
         IBinding binding = named.resolveBinding();
         if (binding instanceof ITypeBinding type && !(type.isRecovered() && ReferencedTypesVisitor.namesPackage(node))) {
             if (type.isRecovered()) {

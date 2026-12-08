@@ -58,16 +58,17 @@ class CommentRulesTest {
                 }
                 """;
         var model = parse(source);
+        // a comment that directly precedes a declaration is on it, like a Javadoc; the one before `}` is on the class
         assertEquals(List.of(
-                "Comment on Class A | /* block */",
                 "Comment on Class A | /* two\\n       lines */",
-                "Comment on Class A | // line",
-                "Comment on Method A.m() | /** javadoc */"), AnnotationRows.comments(model));
+                "Comment on Method A.m() | /* block */",
+                "Comment on Method A.m() | /** javadoc */",
+                "Comment on Method A.m() | // line"), AnnotationRows.comments(model));
         assertEquals(List.of(
-                anchored("Comment on Class A | /* block */", source, "/* block */"),
                 anchored("Comment on Class A | /* two\\n       lines */", source, "/* two\n       lines */"),
-                anchored("Comment on Class A | // line", source, "// line"),
-                anchored("Comment on Method A.m() | /** javadoc */", source, "/** javadoc */")),
+                anchored("Comment on Method A.m() | /* block */", source, "/* block */"),
+                anchored("Comment on Method A.m() | /** javadoc */", source, "/** javadoc */"),
+                anchored("Comment on Method A.m() | // line", source, "// line")),
                 AnnotationRows.anchorRows(model));
     }
 
@@ -128,16 +129,40 @@ class CommentRulesTest {
         var model = parse(source);
         assertEquals(List.of(
                 "Comment on Class A | // trailing field",
-                "Comment on Class _Anonymous(Runnable) | // in anonymous",
+                "Comment on Method _Anonymous(Runnable).run() | // in anonymous",
                 "Comment on Initializer A.<Initializer>() | /* in block */",
                 "Comment on Method A.m(int) | /* before init */",
                 "Comment on Method A.m(int) | // body",
                 "Comment on Method A.m(int) | // trailing x",
                 "Comment on Method A.m(int) | /* after p */",
                 "Comment on Method _Anonymous(Runnable).run() | /* in run */",
-                "Comment on Package p | // between",
+                "Comment on Class A | // between",
                 "Comment on Package p | // footer",
                 "Comment on Package p | // header").stream().sorted().toList(), AnnotationRows.comments(model));
+    }
+
+    @Test
+    void aCommentThatDirectlyPrecedesADeclarationIsOnItATrailingCommentIsNot() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    int a; // trailing a
+                    int b;
+                    // lead of c
+                    /* second lead */
+                    @Deprecated
+                    int c;
+                    void m() { // body
+                        int x;
+                    }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(List.of(
+                "Comment on Attribute A.c | /* second lead */",
+                "Comment on Attribute A.c | // lead of c",
+                "Comment on Class A | // trailing a",
+                "Comment on Method A.m() | // body"), AnnotationRows.comments(model));
     }
 
     @Test
@@ -203,7 +228,7 @@ class CommentRulesTest {
                 class A { }
                 """;
         var model = parse(source);
-        assertEquals(List.of("Comment on Package p | // after the record"), AnnotationRows.comments(model));
+        assertEquals(List.of("Comment on Class A | // after the record"), AnnotationRows.comments(model));
     }
 
     @Test

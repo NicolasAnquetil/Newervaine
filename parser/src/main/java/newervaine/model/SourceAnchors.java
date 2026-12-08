@@ -84,6 +84,11 @@ final class SourceAnchors {
         return text.indexOf(keyword, from);
     }
 
+    /** The number of chars of the source text. */
+    int textLength() {
+        return text.length();
+    }
+
     /** The source text of the chars {@code startChar} (inclusive) to {@code endChar} (exclusive). */
     String textOf(int startChar, int endChar) {
         return text.substring(startChar, endChar);

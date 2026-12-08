@@ -602,9 +602,9 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
 
     private static boolean hasEntity(IMethodBinding method) {
         ITypeBinding owner = method.getDeclaringClass();
-        boolean enumMethod = owner.isEnum() && owner.isFromSource() && !method.getMethodDeclaration().isConstructor()
+        boolean enumMethod = owner.isEnum() && owner.isFromSource() && !MemberResolver.declarationOf(method).isConstructor()
                 && (method.getName().equals("values") || method.getName().equals("valueOf"));
-        return !owner.isArray() && TypeResolver.hasEntity(owner) && !method.isDefaultConstructor() && !enumMethod;
+        return !owner.isArray() && TypeResolver.hasEntity(owner) && !MemberResolver.declarationOf(method).isDefaultConstructor() && !enumMethod;
     }
 
     /** The receiver as written: a variable, {@code this}, {@code super}, the type of {@code Foo.m()}; none for a call result or a cast. */

@@ -120,7 +120,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     /** The type an import names: the imported type, or for a static import of a member, its declaring type. */
     private void referenceImportedType(ImportDeclaration node) {
-        Name typeName = node.isStatic() && !node.isOnDemand() ? ((QualifiedName) node.getName()).getQualifier() : node.getName();
+        Name typeName = TypeResolver.importedTypeName(node);
         IBinding binding = typeName.resolveBinding();
         if (binding instanceof ITypeBinding type) { // not a package, for an on-demand import
             if (type.isRecovered()) {
@@ -285,7 +285,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     }
 
     private void reference(IMethodBinding method) {
-        IMethodBinding declaration = method.getMethodDeclaration();
+        IMethodBinding declaration = MemberResolver.declarationOf(method);
         types.reference(declaration.getDeclaringClass());
         if (!declaration.isConstructor()) {
             types.reference(declaration.getReturnType());

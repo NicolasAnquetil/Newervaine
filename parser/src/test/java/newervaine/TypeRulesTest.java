@@ -374,6 +374,13 @@ class TypeRulesTest {
     }
 
     @Test
+    void anImportOfASimpleNameIsAnInvalidImportThatNamesTheStubAsWritten() throws IOException {
+        // `import Imported;` (no package) is invalid Java that JDT parses: a SimpleName, not a QualifiedName
+        FamixModel model = parse("p/A.java", "package p;\nimport Imported;\nclass A extends Imported { }\n");
+        assertTrue(stubs(model).contains("Class Imported stub |"), stubs(model).toString());
+    }
+
+    @Test
     void anAnonymousClassOfAnUnresolvedTypeIsNamedAfterIt() throws IOException {
         FamixModel model = parse("p/A.java", "package p;\nclass A { Object o = new Missing() { }; }\n");
         assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p", "Class _Anonymous(Missing) | typeContainer=Method:<Initializer>()"),

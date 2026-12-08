@@ -347,10 +347,12 @@ decisions on #18); the points they leave open are the choices below. Made after 
   attached to, so (choices made here): a **Javadoc** goes to the declaration it documents (type, method, field,
   enum constant, annotation type element, initializer, package for `package-info.java`; the first variable of a
   field declaration with several declarators); **any other comment** (line, block, a Javadoc that documents nothing,
-  such as one in a method body) to the innermost declared type (anonymous classes too), method (initializers and
+  such as one in a method body) that directly precedes a declaration (only whitespace or other comments between them,
+  no code; and no code before it on its own line: a trailing `// c` belongs to what precedes it) to that declaration,
+  like a Javadoc (a type, method, field, enum constant, initializer...; nothing for a record: dropped); **the others** to the innermost declared type (anonymous classes too), method (initializers and
   initialization blocks too), attribute, enum value or annotation type element whose declaration contains it, never
   to a parameter or a local variable (a comment in a lambda that initializes a local is on the method), else to the
-  Package of the file (a header before `package`, comments between types, a trailing comment after the last type).
+  Package of the file (a header before `package`, a trailing comment after the last type).
   The ranges are JDT's: a declaration starts at its Javadoc, so a trailing `// c` after a statement is on the method.
 - A record and everything in it are not represented (decision on #19): no entity for the record, for a type nested in
   it (class, interface, enum, annotation type, record, local or anonymous class), for their members, and so no
@@ -418,3 +420,8 @@ while porting (the docs do not cover them):
   supertype (`Canard(Patate)`); a type with no name (capture, intersection) is `?`.
 - A library type that is imported has its stub, used or not (`import javax.jws.WebResult;` alone makes the AnnotationType stub).
 - Java sources that declare `java.lang` (`String`, `Object`) next to the JDK need `--java 1.7` (JDT refuses them with modules).
+- An import of a simple name (`import Name;`, no package: invalid, JDT parses it) is a single-type import like the others: an
+  unresolved type of that name is the stub of the name as written. `import static Foo;` (no member) names the type `Foo`.
+- A diamond creation (`new HashSet<>()`) whose context JDT cannot infer (the argument of an unresolved call) is bound by JDT
+  to a synthetic generic method `<factory>`: the Invocation is of the constructor of the class with the same parameter
+  types (plain, as for any constructor).

@@ -429,6 +429,21 @@ class BehaviourRulesTest {
     }
 
     @Test
+    void aDiamondCreationInTheArgumentOfAnUnresolvedCallInvokesTheLibraryConstructor() throws IOException {
+        // JDT cannot infer the diamond there and gives a synthetic generic method `<factory>`, not the constructor
+        var model = parse("""
+                package p;
+                import java.util.HashSet;
+                class A {
+                    void m() {
+                        unknown(new HashSet<>());
+                    }
+                }
+                """);
+        assertEquals(sorted("Invocation A.m() HashSet() -> Method HashSet.HashSet()"), rows(model, "Invocation"));
+    }
+
+    @Test
     void anAnonymousClassArgumentOfAnUnresolvedCallIsNamedByItsWrittenSupertype() throws IOException {
         var model = parse("""
                 package p;
