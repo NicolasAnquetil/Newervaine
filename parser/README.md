@@ -16,7 +16,8 @@ cd parser
 ```
 
 Options: `--source <dir>` (repeatable), `--classpath <path>` (path-separated jars and directories),
-`--java <level>` (default 21), `--format json|mse` (default json), `--output <file>`.
+`--java <level>` (default 21), `--root <dir>` (project root, default the current directory: the file names of
+source anchors are relative to it; every source directory must be under it), `--format json|mse` (default json), `--output <file>`.
 
 Usage errors (unknown option or Java level, missing source directory, unknown format) print a message on stderr
 and exit with status 2. JDT errors in the analysed sources are reported on stderr and do not stop the run.
@@ -50,13 +51,19 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
 
 - Kinds: Class, Interface, Enum, AnnotationType, Exception (a class whose superclass chain reaches
   `java.lang.Throwable`), ParametricClass / ParametricInterface for generic ones (TypeParameters later). A record
-  is a Class (the metamodel has no Record). A library type gets its real kind from its binding.
+  gets no entity (nor its members, nor a stub for references to it): one warning per record on stderr, until Record
+  is added to Famix (decision on #19). A library type gets its real kind from its binding.
 - Containers: top-level type in a package (`parentPackage` and `typeContainer`; an Enum only `typeContainer`; an
   AnnotationType `parentPackage` and `annotationTypesContainer`); member type in the enclosing type. TODO (methods
   slice): the container of local and anonymous classes is the enclosing method; it stays unset until then.
 - Stubs: `isStub`, package nested and stub, no visibility, no modifiers; primitive types and `void` are stubs
   without container. The implicit superclass (`Object`, `java.lang.Enum`) is referenced like a written one.
-- Anchors: `fileName` relative to the source root the file came from; none on packages and stubs.
+- Unresolved types (absent from the classpath): a stub is created, named from the source (matching single-type
+  import, or the qualified name written, else no package and no container), kind from the use: `implements X`
+  Interface; `throws`, `catch`, `throw new X()` Exception; any other use, `extends X` included, Class. The first use
+  decides; an import alone gives Class only if nothing else uses the type. Type arguments of an unresolved generic
+  type (`Missing<A>`) are not handled yet (generics slice).
+- Anchors: `fileName` relative to the project root (`--root`); none on packages and stubs.
 
 ## The jars in `libs/`
 
