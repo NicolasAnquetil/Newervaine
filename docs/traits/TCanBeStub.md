@@ -21,8 +21,9 @@ at least `name` and `isStub = true`. In particular:
 
 - its package, from the fully qualified name written in the source or
   resolved through an import;
-- for a stub method, its `signature`: its name plus the parameter types,
-  taken from the argument types at the call site.
+- for a stub method, its `signature`: from the library declaration when the
+  method resolves on the classpath (`add(E)`), otherwise its name plus the
+  argument types at the call site (decision on #19).
 
 - its entity kind (Class, Interface, Exception, Enum...): the real kind
   from the classpath (JDK, libraries) when it can be resolved; otherwise

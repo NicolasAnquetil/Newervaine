@@ -6,6 +6,7 @@ import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
 import org.moosetechnology.model.famix.famixjavaentities.Enum;
 import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Interface;
+import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Package;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixtraits.TPackage;
@@ -106,10 +107,13 @@ final class TypeRows {
                 + (containers.isEmpty() ? "" : " " + String.join(" ", containers));
     }
 
-    /** {@code Package:java.lang} or {@code Class:Outer}. */
+    /** {@code Package:java.lang}, {@code Class:Outer} or {@code Method:run()} (the container of a local class). */
     static String describe(Object container) {
         if (container instanceof Package p) {
             return "Package:" + qualifiedName(p);
+        }
+        if (container instanceof Method m) {
+            return "Method:" + m.getSignature();
         }
         return container.getClass().getSimpleName() + ":" + ((Type) container).getName();
     }

@@ -12,10 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Purpose: the Type rows and the type anchors (S rows) of the five worked examples (docs/examples) hold for the
  * parser's model: kind, name, isStub, visibility, modifiers, containers.
- * Left for a later slice (not types): Attributes, Methods, Parameters, variables, TypeParameters (their rows of
- * examples 3: T, R, E), annotation instances, and every association; the anchors of those entities.
- * Left for a later slice and visible below: the typeContainer of local and anonymous classes (example 5: the
- * enclosing method, which does not exist yet), so those two rows have no container.
+ * The members and variables are in {@link ExampleMembersTest}. Left for a later slice (not types): TypeParameters
+ * (their rows of examples 3: T, R, E), annotation instances, and every association.
  * Collaborators: {@link TypeRows}.
  */
 class ExampleTypesTest {
@@ -98,9 +96,9 @@ class ExampleTypesTest {
                 "Class Outer public | parentPackage=ui typeContainer=Package:ui",
                 "Class Nested package static | typeContainer=Class:Outer",
                 "Class Inner package | typeContainer=Class:Outer",
-                // local and anonymous classes: typeContainer is the enclosing method, later slice
-                "Class Local package |",
-                "Class _Anonymous(Runnable) |"),
+                // local and anonymous classes: typeContainer is the enclosing method
+                "Class Local package | typeContainer=Method:run()",
+                "Class _Anonymous(Runnable) | typeContainer=Method:run()"),
                 Set.of("Outer ui/Outer.java 14-361 UTF-8",
                         "Nested ui/Outer.java 63-85 UTF-8",
                         "Inner ui/Outer.java 92-173 UTF-8",
