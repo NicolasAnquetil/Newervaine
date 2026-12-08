@@ -79,6 +79,16 @@ final class SourceAnchors {
         return text.indexOf(keyword, from);
     }
 
+    /** The source text of the chars {@code startChar} (inclusive) to {@code endChar} (exclusive). */
+    String textOf(int startChar, int endChar) {
+        return text.substring(startChar, endChar);
+    }
+
+    /** The source text of a node, as written. */
+    String textOf(ASTNode node) {
+        return textOf(node.getStartPosition(), end(node));
+    }
+
     /** The char offset just after this node. */
     static int endOf(ASTNode node) {
         return end(node);

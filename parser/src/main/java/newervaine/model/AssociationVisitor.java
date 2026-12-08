@@ -66,7 +66,8 @@ import java.util.function.Supplier;
  * The accessor, sender and referencer of an association is {@link #currentBehaviour()}: a lambda body counts for the
  * enclosing method (G39), a field initializer for the {@code <Initializer>}. An Invocation is created when its
  * receiver has been visited ({@code endVisit}), so that the ImplicitVariable {@code this} / {@code super} exists.
- * Annotations are not visited (they come later), nor the default value of an annotation type member.
+ * Annotations are not visited (the AnnotationInstances are made by {@link AnnotationVisitor}), nor the default value
+ * of an annotation type member: their constants give no Access (moosetechnology/Famix#1163).
  * Collaborators: {@link Associations} creates the associations; {@link TypeResolver} and {@link MemberResolver}
  * give the entities.
  * Invariants: every {@code visit} override calls {@code super.visit(node)} first, so the entity of the node and the
@@ -294,7 +295,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(AnnotationTypeMemberDeclaration node) {
         super.visit(node);
         associations.typing(members.annotationTypeAttribute(node.resolveBinding()), node.getType(), anchors);
-        return false; // its default value is not visited: annotations come later
+        return false; // its default value is not visited (no Access, as for the annotation values)
     }
 
     // ---- Access ----
@@ -439,7 +440,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         };
     }
 
-    /** Annotations are not visited (out of scope for now): their constants are not accesses. */
+    /** Annotations are not visited: their constants are not accesses, the metamodel has no source for them (Famix#1163). */
     @Override
     public boolean visit(MarkerAnnotation node) {
         return false;
