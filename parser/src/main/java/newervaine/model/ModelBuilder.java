@@ -20,8 +20,8 @@ import java.nio.file.Path;
  * Invariants: one {@link TypeResolver} and one {@link MemberResolver} for the whole model, so a type or a
  * member has one entity across units.
  * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
- * of declared entities; Inheritance, Implementation, EntityTyping, Import and the exceptions of methods. Access,
- * Invocation, Reference and the Parametric* associations come later.
+ * of declared entities; Inheritance, Implementation, EntityTyping, Import, the exceptions of methods, Access,
+ * Invocation and Reference. The Parametric* associations come later.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
@@ -35,7 +35,7 @@ public final class ModelBuilder {
         this.model = model;
         this.types = new TypeResolver(model);
         this.members = new MemberResolver(model, types);
-        this.associations = new Associations(model, types);
+        this.associations = new Associations(model, types, members);
     }
 
     /**

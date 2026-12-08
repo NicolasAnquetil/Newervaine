@@ -1,13 +1,36 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.Annotation;
 import org.eclipse.jdt.core.dom.AnnotationTypeMemberDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
+import org.eclipse.jdt.core.dom.Assignment;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.ConstructorInvocation;
 import org.eclipse.jdt.core.dom.EnhancedForStatement;
 import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
+import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
+import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.MarkerAnnotation;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.NormalAnnotation;
+import org.eclipse.jdt.core.dom.PostfixExpression;
+import org.eclipse.jdt.core.dom.PrefixExpression;
+import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.SingleMemberAnnotation;
+import org.eclipse.jdt.core.dom.StructuralPropertyDescriptor;
+import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
+import org.eclipse.jdt.core.dom.SuperFieldAccess;
+import org.eclipse.jdt.core.dom.SuperMethodInvocation;
+import org.eclipse.jdt.core.dom.SuperMethodReference;
+import org.eclipse.jdt.core.dom.ThisExpression;
+import org.eclipse.jdt.core.dom.TypeLiteral;
 import org.eclipse.jdt.core.dom.CatchClause;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.SimpleType;
@@ -23,19 +46,27 @@ import org.eclipse.jdt.core.dom.UnionType;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
+import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixjavaentities.Variable;
+import org.moosetechnology.model.famix.famixtraits.TAccessible;
+import org.moosetechnology.model.famix.famixtraits.TInvocationsReceiver;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * Purpose: visits a compilation unit and creates the structural associations of its declarations: Inheritance and
- * Implementation of the types (and of the anonymous classes), EntityTyping, Import, and the exceptions of methods.
- * It extends {@link MemberDeclarationVisitor}, which creates the declared members and variables and keeps the
+ * Purpose: visits a compilation unit and creates the associations of its declarations and of the code they hold:
+ * Inheritance and Implementation of the types (and of the anonymous classes), EntityTyping, Import, the exceptions of
+ * methods, and the behavioural associations: Access, Invocation, Reference. It extends {@link MemberDeclarationVisitor}, which creates the declared members and variables and keeps the
  * current behaviour, and replaces it in {@link ModelBuilder} (one pass).
+ * The accessor, sender and referencer of an association is {@link #currentBehaviour()}: a lambda body counts for the
+ * enclosing method (G39), a field initializer for the {@code <Initializer>}. An Invocation is created when its
+ * receiver has been visited ({@code endVisit}), so that the ImplicitVariable {@code this} / {@code super} exists.
+ * Annotations are not visited (they come later), nor the default value of an annotation type member.
  * Collaborators: {@link Associations} creates the associations; {@link TypeResolver} and {@link MemberResolver}
  * give the entities.
  * Invariants: every {@code visit} override calls {@code super.visit(node)} first, so the entity of the node and the
@@ -43,6 +74,9 @@ import java.util.List;
  * Main API: used as an {@link org.eclipse.jdt.core.dom.ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class AssociationVisitor extends MemberDeclarationVisitor {
+
+    private static final String THIS = "this";
+    private static final String SUPER = "super";
 
     private final TypeResolver types;
     private final MemberResolver members;
@@ -178,6 +212,10 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(VariableDeclarationFragment node) {
         super.visit(node);
         TTypedEntity variable = variable(node.resolveBinding(), node);
+        if (node.getInitializer() != null) {
+            // an initialized local variable is written (G40), a field initializer is written by its <Initializer> (G16)
+            associations.access(currentBehaviour(), (TAccessible) variable, () -> anchors.ofNode(node.getName()), true);
+        }
         switch (node.getParent()) {
             case FieldDeclaration field -> associations.typing(variable, field.getType(), anchors);
             case VariableDeclarationStatement statement -> typed(variable, statement.getType(), node.getInitializer(), true);
@@ -240,11 +278,349 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(AnnotationTypeMemberDeclaration node) {
         super.visit(node);
         associations.typing(members.annotationTypeAttribute(node.resolveBinding()), node.getType(), anchors);
+        return false; // its default value is not visited: annotations come later
+    }
+
+    // ---- Access ----
+
+    /**
+     * A name that stands for a variable (not its declaration, not a member after a dot: those are handled with the
+     * expression they belong to): an Access, a write if it is assigned.
+     */
+    @Override
+    public boolean visit(SimpleName node) {
+        StructuralPropertyDescriptor where = node.getLocationInParent();
+        boolean declaration = where == VariableDeclarationFragment.NAME_PROPERTY
+                || where == SingleVariableDeclaration.NAME_PROPERTY
+                || where == EnumConstantDeclaration.NAME_PROPERTY;
+        if (node.resolveBinding() instanceof IVariableBinding variable && !declaration) {
+            access(variable, node, isWritten(node));
+        }
+        return false;
+    }
+
+    /**
+     * {@code a.b.c}: an Access to {@code c} (the last name), then what qualifies it: an Access to {@code b} and
+     * {@code a} when variables; a Reference to the type when the qualifier is a type name ({@code Foo.CONST}). A name
+     * that is a type or a package (not an expression) gives nothing.
+     */
+    @Override
+    public boolean visit(QualifiedName node) {
+        IBinding binding = node.resolveBinding();
+        if (binding instanceof IVariableBinding variable) {
+            access(variable, node.getName(), isWritten(node));
+            qualifier(node.getQualifier());
+        } else if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
+            unresolvedAccess(node.getQualifier(), node.getName(), isWritten(node));
+            qualifier(node.getQualifier());
+        }
+        return false;
+    }
+
+    /** The qualifier of a field: a type name is a Reference, any other name or expression is visited. */
+    private void qualifier(Expression qualifier) {
+        if (namesType(qualifier)) {
+            associations.reference(currentBehaviour(), (Name) qualifier, anchors);
+        } else {
+            qualifier.accept(this);
+        }
+    }
+
+    /** True if the expression is a name that stands for a type (resolved or not), not for a variable or a package. */
+    private static boolean namesType(Expression expression) {
+        return expression instanceof Name name
+                && (name.resolveBinding() instanceof ITypeBinding || TypeResolver.namesUnresolvedType(name));
+    }
+
+    /** {@code expression.field}: an Access to the field, then the expression. */
+    @Override
+    public boolean visit(FieldAccess node) {
+        IVariableBinding field = node.resolveFieldBinding();
+        if (field != null) {
+            access(field, node.getName(), isWritten(node));
+        } else {
+            unresolvedAccess(node.getExpression(), node.getName(), isWritten(node));
+        }
+        node.getExpression().accept(this);
+        return false;
+    }
+
+    /** {@code super.field}: an Access to {@code super}, then to the field. */
+    @Override
+    public boolean visit(SuperFieldAccess node) {
+        super.visit(node);
+        accessToKeyword(SUPER, keyword(node.getQualifier(), node));
+        IVariableBinding field = node.resolveFieldBinding();
+        if (field != null) { // designed value: null when the field does not resolve
+            access(field, node.getName(), isWritten(node));
+        }
         return true;
     }
 
+    /** Each use of {@code this} is an Access to the ImplicitVariable (G9); {@code this.x} gives one to {@code this} and one to {@code x}. */
+    @Override
+    public boolean visit(ThisExpression node) {
+        super.visit(node);
+        accessToKeyword(THIS, thisKeyword(node));
+        return true;
+    }
+
+    @Override
+    public boolean visit(SuperMethodReference node) {
+        super.visit(node);
+        accessToKeyword(SUPER, keyword(node.getQualifier(), node));
+        return true;
+    }
+
+    private void accessToKeyword(String keyword, int start) {
+        associations.access(currentBehaviour(), implicitVariable(keyword),
+                () -> anchors.ofRange(start, start + keyword.length()), false);
+    }
+
+    /** The Access to a variable used at {@code name}; none for what has no entity (the {@code length} of an array, a field of a record). */
+    private void access(IVariableBinding binding, ASTNode name, boolean isWrite) {
+        TAccessible variable = accessible(binding);
+        if (variable != null) { // designed value: no entity for the length of an array or a member of a record
+            associations.access(currentBehaviour(), variable, () -> anchors.ofNode(name), isWrite);
+        }
+    }
+
+    /**
+     * The Access to a field of an unresolved type: the stub the use made, found at the end of the run. The owner is
+     * known only when the qualifier has an unresolved type or is an unresolved type name.
+     */
+    private void unresolvedAccess(Expression qualifier, SimpleName field, boolean isWrite) {
+        String owner = TypeResolver.unresolvedOwner(qualifier);
+        if (owner != null) { // designed value: null when the qualifier has no unresolved type
+            members.unresolvedAttribute(owner, field.getIdentifier(), TypeResolver.namesUnresolvedType(qualifier));
+            associations.unresolvedAccess(currentBehaviour(), owner, field.getIdentifier(),
+                    () -> anchors.ofNode(field), isWrite);
+        }
+    }
+
+    /** The entity of a variable binding: a field (declared or stub), a parameter or a local variable; null when it has none. */
+    private TAccessible accessible(IVariableBinding binding) {
+        if (binding.isField()) {
+            ITypeBinding owner = binding.getDeclaringClass();
+            if (owner == null || !TypeResolver.hasEntity(owner)) {
+                return null; // designed value: the length of an array, a member of a record
+            }
+            return (TAccessible) members.variable(binding);
+        }
+        return (TAccessible) members.variableOf(binding);
+    }
+
+    /** True if the expression is the target of an assignment (any operator) or of {@code ++} / {@code --}. */
+    private static boolean isWritten(Expression expression) {
+        ASTNode parent = expression.getParent();
+        return switch (parent) {
+            case Assignment assignment -> assignment.getLeftHandSide() == expression;
+            case PrefixExpression prefix -> prefix.getOperator() == PrefixExpression.Operator.INCREMENT
+                    || prefix.getOperator() == PrefixExpression.Operator.DECREMENT;
+            case PostfixExpression ignored -> true; // ++ and -- are the only postfix operators
+            default -> false;
+        };
+    }
+
+    /** Annotations are not visited (out of scope for now): their constants are not accesses. */
+    @Override
+    public boolean visit(MarkerAnnotation node) {
+        return false;
+    }
+
+    @Override
+    public boolean visit(NormalAnnotation node) {
+        return false;
+    }
+
+    @Override
+    public boolean visit(SingleMemberAnnotation node) {
+        return false;
+    }
+
+    // ---- Invocation and Reference ----
+
+    /**
+     * A call: the Invocation, once the receiver has been visited. A type name as receiver ({@code Foo.m()}) is a
+     * Reference to the type and the receiver of the Invocation. A call that does not resolve gives an Invocation only
+     * on a receiver of an unresolved type, to the stub the use made.
+     */
+    @Override
+    public void endVisit(MethodInvocation node) {
+        Expression receiver = node.getExpression();
+        if (receiver != null && namesType(receiver)) {
+            associations.reference(currentBehaviour(), (Name) receiver, anchors);
+        }
+        IMethodBinding method = node.resolveMethodBinding();
+        if (method != null) {
+            invoke(method, receiver == null ? null : receiverOf(receiver), node);
+        } else if (receiver != null) {
+            unresolvedInvocation(node, receiver);
+        }
+    }
+
+    /** {@code super.m()}: an Access to {@code super}, which is the receiver of the Invocation. */
+    @Override
+    public boolean visit(SuperMethodInvocation node) {
+        super.visit(node);
+        accessToKeyword(SUPER, keyword(node.getQualifier(), node));
+        return true;
+    }
+
+    /** The candidate is the method found from the superclass (the compiler's resolution). */
+    @Override
+    public void endVisit(SuperMethodInvocation node) {
+        IMethodBinding method = node.resolveMethodBinding();
+        if (method != null) { // designed value: null when the method does not resolve
+            invoke(method, implicitVariable(SUPER), node);
+        }
+    }
+
+    /** {@code this(...)}: the Invocation of the constructor, from {@code this} to the closing parenthesis; none receiver. */
+    @Override
+    public boolean visit(ConstructorInvocation node) {
+        invoke(node.resolveConstructorBinding(), null, node, () -> anchors.ofCall(node));
+        return true;
+    }
+
+    /** {@code super(...)} written: an Invocation of the constructor; the implicit {@code super()} is not one (G17). */
+    @Override
+    public boolean visit(SuperConstructorInvocation node) {
+        invoke(node.resolveConstructorBinding(), null, node, () -> anchors.ofCall(node));
+        return true;
+    }
+
+    /**
+     * {@code new X(...)}: a Reference to X (to the supertype written, for an anonymous class) and an Invocation of
+     * the constructor, anchored on the class name. {@code new C(args) { }} invokes the constructor of C;
+     * {@code new I() { }} (an interface) none (G42).
+     */
+    @Override
+    public boolean visit(ClassInstanceCreation node) {
+        org.eclipse.jdt.core.dom.Type written = node.getType();
+        associations.reference(currentBehaviour(), written, anchors);
+        IMethodBinding constructor = node.resolveConstructorBinding();
+        boolean anonymous = node.getAnonymousClassDeclaration() != null;
+        if (constructor != null) {
+            if (!anonymous) {
+                invoke(constructor, null, node, () -> anchors.ofNode(written));
+            } else if (!written.resolveBinding().isInterface()) {
+                IMethodBinding invoked = superConstructor(constructor);
+                if (invoked != null) { // designed value: none when the superclass has no declared constructor
+                    invoke(invoked, null, node, () -> anchors.ofNode(written));
+                }
+            }
+        } else if (!anonymous) {
+            String owner = ReferencedTypesVisitor.unresolvedCreated(node);
+            if (owner != null) { // designed value: null when the type is not an unresolved simple type
+                String name = ReferencedTypesVisitor.simpleName(owner);
+                String signature = ReferencedTypesVisitor.callSignature(name, node.arguments());
+                members.unresolvedMethod(owner, name, signature, false);
+                associations.unresolvedInvocation(currentBehaviour(), null, owner, signature,
+                        () -> anchors.ofNode(written));
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The constructor of the superclass that an anonymous class passes its arguments to: JDT gives the anonymous
+     * class its own constructor, with the same parameters. Null if the superclass declares no such constructor (the
+     * default constructor has no entity).
+     */
+    private static IMethodBinding superConstructor(IMethodBinding anonymousConstructor) {
+        ITypeBinding[] parameters = anonymousConstructor.getParameterTypes();
+        for (IMethodBinding each : anonymousConstructor.getDeclaringClass().getSuperclass().getDeclaredMethods()) {
+            if (each.isConstructor() && !each.isDefaultConstructor() && sameTypes(each.getParameterTypes(), parameters)) {
+                return each;
+            }
+        }
+        return null;
+    }
+
+    private static boolean sameTypes(ITypeBinding[] left, ITypeBinding[] right) {
+        if (left.length != right.length) {
+            return false;
+        }
+        for (int i = 0; i < left.length; i++) {
+            if (!left[i].getErasure().isEqualTo(right[i].getErasure())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** {@code Foo.class}: a Reference to the type, anchored on it as written. */
+    @Override
+    public boolean visit(TypeLiteral node) {
+        associations.reference(currentBehaviour(), node.getType(), anchors);
+        return true;
+    }
+
+    private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node) {
+        invoke(method, receiver, node, () -> anchors.ofNode(node));
+    }
+
+    /**
+     * The Invocation of the method the compiler resolved; none when the binding is missing, when the method has no
+     * entity (the default constructor G17, {@code values()} / {@code valueOf} of an enum, a method of an array or a
+     * record).
+     */
+    private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node,
+            Supplier<IndexedFileAnchor> anchor) {
+        if (method != null && hasEntity(method)) { // designed value: null when the call does not resolve
+            associations.invocation(currentBehaviour(), receiver, members.method(method), anchor);
+        }
+    }
+
+    private static boolean hasEntity(IMethodBinding method) {
+        ITypeBinding owner = method.getDeclaringClass();
+        boolean enumMethod = owner.isEnum() && owner.isFromSource() && !method.getMethodDeclaration().isConstructor()
+                && (method.getName().equals("values") || method.getName().equals("valueOf"));
+        return !owner.isArray() && TypeResolver.hasEntity(owner) && !method.isDefaultConstructor() && !enumMethod;
+    }
+
+    /** The receiver as written: a variable, {@code this}, {@code super}, the type of {@code Foo.m()}; none for a call result or a cast. */
+    private TInvocationsReceiver receiverOf(Expression receiver) {
+        return switch (receiver) {
+            case ThisExpression ignored -> implicitVariable(THIS);
+            case SuperFieldAccess access -> (TInvocationsReceiver) accessibleOrNull(access.resolveFieldBinding());
+            case FieldAccess access -> (TInvocationsReceiver) accessibleOrNull(access.resolveFieldBinding());
+            case Name name when name.resolveBinding() instanceof IVariableBinding variable ->
+                    (TInvocationsReceiver) accessible(variable);
+            case Name name when name.resolveBinding() instanceof ITypeBinding type && TypeResolver.hasEntity(type) ->
+                    types.entityOf(type) instanceof TInvocationsReceiver typeReceiver ? typeReceiver : null;
+            default -> null;
+        };
+    }
+
+    private TAccessible accessibleOrNull(IVariableBinding binding) {
+        return binding == null ? null : accessible(binding);
+    }
+
+    /** A call on an unresolved type: the Invocation of the stub the use made, through a variable or the type name. */
+    private void unresolvedInvocation(MethodInvocation node, Expression receiver) {
+        String owner = TypeResolver.unresolvedOwner(receiver);
+        if (owner != null) { // designed value: null when the receiver has no unresolved type
+            String name = node.getName().getIdentifier();
+            String signature = ReferencedTypesVisitor.callSignature(name, node.arguments());
+            boolean classSide = TypeResolver.namesUnresolvedType(receiver);
+            members.unresolvedMethod(owner, name, signature, classSide);
+            Supplier<TInvocationsReceiver> typeOrVariable = classSide
+                    ? () -> (TInvocationsReceiver) types.unresolvedType(owner)
+                    : receiverSupplier(receiverOf(receiver));
+            associations.unresolvedInvocation(currentBehaviour(), typeOrVariable, owner, signature,
+                    () -> anchors.ofNode(node));
+        }
+    }
+
+    private static Supplier<TInvocationsReceiver> receiverSupplier(TInvocationsReceiver receiver) {
+        return receiver == null ? null : () -> receiver;
+    }
+
+
     /** The variable a declaration made: by binding, by node when JDT gave none (a lambda parameter). */
-    private TTypedEntity variable(IVariableBinding binding, org.eclipse.jdt.core.dom.ASTNode declaration) {
+    private TTypedEntity variable(IVariableBinding binding, ASTNode declaration) {
         Variable variable = binding == null ? members.variableDeclaredBy(declaration) : members.variableOf(binding);
         return (TTypedEntity) variable;
     }

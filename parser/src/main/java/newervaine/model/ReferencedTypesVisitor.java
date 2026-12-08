@@ -138,12 +138,12 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         }
     }
 
-    private static String simpleName(String qualifiedName) {
+    static String simpleName(String qualifiedName) {
         return qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
     }
 
     /** {@code name(int, String)}: the argument types at the call site, {@code ?} when unknown. */
-    private static String callSignature(String name, List<?> arguments) {
+    static String callSignature(String name, List<?> arguments) {
         StringJoiner signature = new StringJoiner(", ", name + "(", ")");
         for (Object each : arguments) {
             ITypeBinding type = ((Expression) each).resolveTypeBinding();
@@ -269,15 +269,28 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the type is unresolved
             reference(constructor);
-        } else if (node.getType().resolveBinding() != null && node.getType().resolveBinding().isRecovered()
-                && node.getType() instanceof SimpleType type) {
-            String owner = type.getName() instanceof SimpleName simple
-                    ? TypeResolver.writtenName(simple)
-                    : type.getName().getFullyQualifiedName();
-            String name = simpleName(owner);
-            members.unresolvedMethod(owner, name, callSignature(name, node.arguments()), false);
+        } else {
+            String owner = unresolvedCreated(node);
+            if (owner != null) { // designed value: null when the created type is not an unresolved simple type
+                String name = simpleName(owner);
+                members.unresolvedMethod(owner, name, callSignature(name, node.arguments()), false);
+            }
         }
         return true;
+    }
+
+    /**
+     * The name ({@link TypeResolver#unresolved}) of the unresolved type a creation {@code new Unk(...)} creates, when
+     * JDT resolved no constructor for it; null otherwise.
+     */
+    static String unresolvedCreated(ClassInstanceCreation node) {
+        if (node.resolveConstructorBinding() == null && node.getType().resolveBinding() != null
+                && node.getType().resolveBinding().isRecovered() && node.getType() instanceof SimpleType type) {
+            return type.getName() instanceof SimpleName simple
+                    ? TypeResolver.writtenName(simple)
+                    : type.getName().getFullyQualifiedName();
+        }
+        return null;
     }
 
     /** The constructor of a library superclass called by {@code super(...)}. */

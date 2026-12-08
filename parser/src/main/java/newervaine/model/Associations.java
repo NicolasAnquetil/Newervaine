@@ -14,16 +14,21 @@ import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
+import org.moosetechnology.model.famix.famixjavaentities.Access;
 import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
 import org.moosetechnology.model.famix.famixjavaentities.Import;
 import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
+import org.moosetechnology.model.famix.famixjavaentities.Invocation;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
+import org.moosetechnology.model.famix.famixjavaentities.Reference;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixtraits.TAccessible;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
 import org.moosetechnology.model.famix.famixtraits.TImportable;
+import org.moosetechnology.model.famix.famixtraits.TInvocationsReceiver;
 import org.moosetechnology.model.famix.famixtraits.TWithImports;
 import org.moosetechnology.model.famix.famixtraits.TThrowable;
 import org.moosetechnology.model.famix.famixtraits.TType;
@@ -33,10 +38,12 @@ import org.moosetechnology.model.famix.famixtraits.TWithInheritances;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * Purpose: creates the structural associations of the model (Inheritance, Implementation, EntityTyping, Import)
- * and the exception relations of the methods, from the types as written in the source.
+ * Purpose: creates the associations of the model (Inheritance, Implementation, EntityTyping, Import, Access,
+ * Invocation, Reference) and the exception relations of the methods, from the types and expressions as written in the
+ * source.
  * Collaborators: {@link AssociationVisitor} calls it for each construct; {@link TypeResolver} gives the entity of a
  * type; {@link SourceAnchors} the anchor (the type as written); {@link ModelBuilder} owns the one instance and calls
  * {@link #createDeferred()} from {@code finish()}.
@@ -45,19 +52,104 @@ import java.util.function.Consumer;
  * {@link #createDeferred()}. A parameterized use ({@code Box<Integer>}) gives the plain association to the generic
  * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
  * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
- * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}.
- * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #declaredException}, {@link #caughtException},
+ * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}. An Access,
+ * Invocation or Reference is created only when its target exists as an entity: a variable or method that has none (an
+ * array {@code length}, the default constructor, a member of a record) gives no association; the stubs of the
+ * members of an unresolved type are looked up at the end of the run, like the unresolved types. An anchor is made when
+ * the association is, never for one that is not created.
+ * Main API: {@link #access}, {@link #invocation}, {@link #reference}, {@link #unresolvedAccess},
+ * {@link #unresolvedInvocation}, {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #declaredException}, {@link #caughtException},
  * {@link #thrownException}, {@link #createDeferred()}.
  */
 final class Associations {
 
     private final FamixModel model;
     private final TypeResolver types;
+    private final MemberResolver members;
     private final List<Runnable> deferred = new ArrayList<>();
 
-    Associations(FamixModel model, TypeResolver types) {
+    Associations(FamixModel model, TypeResolver types, MemberResolver members) {
         this.model = model;
         this.types = types;
+        this.members = members;
+    }
+
+    /**
+     * The Access of a behaviour to a variable, anchored on the name of the variable at its use. A read has
+     * {@code isWrite} false (an unset one would mean unknown, docs/entities/Access.md); a compound assignment or an
+     * increment is one write Access (the metamodel cannot mark both).
+     */
+    void access(Method accessor, TAccessible variable, Supplier<IndexedFileAnchor> anchor, boolean isWrite) {
+        Access access = new Access();
+        access.setAccessor(accessor);
+        access.addCandidates(variable);
+        access.setIsWrite(isWrite);
+        access.setSourceAnchor(anchor.get());
+        model.repository().add(access);
+    }
+
+    /** The Access to the stub of a field of an unresolved type ({@code x.field}, {@code Bar.CONST}), made at the end of the run. */
+    void unresolvedAccess(Method accessor, String owner, String field, Supplier<IndexedFileAnchor> anchor,
+            boolean isWrite) {
+        deferred.add(() -> access(accessor, members.unresolvedAttributeStub(owner, field), anchor, isWrite));
+    }
+
+    /**
+     * The Invocation of a method (or constructor), the one candidate. The receiver is the one written; none for a
+     * call without receiver ({@code m()}) and for a constructor call.
+     * @param receiver the variable or type the message is sent to, null when none is written
+     */
+    void invocation(Method sender, TInvocationsReceiver receiver, Method candidate, Supplier<IndexedFileAnchor> anchor) {
+        Invocation invocation = new Invocation();
+        invocation.setSender(sender);
+        if (receiver != null) { // designed value: no receiver for m() and new X()
+            invocation.setReceiver(receiver);
+        }
+        invocation.setSignature(candidate.getSignature());
+        invocation.addCandidates(candidate);
+        invocation.setSourceAnchor(anchor.get());
+        model.repository().add(invocation);
+    }
+
+    /**
+     * The Invocation of a method of an unresolved type, made at the end of the run: the candidate is the stub the
+     * use made ({@link MemberResolver#unresolvedMethod}), the signature its own (name and argument types at the call
+     * site).
+     * @param receiver the receiver, a supplier because the stub of an unresolved type exists only at the end; null
+     *     when none is written
+     */
+    void unresolvedInvocation(Method sender, Supplier<TInvocationsReceiver> receiver, String owner, String signature,
+            Supplier<IndexedFileAnchor> anchor) {
+        deferred.add(() -> invocation(sender, receiver == null ? null : receiver.get(),
+                members.unresolvedMethodStub(owner, signature), anchor));
+    }
+
+    /** The Reference of a behaviour to the type written (as a creation or a class literal), anchored on it. */
+    void reference(Method referencer, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> reference(referencer, entity, () -> anchors.ofNode(written)));
+    }
+
+    /**
+     * The Reference of a behaviour to the type a name stands for, used as an expression ({@code Foo.m()},
+     * {@code Foo.CONST}), anchored on the name as written. A name JDT could not resolve is the stub of the
+     * unresolved type, found at the end of the run.
+     */
+    void reference(Method referencer, Name named, SourceAnchors anchors) {
+        if (named.resolveBinding() instanceof ITypeBinding type && !type.isRecovered()) {
+            target(type, entity -> reference(referencer, entity, () -> anchors.ofNode(named)));
+        } else {
+            String owner = TypeResolver.unresolvedOwner(named);
+            types.unresolved(owner, TypeResolver.UseKind.CLASS);
+            deferred.add(() -> reference(referencer, types.unresolvedType(owner), () -> anchors.ofNode(named)));
+        }
+    }
+
+    private void reference(Method referencer, Type referred, Supplier<IndexedFileAnchor> anchor) {
+        Reference reference = new Reference();
+        reference.setReferencer(referencer);
+        reference.setReferredEntity(referred);
+        reference.setSourceAnchor(anchor.get());
+        model.repository().add(reference);
     }
 
     /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes()}. */

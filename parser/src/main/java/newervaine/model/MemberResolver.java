@@ -67,6 +67,9 @@ public final class MemberResolver {
     private final Map<String, AnnotationTypeAttribute> annotationTypeAttributes = new HashMap<>();
     private final Map<String, UnresolvedMember> unresolvedMembers = new LinkedHashMap<>();
     private final Map<String, Initializer> fieldInitializers = new HashMap<>();
+    /** The stubs {@link #createUnresolvedMembers()} made, by (type name, signature) or (type name, field name). */
+    private final Map<String, Method> unresolvedMethodStubs = new HashMap<>();
+    private final Map<String, Attribute> unresolvedAttributeStubs = new HashMap<>();
 
     public MemberResolver(FamixModel model, TypeResolver types) {
         this.model = model;
@@ -303,6 +306,7 @@ public final class MemberResolver {
             attribute.setIsClassSide(use.classSide);
             attribute.setParentType((TWithAttributes) owner);
             model.repository().add(attribute);
+            unresolvedAttributeStubs.put(use.typeName + "." + use.name, attribute);
         } else {
             Method method = new Method();
             method.setName(use.name);
@@ -311,7 +315,18 @@ public final class MemberResolver {
             method.setIsClassSide(use.classSide);
             method.setParentType((TWithMethods) owner);
             model.repository().add(method);
+            unresolvedMethodStubs.put(use.typeName + "#" + use.signature, method);
         }
+    }
+
+    /** The stub of a method of an unresolved type, as {@link #unresolvedMethod} recorded it; after {@link #createUnresolvedMembers()}. */
+    Method unresolvedMethodStub(String typeName, String signature) {
+        return unresolvedMethodStubs.get(typeName + "#" + signature);
+    }
+
+    /** The stub of a field of an unresolved type, as {@link #unresolvedAttribute} recorded it; after {@link #createUnresolvedMembers()}. */
+    Attribute unresolvedAttributeStub(String typeName, String name) {
+        return unresolvedAttributeStubs.get(typeName + "." + name);
     }
 
     /** {@code name(Type, Type...)}: the signature of a method declaration binding. */
