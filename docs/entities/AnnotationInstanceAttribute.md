@@ -36,6 +36,24 @@ What the metamodel offers:
   `'c'` (decision on #18).
 - Its `sourceAnchor` covers the element-value pair, `timeout = 500`
   (decision on #18).
+- Enum constants, class literals and arrays (decisions on #18):
+  - an enum constant (`RetentionPolicy.RUNTIME`) is an [Access](Access.md)
+    from the [AnnotationInstance](AnnotationInstance.md) to the
+    [EnumValue](EnumValue.md), and `value` holds that Access;
+  - a class literal (`MySerializer.class`) is a [Reference](Reference.md)
+    from the AnnotationInstance to the [Type](Type.md), and `value` holds
+    that Reference;
+  - an array (`{ElementType.METHOD, ElementType.TYPE}`) is a collection of
+    these values (strings, Accesses, References), in source order.
+
+## Metamodel corrections needed
+
+These decisions need two changes to the metamodel as VerveineJ declares it:
+
+- `value` declared `Object`, as Famix declares it, instead of `String`.
+- `AnnotationInstance` the source of an Access or a Reference: it uses
+  neither `TWithAccesses` nor `TWithReferences`
+  ([moosetechnology/Famix#1163](https://github.com/moosetechnology/Famix/issues/1163)).
 
 ## Hierarchy
 
@@ -74,5 +92,4 @@ From [TSourceEntity](../traits/TSourceEntity.md), through
 
 ## Open questions
 
-- What does `value` hold, and in which format, for an element value that is
-  an array, an enum constant or a class literal?
+None.

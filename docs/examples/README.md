@@ -58,5 +58,4 @@ The order of associations (`previous` / `next`) is not written.
 
 ## Still open
 
-- The format of `value` for an array, an enum constant or a class literal. See the open question of
-  [AnnotationInstanceAttribute](../entities/AnnotationInstanceAttribute.md). No example holds one yet.
+None: every open question of #18 is decided.
