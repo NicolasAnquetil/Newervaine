@@ -24,7 +24,8 @@ import java.util.List;
  * Main API: {@code main(String...)}; {@link #run}; {@link #parseArguments(String[])} turns the command line into {@link Options}.
  * Command line: {@code --source <dir>} (repeatable), {@code --classpath <path>} (path-separated jars and
  * directories), {@code --java <level>} (default 21), {@code --format json|mse} (default json),
- * {@code --output <file>}.
+ * {@code --output <file>}, {@code --root <dir>} (project root, default the current directory; the file names
+ * of source anchors are relative to it; every source directory must be under it).
  */
 public final class Main {
 
@@ -63,6 +64,7 @@ public final class Main {
         String level = Options.DEFAULT_JAVA_LEVEL;
         String format = Options.DEFAULT_FORMAT;
         Path output = null;
+        Path root = Path.of("").toAbsolutePath();
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             if (i + 1 >= args.length) {
@@ -81,12 +83,16 @@ public final class Main {
                 case "--java" -> level = value;
                 case "--format" -> format = value;
                 case "--output" -> output = Path.of(value);
+                case "--root" -> root = Path.of(value).toAbsolutePath().normalize();
                 default -> throw usage("unknown option " + option);
             }
         }
         for (Path source : sources) {
             if (!Files.isDirectory(source)) {
                 throw usage("source directory not found: " + source);
+            }
+            if (!source.toAbsolutePath().normalize().startsWith(root)) {
+                throw usage("source directory " + source + " is not under the root " + root);
             }
         }
         if (!JavaCore.getAllVersions().contains(level)) {
@@ -98,12 +104,12 @@ public final class Main {
         if (output == null) {
             throw usage("--output is required");
         }
-        return new Options(sources, classpath, level, format, output);
+        return new Options(sources, classpath, level, format, output, root);
     }
 
     private static IllegalArgumentException usage(String problem) {
         return new IllegalArgumentException(problem
                 + "\nusage: --source <dir> [--source <dir>...] [--classpath <path>] [--java <level>]"
-                + " [--format json|mse] --output <file>");
+                + " [--format json|mse] [--root <dir>] --output <file>");
     }
 }

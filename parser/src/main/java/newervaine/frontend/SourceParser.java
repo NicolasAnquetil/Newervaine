@@ -48,15 +48,27 @@ public final class SourceParser {
                     return; // a module declaration is not in any package
                 }
                 reportErrors(sourceFilePath, unit);
-                builder.visit(unit);
+                Path file = Path.of(sourceFilePath);
+                try {
+                    builder.visit(unit, file, fileNameRelativeToRoot(file));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
             }
         }, null);
+        builder.finish();
+    }
+
+    /** Path of a file relative to the project root, with {@code /} separators. */
+    private String fileNameRelativeToRoot(Path file) {
+        return options.root().toAbsolutePath().normalize().relativize(file.normalize()).toString().replace('\\', '/');
     }
 
     private ASTParser newParser() {
         ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
         parser.setKind(ASTParser.K_COMPILATION_UNIT);
         parser.setResolveBindings(true);
+        parser.setBindingsRecovery(true);
         parser.setCompilerOptions(compilerOptions(options.javaLevel()));
         String[] sourceDirs = options.sourceDirs().stream().map(Path::toString).toArray(String[]::new);
         parser.setEnvironment(options.classpath().toArray(String[]::new), sourceDirs, utf8(sourceDirs.length), true);

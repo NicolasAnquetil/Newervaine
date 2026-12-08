@@ -38,8 +38,9 @@ class WritersTest {
         String mse = new String(write("mse"), StandardCharsets.UTF_8);
         Repository readBack = new Repository(FamixModel.metamodel());
         readBack.importMSE(mse);
-        assertEquals(1, readBack.all(Package.class).size());
-        assertEquals("util", readBack.all(Package.class).iterator().next().getName());
+        // util (analysed), java, lang (java.lang) and util (java.util): the last three are stubs
+        assertEquals(4, readBack.all(Package.class).size());
+        assertEquals(2, readBack.all(Package.class).stream().filter(p -> p.getName().equals("util")).count());
         assertEquals(1, readBack.all(SourceLanguage.class).size());
     }
 
@@ -55,13 +56,16 @@ class WritersTest {
         JsonNode root = new ObjectMapper().readTree(write("json"));
         assertTrue(root.isArray());
         boolean foundPackage = false;
+        boolean foundStubType = false;
         for (JsonNode element : root) {
             assertTrue(element.get("FM3").asText().startsWith("Famix-Java-Entities."));
             if (element.get("FM3").asText().equals("Famix-Java-Entities.Package")) {
-                assertEquals("util", element.get("name").asText());
-                foundPackage = true;
+                foundPackage |= element.get("name").asText().equals("util");
             }
+            foundStubType |= element.get("FM3").asText().equals("Famix-Java-Entities.ParametricInterface")
+                    && element.get("isStub").asBoolean();
         }
         assertTrue(foundPackage);
+        assertTrue(foundStubType);
     }
 }

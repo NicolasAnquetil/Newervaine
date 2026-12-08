@@ -28,7 +28,8 @@ class MainTest {
 
     private String[] args(String... more) throws IOException {
         Files.createDirectories(dir.resolve("src"));
-        String[] base = {"--source", dir.resolve("src").toString(), "--output", dir.resolve("out").toString()};
+        String[] base = {"--source", dir.resolve("src").toString(), "--output", dir.resolve("out").toString(),
+                "--root", dir.toString()};
         String[] all = new String[base.length + more.length];
         System.arraycopy(base, 0, all, 0, base.length);
         System.arraycopy(more, 0, all, base.length, more.length);
@@ -49,6 +50,21 @@ class MainTest {
         assertEquals(List.of(), o.classpath());
         assertEquals(List.of(dir.resolve("src")), o.sourceDirs());
         assertEquals(dir.resolve("out"), o.output());
+        assertEquals(dir, o.root());
+    }
+
+    @Test
+    void rootDefaultsToTheCurrentDirectory() throws IOException {
+        Path cwd = Path.of("").toAbsolutePath();
+        Options o = Main.parseArguments(new String[] {"--source", ".", "--output", "o"});
+        assertEquals(cwd, o.root());
+    }
+
+    @Test
+    void sourceOutsideTheRootIsAUsageError() throws IOException {
+        Files.createDirectories(dir.resolve("src"));
+        assertUsageError("not under the root", "--source", dir.resolve("src").toString(), "--output", "o",
+                "--root", dir.resolve("elsewhere").toString());
     }
 
     @Test
@@ -70,7 +86,7 @@ class MainTest {
         assertUsageError("unknown Java level 99", args("--java", "99"));
         assertUsageError("source directory not found", "--source", dir.resolve("nope").toString(), "--output", "o");
         assertUsageError("at least one --source", "--output", "o");
-        assertUsageError("--output is required", "--source", dir.toString());
+        assertUsageError("--output is required", "--source", dir.toString(), "--root", dir.toString());
     }
 
     @Test

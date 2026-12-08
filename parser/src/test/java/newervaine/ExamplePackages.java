@@ -28,7 +28,7 @@ final class ExamplePackages {
     static FamixModel parse(Path sourceDir) throws IOException {
         FamixModel model = new FamixModel();
         Options options = new Options(List.of(sourceDir), List.of(), Options.DEFAULT_JAVA_LEVEL,
-                Options.DEFAULT_FORMAT, Path.of("unused"));
+                Options.DEFAULT_FORMAT, Path.of("unused"), sourceDir);
         new SourceParser(options).parseInto(model);
         return model;
     }

@@ -3,27 +3,50 @@ package newervaine.model;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.PackageDeclaration;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * Purpose: turns JDT CompilationUnits into FamixJava entities in a {@link FamixModel}.
- * Collaborators: {@link newervaine.frontend.SourceParser} calls it once per unit; writes into {@link FamixModel}.
- * Scope of this slice: only Packages, from package declarations (an unit without declaration is in the
- * default package).
- * Main API: {@link #visit(CompilationUnit)}.
+ * Collaborators: {@link newervaine.frontend.SourceParser} calls it once per unit; writes into {@link FamixModel};
+ * delegates to {@link TypeResolver} (binding to type entity, stubs), {@link TypeDeclarationVisitor} (declared
+ * types and their anchors), {@link ReferencedTypesVisitor} (stubs for the referenced library types) and
+ * {@link SourceAnchors}.
+ * Invariants: one {@link TypeResolver} for the whole model, so a type has one entity across units.
+ * Scope of this slice: Packages, types (declared and stubs) and the anchors of declared types; methods,
+ * attributes and associations come later.
+ * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
 
     private final FamixModel model;
+    private final TypeResolver types;
 
     public ModelBuilder(FamixModel model) {
         this.model = model;
+        this.types = new TypeResolver(model);
     }
 
-    public void visit(CompilationUnit unit) {
+    /**
+     * @param file the source file of the unit
+     * @param fileName its path relative to the project root, with {@code /} separators
+     */
+    public void visit(CompilationUnit unit, Path file, String fileName) throws IOException {
         PackageDeclaration declaration = unit.getPackage();
         if (declaration == null) {
             model.defaultPackage();
         } else {
             model.packageNamed(declaration.getName().getFullyQualifiedName());
         }
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        unit.accept(new TypeDeclarationVisitor(types, new SourceAnchors(model, fileName, text)));
+        unit.accept(new ReferencedTypesVisitor(types));
+    }
+
+    /** To call once after the last unit: creates the stubs of the unresolved types, whose kind needs all their uses. */
+    public void finish() {
+        types.createUnresolvedTypes();
     }
 }
