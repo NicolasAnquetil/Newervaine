@@ -5,6 +5,7 @@ import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnnotationTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
@@ -18,7 +19,7 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
  * {@link SourceAnchors} builds the anchor; {@link ModelBuilder} runs it on each unit.
  * Invariants: one anchor per declared type, from the first modifier or annotation (Javadoc excluded) to the
  * closing brace; for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
- * brace. A record, which the metamodel has no entity for, is a Class.
+ * brace. A record (and everything inside it) gets no entity: one warning on stderr per record.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class TypeDeclarationVisitor extends ASTVisitor {
@@ -46,9 +47,13 @@ final class TypeDeclarationVisitor extends ASTVisitor {
         return declared(node);
     }
 
+    /** No entity for a record, nor for its members: the metamodel has no Record (decision on #19). */
     @Override
     public boolean visit(RecordDeclaration node) {
-        return declared(node);
+        int line = ((CompilationUnit) node.getRoot()).getLineNumber(node.getStartPosition());
+        System.err.println(anchors.fileName() + ":" + line + ": record " + node.getName().getIdentifier()
+                + " is not represented (out of scope until Record is added to Famix)");
+        return false;
     }
 
     @Override

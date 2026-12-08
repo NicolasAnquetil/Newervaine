@@ -48,6 +48,10 @@ final class SourceAnchors {
         return Character.isSurrogate(c) ? 2 : 3;
     }
 
+    String fileName() {
+        return fileName;
+    }
+
     /** The anchor of a declaration: from its first modifier or annotation (else its first token, Javadoc excluded) to its end. */
     IndexedFileAnchor ofDeclaration(BodyDeclaration declaration) {
         return ofRange(declarationStart(declaration), end(declaration));
