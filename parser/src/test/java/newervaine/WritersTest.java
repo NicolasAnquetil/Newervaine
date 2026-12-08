@@ -1,0 +1,67 @@
+package newervaine;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import ch.akuhn.fame.Repository;
+import newervaine.model.FamixModel;
+import newervaine.output.ModelWriter;
+import org.junit.jupiter.api.Test;
+import org.moosetechnology.model.famix.famixjavaentities.Package;
+import org.moosetechnology.model.famix.famixjavaentities.SourceLanguage;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Purpose: the JSON and MSE writers produce output that can be read back. MSE is imported with Fame's
+ * importer into a bare repository with the metamodel; JSON is parsed and  checked for the FM3 names and the package name.
+ * Output is deterministic: two runs on the same input give the same bytes (Fame exports false booleans as
+ * absent, so isStub=false is not in the output; Moose reads absence as false).
+ * Collaborators: {@link ExamplePackages}, {@link ModelWriter}.
+ */
+class WritersTest {
+
+    private static byte[] write(String format) throws IOException {
+        FamixModel model = ExamplePackages.parse(ExamplePackages.example("03-generics"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ModelWriter.forFormat(format).write(model.repository(), out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void mseIsReadBackByFame() throws IOException {
+        String mse = new String(write("mse"), StandardCharsets.UTF_8);
+        Repository readBack = new Repository(FamixModel.metamodel());
+        readBack.importMSE(mse);
+        assertEquals(1, readBack.all(Package.class).size());
+        assertEquals("util", readBack.all(Package.class).iterator().next().getName());
+        assertEquals(1, readBack.all(SourceLanguage.class).size());
+    }
+
+    @Test
+    void sameInputGivesIdenticalOutput() throws IOException {
+        for (String format : new String[] {"json", "mse"}) {
+            assertArrayEquals(write(format), write(format), format);
+        }
+    }
+
+    @Test
+    void jsonIsValidAndUsesFm3Names() throws IOException {
+        JsonNode root = new ObjectMapper().readTree(write("json"));
+        assertTrue(root.isArray());
+        boolean foundPackage = false;
+        for (JsonNode element : root) {
+            assertTrue(element.get("FM3").asText().startsWith("Famix-Java-Entities."));
+            if (element.get("FM3").asText().equals("Famix-Java-Entities.Package")) {
+                assertEquals("util", element.get("name").asText());
+                foundPackage = true;
+            }
+        }
+        assertTrue(foundPackage);
+    }
+}
