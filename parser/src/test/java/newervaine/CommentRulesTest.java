@@ -158,6 +158,21 @@ class CommentRulesTest {
     }
 
     @Test
+    void aCommentBetweenTheDeclaratorsOfAFieldIsOnTheFirstDeclarator() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    int a = 0 /* mid */, /* x */ b = 2; // after
+                    int /* type */ c;
+                }
+                """;
+        var model = parse(source);
+        assertEquals(List.of("Comment on Attribute A.a | /* mid */", "Comment on Attribute A.a | /* x */",
+                "Comment on Attribute A.c | /* type */", "Comment on Class A | // after"),
+                AnnotationRows.comments(model));
+    }
+
+    @Test
     void aJavadocOfSeveralDeclaratorsIsOnTheFirstAndAnOrphanJavadocIsAnyComment() throws IOException {
         String source = """
                 package p;
