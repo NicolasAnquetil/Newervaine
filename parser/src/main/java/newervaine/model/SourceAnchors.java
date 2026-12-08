@@ -6,7 +6,9 @@ import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Purpose: builds the {@link IndexedFileAnchor}s of one source file (docs/entities/IndexedFileAnchor.md).
@@ -16,7 +18,8 @@ import java.util.List;
  * one per compilation unit, the AST visitors use it.
  * Invariants: {@code fileName} is the path relative to the project root, with {@code /}
  * separators; {@code encoding} is always {@code UTF-8}; the text is the file as JDT parsed it.
- * Main API: {@link #ofDeclaration(BodyDeclaration)} (first modifier or annotation to the closing brace,
+ * Main API: {@link #lineCount(IndexedFileAnchor)} (the lines of the text of an anchor of this file),
+ * {@link #ofDeclaration(BodyDeclaration)} (first modifier or annotation to the closing brace,
  * Javadoc excluded), {@link #ofDeclarator}, {@link #ofSpan}, {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)}.
  */
 final class SourceAnchors {
@@ -28,6 +31,8 @@ final class SourceAnchors {
     private final String text;
     /** {@code bytesBefore[i]}: number of UTF-8 bytes of the {@code i} first chars of the text. */
     private final int[] bytesBefore;
+    /** The chars {start, end} (end exclusive) of each anchor made here, to count its lines. */
+    private final Map<IndexedFileAnchor, int[]> ranges = new IdentityHashMap<>();
 
     SourceAnchors(FamixModel model, String fileName, String text) {
         this.model = model;
@@ -112,7 +117,26 @@ final class SourceAnchors {
         anchor.setStartPos(bytesBefore[startChar] + 1);
         anchor.setEndPos(bytesBefore[endChar]);
         model.repository().add(anchor);
+        ranges.put(anchor, new int[] {startChar, endChar});
         return anchor;
+    }
+
+    /**
+     * The number of lines of the text of an anchor made by this object, blank lines included: its line breaks
+     * ({@code \n}, {@code \r\n} or a lone {@code \r}) plus one, the last line counted even without a line
+     * break at its end; a text that ends with a line break does not count an empty last line.
+     */
+    int lineCount(IndexedFileAnchor anchor) {
+        int[] range = ranges.get(anchor);
+        int lines = 1;
+        for (int i = range[0]; i < range[1]; i++) {
+            char c = text.charAt(i);
+            boolean lineBreak = c == '\n' || (c == '\r' && !(i + 1 < range[1] && text.charAt(i + 1) == '\n'));
+            if (lineBreak && i + 1 < range[1]) {
+                lines++;
+            }
+        }
+        return lines;
     }
 
     private static int end(ASTNode node) {

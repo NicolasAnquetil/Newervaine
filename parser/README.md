@@ -1,10 +1,10 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56, #58 and #60: the pipeline
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56, #58, #60 and #62: the pipeline
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
 and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
 Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference; the
-generics (TypeParameter, Parametric*, Concretization); the annotations and the comments. The metrics come later.
+generics (TypeParameter, Parametric*, Concretization); the annotations and the comments; the stored metrics (#62).
 
 ## Build and run
 
@@ -52,7 +52,7 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   `ReferencedTypesVisitor` (the library types referenced by names, variables, methods, primitive types, implicit
   superclasses; the stub methods and attributes), `SourceAnchors` (`IndexedFileAnchor`s: UTF-8 byte positions from 1,
   `endPos` inclusive), `DeclaredEntities` (the entity a declaration node declared), `AnnotationVisitor`
-  (AnnotationInstances and their attributes), `CommentAttacher` (Comments).
+  (AnnotationInstances and their attributes), `CommentAttacher` (Comments), `MetricsVisitor` (cyclomaticComplexity, numberOfStatements).
 - `output/`: `ModelWriter` interface, `JsonWriter`, `MseWriter` (Fame exporters). Add a format by implementing
   `ModelWriter` and registering it in `ModelWriter.forFormat`.
 - `src/test/resources/examples/0N-*`: Java sources of the worked examples in `../docs/examples`.
@@ -62,8 +62,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`), and the Access, Invocation and Reference rows
   (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`), the TypeParameters, the Parametric*
   rows and the Concretizations (`ExampleTypesTest`, `ExampleAssociationsTest`, `GenericsRulesTest`), the annotation
-  instances, their attributes and the comments (`ExampleAnnotationsTest`, `AnnotationRulesTest`, `CommentRulesTest`);
-  the stored metrics are for a later slice.
+  instances, their attributes and the comments (`ExampleAnnotationsTest`, `AnnotationRulesTest`, `CommentRulesTest`), the stored metrics
+  (`ExampleMetricsTest`, `MetricRulesTest`).
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -260,7 +260,7 @@ the points they leave open are the choices. No `previous` / `next`.
   an array.
 - Annotations are not visited by the association visitor, so a constant used as an annotation value, or as the
   default value of an annotation type member, makes no Access (see Annotations and comments, #1163). Enum constant arguments (`A(1)`) do not invoke the enum constructor: a documented gap (the pages do not say).
-- Not covered yet: the metrics. The Parametric variants (`ParametricInvocation`, `ParametricReference`) are in Generics.
+- The Parametric variants (`ParametricInvocation`, `ParametricReference`) are in Generics.
 
 ## Generics (#58)
 
@@ -361,6 +361,34 @@ decisions on #18); the points they leave open are the choices below. Made after 
 - Invalid source: the run goes on after source errors, so a few cases have a guard that the valid programs never reach:
   an annotation with no binding or an element that does not exist in its annotation type (`@A(5)` when `A` has no
   `value`, `@A(b = 1)` when `A` has no `b`) gives the instance and no attribute for that element (a test pins it).
+
+## Stored metrics (#62)
+
+The rules come from docs/metrics.md (decisions on #18) and the worked examples (their rows are the expected values);
+the points they leave open are the choices below. `numberOfConditionals` is never set.
+
+- `numberOfLinesOfCode`: the lines of the source anchor (`SourceAnchors.lineCount`: line breaks `\n`, `\r\n` or a lone
+  `\r` plus one; the last line counts without a line break after it), blank and comment lines included (Javadoc is
+  outside the anchor). Set on the types with an anchor (class, interface, exception, enum, anonymous class) and on the
+  methods, constructors and initialization blocks. Not set on: annotation types (the example shows none on `Retry`; the
+  enum is not in the examples and has it, like the other types), attributes, enum values, variables,
+  associations, comments, TypeParameters (the examples show it on types and methods only), nor on what has no
+  anchor: packages, the `<Initializer>` of the field initializers, stubs.
+- `cyclomaticComplexity` on methods and initialization blocks: 1 plus the number of `if` (an `else if` is another `if`),
+  `for`, enhanced `for`, `while`, `do`, `catch`, ternary `?:` and `case` labels of a switch statement or expression.
+  Choices: each `case` counts one, `default` none; `case 1: case 2:` is two labels, `case 1, 2 ->` one; `&&` and `||`
+  do not count (the page says if/while/for, the branches of the statements; classic McCabe would count them).
+  Abstract and interface methods: 1.
+- `numberOfStatements` on methods and initialization blocks: the JDT statements, nested ones included, except the
+  blocks (`{}` is not a statement) and the switch labels (`case`, `default`). So a labeled statement counts for two (the
+  label and the statement it labels), an empty `;` for one, a local class declaration for one, a `yield` for one. The
+  body of a switch rule written as an expression (`case 1 -> x = 1;`, `case 1 -> "a";`, JDT's implicit `yield`) counts
+  one, like `case 1: x = 1;` and an explicit `yield`. Abstract methods: 0.
+- Not counted in the enclosing method: what is inside a lambda (body or expression) and an anonymous class; the methods
+  of a local or anonymous class count for themselves. A local class declaration is one statement of the enclosing method.
+- The `<Initializer>` of the field initializers (and enum constants) has no metric: the example shows none on that row
+  (the brief said to decide; the example wins), and what the field initializers and the enum constants hold is counted
+  nowhere. An initialization block is a method with an anchor and its code: it has all three metrics.
 
 ## The jars in `libs/`
 
