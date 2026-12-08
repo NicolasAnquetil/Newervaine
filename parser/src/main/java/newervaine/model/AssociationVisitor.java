@@ -1,12 +1,23 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.AnnotationTypeMemberDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
+import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
+import org.eclipse.jdt.core.dom.UnionType;
+import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
+import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
+import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixjavaentities.Variable;
+import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 
 /**
  * Purpose: visits a compilation unit and creates the structural associations of its declarations: Inheritance and
@@ -22,6 +33,7 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
 final class AssociationVisitor extends MemberDeclarationVisitor {
 
     private final TypeResolver types;
+    private final MemberResolver members;
     private final SourceAnchors anchors;
     private final Associations associations;
 
@@ -29,6 +41,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
             Associations associations) {
         super(types, members, anchors);
         this.types = types;
+        this.members = members;
         this.anchors = anchors;
         this.associations = associations;
     }
@@ -95,5 +108,60 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (superclass != null) { // designed value: java.lang.Object, when analysed, has no superclass
             associations.inheritance(type, superclass);
         }
+    }
+
+    /** The return type types the method; a constructor has none (G10). {@code void} is the PrimitiveType void. */
+    @Override
+    public boolean visit(MethodDeclaration node) {
+        super.visit(node);
+        if (node.getReturnType2() != null) { // designed value: a constructor has no return type
+            associations.typing(members.method(node.resolveBinding()), node.getReturnType2(), anchors);
+        }
+        return true;
+    }
+
+    /**
+     * The type written types an attribute, a local variable (the type of a {@code var} is the inferred one, anchored
+     * on {@code var}). An implicitly typed lambda parameter has no written type: no typing.
+     */
+    @Override
+    public boolean visit(VariableDeclarationFragment node) {
+        super.visit(node);
+        org.eclipse.jdt.core.dom.Type written = switch (node.getParent()) {
+            case FieldDeclaration field -> field.getType();
+            case VariableDeclarationStatement statement -> statement.getType();
+            case VariableDeclarationExpression expression -> expression.getType();
+            default -> null; // designed value: an implicitly typed lambda parameter
+        };
+        if (written != null) {
+            associations.typing(variable(node.resolveBinding(), node), written, anchors);
+        }
+        return true;
+    }
+
+    /**
+     * A parameter, a catch or lambda parameter, a pattern variable. A multi-catch parameter ({@code A | B e}) has no
+     * single written type: no typing (its types are the caught exceptions).
+     */
+    @Override
+    public boolean visit(SingleVariableDeclaration node) {
+        super.visit(node);
+        if (!(node.getType() instanceof UnionType)) {
+            associations.typing(variable(node.resolveBinding(), node), node.getType(), anchors);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean visit(AnnotationTypeMemberDeclaration node) {
+        super.visit(node);
+        associations.typing(members.annotationTypeAttribute(node.resolveBinding()), node.getType(), anchors);
+        return true;
+    }
+
+    /** The variable a declaration made: by binding, by node when JDT gave none (a lambda parameter). */
+    private TTypedEntity variable(IVariableBinding binding, org.eclipse.jdt.core.dom.ASTNode declaration) {
+        Variable variable = binding == null ? members.variableDeclaredBy(declaration) : members.variableOf(binding);
+        return (TTypedEntity) variable;
     }
 }

@@ -7,11 +7,14 @@ import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
+import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
+import org.moosetechnology.model.famix.famixtraits.TType;
+import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithInheritances;
 
 import java.util.ArrayList;
@@ -30,7 +33,7 @@ import java.util.function.Consumer;
  * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
  * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
  * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}.
- * Main API: {@link #inheritance}, {@link #implementation}, {@link #createDeferred()}.
+ * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #createDeferred()}.
  */
 final class Associations {
 
@@ -76,6 +79,17 @@ final class Associations {
             implementation.setMyInterface((TImplementable) entity);
             implementation.setSourceAnchor(anchors.ofNode(written));
             model.repository().add(implementation);
+        });
+    }
+
+    /** The EntityTyping of a variable or of a method (its return type) to the type as written, which anchors it. */
+    void typing(TTypedEntity typedEntity, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> {
+            EntityTyping typing = new EntityTyping();
+            typing.setTypedEntity(typedEntity);
+            typing.setDeclaredType((TType) entity);
+            typing.setSourceAnchor(anchors.ofNode(written));
+            model.repository().add(typing);
         });
     }
 

@@ -92,4 +92,87 @@ class ExampleAssociationsTest {
                 "Implementation _Anonymous(Runnable) -> Runnable ui/Outer.java 280-287 UTF-8"),
                 "Inheritance", "Implementation");
     }
+
+    @Test
+    void typingsOfBasicClass() throws IOException {
+        String file = "shop/Counter.java";
+        check("01-basic-class", List.of(
+                "EntityTyping Attribute Counter.count -> int",
+                "EntityTyping Attribute Counter.label -> String",
+                "EntityTyping Parameter Counter.Counter(String).label -> String",
+                "EntityTyping Method Counter.next() -> int",
+                "EntityTyping Method Counter.describe() -> String"), List.of(
+                "EntityTyping Attribute Counter.count -> int " + file + " 51-53 UTF-8",
+                "EntityTyping Attribute Counter.label -> String " + file + " 84-89 UTF-8",
+                "EntityTyping Parameter Counter.Counter(String).label -> String " + file + " 118-123 UTF-8",
+                "EntityTyping Method Counter.next() -> int " + file + " 180-182 UTF-8",
+                "EntityTyping Method Counter.describe() -> String " + file + " 260-265 UTF-8"),
+                "EntityTyping");
+    }
+
+    @Test
+    void typingsOfInheritanceInterfaces() throws IOException {
+        String named = "zoo/Named.java";
+        String animal = "zoo/Animal.java";
+        check("02-inheritance-interfaces", List.of(
+                "EntityTyping Method Named.name() -> String",
+                "EntityTyping Method Animal.sound() -> String",
+                "EntityTyping Method Dog.name() -> String",
+                "EntityTyping Method Dog.sound() -> String"), List.of(
+                "EntityTyping Method Named.name() -> String " + named + " 44-49 UTF-8",
+                "EntityTyping Method Animal.sound() -> String " + animal + " 105-110 UTF-8",
+                "EntityTyping Method Dog.name() -> String " + animal + " 162-167 UTF-8",
+                "EntityTyping Method Dog.sound() -> String " + animal + " 229-234 UTF-8"),
+                "EntityTyping");
+    }
+
+    @Test
+    void typingsOfGenerics() throws IOException {
+        // E1, E3, E4, E5 are typed by a TypeParameter (T, R): none until the generics slice; E2 is a
+        // ParametricEntityTyping in the example: a plain EntityTyping to List until then
+        String file = "util/Box.java";
+        check("03-generics", List.of(
+                "EntityTyping Attribute Box.items -> List",
+                "EntityTyping Method Box.count() -> int"), List.of(
+                "EntityTyping Attribute Box.items -> List " + file + " 110-116 UTF-8",
+                "EntityTyping Method Box.count() -> int " + file + " 249-251 UTF-8"),
+                "EntityTyping");
+    }
+
+    @Test
+    void typingsOfAnnotationsExceptions() throws IOException {
+        String retry = "app/Retry.java";
+        String job = "app/Job.java";
+        check("04-annotations-exceptions", List.of(
+                "EntityTyping AnnotationTypeAttribute Retry.times -> int",
+                "EntityTyping AnnotationTypeAttribute Retry.reason -> String",
+                "EntityTyping Method Job.run() -> void",
+                "EntityTyping Method Job.work() -> void",
+                "EntityTyping LocalVariable Job.run().e -> IllegalStateException"), List.of(
+                "EntityTyping AnnotationTypeAttribute Retry.times -> int " + retry + " 45-47 UTF-8",
+                "EntityTyping AnnotationTypeAttribute Retry.reason -> String " + retry + " 62-67 UTF-8",
+                "EntityTyping Method Job.run() -> void " + job + " 80-83 UTF-8",
+                "EntityTyping Method Job.work() -> void " + job + " 250-253 UTF-8",
+                "EntityTyping LocalVariable Job.run().e -> IllegalStateException " + job + " 164-184 UTF-8"),
+                "EntityTyping");
+    }
+
+    @Test
+    void typingsOfLambdasInnerClasses() throws IOException {
+        String file = "ui/Outer.java";
+        check("05-lambdas-inner-classes", List.of(
+                "EntityTyping Attribute Outer.total -> int",
+                "EntityTyping Method Inner.bump() -> void",
+                "EntityTyping Method Outer.run() -> void",
+                "EntityTyping Method _Anonymous(Runnable).run() -> void",
+                "EntityTyping LocalVariable Outer.run().r -> Runnable",
+                "EntityTyping LocalVariable Outer.run().a -> Runnable"), List.of(
+                "EntityTyping Attribute Outer.total -> int " + file + " 47-49 UTF-8",
+                "EntityTyping Method Inner.bump() -> void " + file + " 114-117 UTF-8",
+                "EntityTyping Method Outer.run() -> void " + file + " 180-183 UTF-8",
+                "EntityTyping Method _Anonymous(Runnable).run() -> void " + file + " 312-315 UTF-8",
+                "EntityTyping LocalVariable Outer.run().r -> Runnable " + file + " 225-232 UTF-8",
+                "EntityTyping LocalVariable Outer.run().a -> Runnable " + file + " 263-270 UTF-8"),
+                "EntityTyping");
+    }
 }

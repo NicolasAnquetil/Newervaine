@@ -169,4 +169,107 @@ class AssociationRulesTest {
         assertEquals(sorted("Inheritance A -> Base", "Implementation A -> Api", "Inheritance B -> Other"),
                 rows(model, "Inheritance", "Implementation").stream().filter(r -> !r.endsWith("Object")).toList());
     }
+
+    @Test
+    void anArrayOrVarargsIsTypedByItsElementTypeAnchoredOnTheTypeAsWritten() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    int[] a;
+                    String[][] b;
+                    void m(int... rest) { }
+                    long c[];
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted(
+                "EntityTyping Attribute A.a -> int", "EntityTyping Attribute A.b -> String",
+                "EntityTyping Attribute A.c -> long", "EntityTyping Method A.m(int...) -> void",
+                "EntityTyping Parameter A.m(int...).rest -> int"), rows(model, "EntityTyping"));
+        assertEquals(sorted(
+                "EntityTyping Attribute A.a -> int p/A.java " + at(source, "int[]") + " UTF-8",
+                "EntityTyping Attribute A.b -> String p/A.java " + at(source, "String[][]") + " UTF-8",
+                "EntityTyping Attribute A.c -> long p/A.java " + at(source, "long") + " UTF-8",
+                "EntityTyping Method A.m(int...) -> void p/A.java " + at(source, "void") + " UTF-8",
+                "EntityTyping Parameter A.m(int...).rest -> int p/A.java " + at(source, "m(int", "int") + " UTF-8"),
+                anchors(model, "EntityTyping"));
+    }
+
+    @Test
+    void aVarVariableIsTypedByTheInferredTypeAnchoredOnVar() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    void m(java.util.List<String> xs) {
+                        var s = "a";
+                        var n = 1;
+                        var l = xs;
+                        for (var x : xs) { }
+                    }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("EntityTyping LocalVariable A.m(List<String>).s -> String",
+                "EntityTyping LocalVariable A.m(List<String>).n -> int",
+                "EntityTyping LocalVariable A.m(List<String>).l -> List",
+                "EntityTyping LocalVariable A.m(List<String>).x -> String",
+                "EntityTyping Parameter A.m(List<String>).xs -> List",
+                "EntityTyping Method A.m(List<String>) -> void"), rows(model, "EntityTyping"));
+        assertEquals("EntityTyping LocalVariable A.m(List<String>).s -> String p/A.java " + at(source, "var") + " UTF-8",
+                anchors(model, "EntityTyping").stream().filter(r -> r.contains(".s ")).findFirst().orElseThrow());
+    }
+
+    @Test
+    void aConstructorAnInitializerAndAnEnumValueHaveNoTyping() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    int x = 1;
+                    A() { }
+                    A(int a) { }
+                    static { }
+                }
+                enum E { ONE, TWO }
+                """);
+        assertEquals(sorted("EntityTyping Attribute A.x -> int", "EntityTyping Parameter A.A(int).a -> int"),
+                rows(model, "EntityTyping"));
+    }
+
+    @Test
+    void aMultiCatchParameterHasNoTypingAndAnImplicitLambdaParameterNeither() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    void m() {
+                        try { } catch (IllegalStateException | IllegalArgumentException e) { }
+                        java.util.function.Function<String, Integer> f = s -> 1;
+                        java.util.function.Function<String, Integer> g = (String t) -> 1;
+                    }
+                }
+                """);
+        assertEquals(sorted("EntityTyping LocalVariable A.m().f -> Function",
+                "EntityTyping LocalVariable A.m().g -> Function", "EntityTyping LocalVariable A.m().t -> String",
+                "EntityTyping Method A.m() -> void"), rows(model, "EntityTyping"));
+    }
+
+    @Test
+    void aDeclaratorEachHasItsTypingAndATypeVariableOrAnUnresolvedType() throws IOException {
+        String source = """
+                package p;
+                class A<T> {
+                    int a, b;
+                    T t;
+                    lib.Missing[] m;
+                    T get() { return t; }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("EntityTyping Attribute A.a -> int", "EntityTyping Attribute A.b -> int",
+                "EntityTyping Attribute A.m -> Missing"), rows(model, "EntityTyping"));
+        assertEquals(sorted(
+                "EntityTyping Attribute A.a -> int p/A.java " + at(source, "int") + " UTF-8",
+                "EntityTyping Attribute A.b -> int p/A.java " + at(source, "int") + " UTF-8",
+                "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8"),
+                anchors(model, "EntityTyping"));
+    }
 }
