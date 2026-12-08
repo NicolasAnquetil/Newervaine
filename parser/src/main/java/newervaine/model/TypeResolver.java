@@ -1,0 +1,222 @@
+package newervaine.model;
+
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.Modifier;
+import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
+import org.moosetechnology.model.famix.famixjavaentities.Enum;
+import org.moosetechnology.model.famix.famixjavaentities.Exception;
+import org.moosetechnology.model.famix.famixjavaentities.Interface;
+import org.moosetechnology.model.famix.famixjavaentities.Package;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricClass;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricInterface;
+import org.moosetechnology.model.famix.famixjavaentities.PrimitiveType;
+import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixtraits.TWithAnnotationTypes;
+import org.moosetechnology.model.famix.famixtraits.TWithTypes;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Purpose: the one place that turns a JDT type binding into a FamixJava type entity, declared or stub.
+ * Collaborators: {@link FamixModel} (repository and packages); used by the AST visitors
+ * ({@link TypeDeclarationVisitor}, {@link ReferencedTypesVisitor}); later slices ask it for the types of
+ * methods, attributes and associations.
+ * Invariants: one entity per type (docs/entities/Type.md): the lookup key is the binding key of the type
+ * declaration (so {@code Box<Integer>} and {@code Box} are the same entity), shared by declared and stub types;
+ * primitive types (including {@code void}) are keyed by name. A type from the analysed sources is declared (its
+ * entity gets visibility and modifiers from the binding, its anchor from {@link TypeDeclarationVisitor});
+ * any other is a stub: {@code isStub}, its real kind from the binding, its package nested and stub, no
+ * visibility, no modifiers. A primitive type is a stub without container.
+ * Type variables, captures and unresolved types have no entity here (type parameters come with the generics
+ * slice; JDT already reports the unresolved ones).
+ * Main API: {@link #entityOf(ITypeBinding)} (the entity of a type that has one), {@link #reference(ITypeBinding)}
+ * (makes sure the type, and the types it is built from, have their entity).
+ */
+public final class TypeResolver {
+
+    private static final String THROWABLE = "java.lang.Throwable";
+
+    private final FamixModel model;
+    private final Map<String, Type> types = new HashMap<>();
+
+    public TypeResolver(FamixModel model) {
+        this.model = model;
+    }
+
+    /**
+     * Makes sure the type of this binding has its entity: the element type of an array, the declaration of
+     * a parameterized type, its type arguments, the bound of a wildcard. Does nothing for bindings without entity.
+     */
+    public void reference(ITypeBinding binding) {
+        if (binding.isArray()) {
+            reference(binding.getElementType());
+        } else if (binding.isWildcardType()) {
+            if (binding.getBound() != null) { // an unbounded wildcard (designed value) has no bound
+                reference(binding.getBound());
+            }
+        } else if (hasEntity(binding)) {
+            for (ITypeBinding argument : binding.getTypeArguments()) {
+                reference(argument);
+            }
+            entityOf(binding);
+        }
+    }
+
+    /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */
+    public Type entityOf(ITypeBinding binding) {
+        ITypeBinding declaration = binding.getTypeDeclaration();
+        String key = declaration.isPrimitive() ? declaration.getName() : declaration.getKey();
+        Type existing = types.get(key);
+        if (existing != null) {
+            return existing;
+        }
+        Type created = declaration.isPrimitive() ? primitive(declaration) : create(declaration);
+        types.put(key, created);
+        model.repository().add(created);
+        return created;
+    }
+
+    private static boolean hasEntity(ITypeBinding binding) {
+        // an unresolved type has a recovered binding: JDT reported the error
+        return !binding.isTypeVariable() && !binding.isCapture() && !binding.isNullType() && !binding.isRecovered();
+    }
+
+    private static PrimitiveType primitive(ITypeBinding binding) {
+        PrimitiveType type = new PrimitiveType();
+        type.setName(binding.getName());
+        type.setIsStub(true);
+        return type;
+    }
+
+    private Type create(ITypeBinding binding) {
+        Type type = newEntity(binding);
+        type.setName(nameOf(binding));
+        if (!binding.isFromSource()) {
+            type.setIsStub(true);
+        }
+        setContainer(type, binding);
+        if (binding.isFromSource() && !binding.isAnonymous()) {
+            setVisibilityAndModifiers(type, binding);
+        }
+        return type;
+    }
+
+    /** The kind of the type: its real kind from the binding. */
+    private Type newEntity(ITypeBinding binding) {
+        if (binding.isAnnotation()) {
+            return new AnnotationType();
+        }
+        if (binding.isInterface()) {
+            return binding.isGenericType() ? new ParametricInterface() : new Interface();
+        }
+        if (binding.isEnum()) {
+            return new Enum();
+        }
+        if (isThrowable(binding)) {
+            return new Exception();
+        }
+        return binding.isGenericType() ? new ParametricClass() : new org.moosetechnology.model.famix.famixjavaentities.Class();
+    }
+
+    /** A class that is {@code java.lang.Throwable} or whose superclass chain reaches it (docs/entities/Exception.md). */
+    private static boolean isThrowable(ITypeBinding binding) {
+        for (ITypeBinding type = binding; type != null; type = type.getSuperclass()) {
+            if (THROWABLE.equals(type.getQualifiedName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code _Anonymous(Super)} for an anonymous class (decision on #18), the simple name otherwise. */
+    private static String nameOf(ITypeBinding binding) {
+        if (!binding.isAnonymous()) {
+            return binding.getName();
+        }
+        ITypeBinding[] interfaces = binding.getInterfaces();
+        ITypeBinding supertype = interfaces.length > 0 ? interfaces[0] : binding.getSuperclass();
+        return "_Anonymous(" + supertype.getTypeDeclaration().getName() + ")";
+    }
+
+    private void setContainer(Type type, ITypeBinding binding) {
+        if (binding.isMember()) {
+            setTypeContainer(type, entityOf(binding.getDeclaringClass()));
+        } else if (!binding.isLocal()) {
+            setPackage(type, binding);
+        }
+        // TODO methods (next slice): the typeContainer of a local or anonymous class (isLocal) is the
+        // enclosing method (docs/entities/Class.md, decision on #18); until Methods exist it stays unset.
+    }
+
+    /** Top-level type: both parentPackage and typeContainer are the package (decision on #18). */
+    private void setPackage(Type type, ITypeBinding binding) {
+        Package aPackage = packageOf(binding);
+        if (type instanceof AnnotationType annotationType) {
+            annotationType.setParentPackage(aPackage);
+            annotationType.setAnnotationTypesContainer(aPackage);
+        } else if (type instanceof Enum) {
+            // an Enum has no parentPackage: its container is typeContainer only
+            ((Enum) type).setTypeContainer(aPackage);
+        } else if (type instanceof Interface anInterface) {
+            anInterface.setParentPackage(aPackage);
+            anInterface.setTypeContainer(aPackage);
+        } else {
+            org.moosetechnology.model.famix.famixjavaentities.Class aClass =
+                    (org.moosetechnology.model.famix.famixjavaentities.Class) type;
+            aClass.setParentPackage(aPackage);
+            aClass.setTypeContainer(aPackage);
+        }
+    }
+
+    private Package packageOf(ITypeBinding binding) {
+        if (binding.getPackage().isUnnamed()) {
+            return model.defaultPackage();
+        }
+        String name = binding.getPackage().getName();
+        return binding.isFromSource() ? model.packageNamed(name) : model.stubPackageNamed(name);
+    }
+
+    /** Member type: its container is the enclosing type. */
+    private static void setTypeContainer(Type type, Type enclosing) {
+        if (type instanceof AnnotationType annotationType) {
+            annotationType.setAnnotationTypesContainer((TWithAnnotationTypes) enclosing);
+        } else {
+            ((TWithTypes) enclosing).addTypes(type);
+        }
+    }
+
+    private static void setVisibilityAndModifiers(Type type, ITypeBinding binding) {
+        int modifiers = binding.getModifiers();
+        String visibility = visibilityOf(modifiers);
+        if (type instanceof AnnotationType annotationType) {
+            annotationType.setVisibility(visibility);
+        } else if (type instanceof Enum anEnum) {
+            anEnum.setVisibility(visibility); // no isAbstract, isFinal nor isClassSide on an Enum
+        } else if (type instanceof Interface anInterface) {
+            anInterface.setVisibility(visibility);
+            anInterface.setIsFinal(Modifier.isFinal(modifiers));
+            anInterface.setIsClassSide(Modifier.isStatic(modifiers)); // no isAbstract on an Interface
+        } else {
+            org.moosetechnology.model.famix.famixjavaentities.Class aClass =
+                    (org.moosetechnology.model.famix.famixjavaentities.Class) type;
+            aClass.setVisibility(visibility);
+            aClass.setIsAbstract(Modifier.isAbstract(modifiers));
+            aClass.setIsFinal(Modifier.isFinal(modifiers));
+            aClass.setIsClassSide(Modifier.isStatic(modifiers));
+        }
+    }
+
+    private static String visibilityOf(int modifiers) {
+        if (Modifier.isPublic(modifiers)) {
+            return "public";
+        }
+        if (Modifier.isProtected(modifiers)) {
+            return "protected";
+        }
+        if (Modifier.isPrivate(modifiers)) {
+            return "private";
+        }
+        return "package";
+    }
+}

@@ -32,7 +32,9 @@ class PackageNestingTest {
         Files.writeString(dir.resolve("Z.java"), "class Z { }");
         FamixModel model = ExamplePackages.parse(dir);
 
-        assertEquals(Map.of("a", false, "a.b", false, "a.b.c", false, "<default-package>", false),
+        // java and java.lang: stub packages of Object, the implicit superclass
+        assertEquals(Map.of("a", false, "a.b", false, "a.b.c", false, "<default-package>", false,
+                        "java", true, "java.lang", true),
                 ExamplePackages.packagesOf(model));
         assertSame(model.packageNamed("a.b"), model.packageNamed("a.b.c").getParentPackage());
         assertNull(model.packageNamed("a").getParentPackage());

@@ -57,7 +57,7 @@ class SourceParserTest {
             System.setErr(saved);
         }
         assertTrue(err.toString().contains("Bad.java"), err.toString());
-        assertEquals(Map.of("bad", false, "good", false), ExamplePackagesAccess.packagesOf(model));
+        assertEquals(Map.of("bad", false, "good", false, "java", true, "java.lang", true), ExamplePackagesAccess.packagesOf(model));
     }
 
     @Test
@@ -65,7 +65,7 @@ class SourceParserTest {
         Files.writeString(dir.resolve("module-info.java"), "module m { }");
         Files.writeString(dir.resolve("P.java"), "package p; class P { }");
         FamixModel model = parse();
-        assertEquals(Map.of("p", false), ExamplePackagesAccess.packagesOf(model));
-        assertEquals(1, model.repository().all(Package.class).size());
+        assertEquals(Map.of("p", false, "java", true, "java.lang", true), ExamplePackagesAccess.packagesOf(model));
+        assertEquals(3, model.repository().all(Package.class).size());
     }
 }

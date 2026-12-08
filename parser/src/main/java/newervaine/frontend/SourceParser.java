@@ -48,9 +48,25 @@ public final class SourceParser {
                     return; // a module declaration is not in any package
                 }
                 reportErrors(sourceFilePath, unit);
-                builder.visit(unit);
+                Path file = Path.of(sourceFilePath);
+                try {
+                    builder.visit(unit, file, fileNameRelativeToSourceRoot(file));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
             }
         }, null);
+    }
+
+    /** Path of a file relative to the source directory that holds it, with {@code /} separators. */
+    private String fileNameRelativeToSourceRoot(Path file) {
+        for (Path dir : options.sourceDirs()) {
+            Path root = dir.toAbsolutePath();
+            if (file.startsWith(root)) {
+                return root.relativize(file).toString().replace('\\', '/');
+            }
+        }
+        throw new IllegalStateException(file + " is not under a source directory");
     }
 
     private ASTParser newParser() {

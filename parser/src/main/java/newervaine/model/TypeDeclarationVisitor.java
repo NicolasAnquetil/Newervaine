@@ -1,0 +1,67 @@
+package newervaine.model;
+
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnnotationTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.EnumDeclaration;
+import org.eclipse.jdt.core.dom.RecordDeclaration;
+import org.eclipse.jdt.core.dom.TypeDeclaration;
+import org.eclipse.jdt.core.dom.ASTVisitor;
+import org.moosetechnology.model.famix.famixjavaentities.Type;
+
+/**
+ * Purpose: visits the type declarations of a compilation unit (classes, interfaces, enums, annotation
+ * types, records, local classes, anonymous classes) and gives each declared type its source anchor.
+ * Collaborators: {@link TypeResolver} creates the entity (name, kind, visibility, modifiers, containers);
+ * {@link SourceAnchors} builds the anchor; {@link ModelBuilder} runs it on each unit.
+ * Invariants: one anchor per declared type, from the first modifier or annotation (Javadoc excluded) to the
+ * closing brace; for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
+ * brace. A record, which the metamodel has no entity for, is a Class.
+ * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
+ */
+final class TypeDeclarationVisitor extends ASTVisitor {
+
+    private final TypeResolver types;
+    private final SourceAnchors anchors;
+
+    TypeDeclarationVisitor(TypeResolver types, SourceAnchors anchors) {
+        this.types = types;
+        this.anchors = anchors;
+    }
+
+    @Override
+    public boolean visit(TypeDeclaration node) {
+        return declared(node);
+    }
+
+    @Override
+    public boolean visit(EnumDeclaration node) {
+        return declared(node);
+    }
+
+    @Override
+    public boolean visit(AnnotationTypeDeclaration node) {
+        return declared(node);
+    }
+
+    @Override
+    public boolean visit(RecordDeclaration node) {
+        return declared(node);
+    }
+
+    @Override
+    public boolean visit(AnonymousClassDeclaration node) {
+        ASTNode creation = node.getParent() instanceof ClassInstanceCreation ? node.getParent() : node;
+        Type type = types.entityOf(node.resolveBinding());
+        type.setSourceAnchor(anchors.ofNode(creation));
+        return true;
+    }
+
+    private boolean declared(AbstractTypeDeclaration node) {
+        Type type = types.entityOf(node.resolveBinding());
+        type.setSourceAnchor(anchors.ofDeclaration(node));
+        return true;
+    }
+}
