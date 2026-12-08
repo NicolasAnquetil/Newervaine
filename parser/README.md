@@ -86,16 +86,18 @@ Everything comes from the pages of `../docs`; the choices below are the points t
   a space is `Map<String, Integer>`); visibility from the modifiers, `public` for a non-private interface method;
   `isAbstract` for `abstract` and for an interface method without body; `isClassSide`, `isFinal`, `isSynchronized`;
   `kind` `default` for a default method, no other kind. A generic method is a ParametricMethod (its TypeParameters
-  come with the generics slice). The visibility is the one JDT gives: a constructor of an enum is `private` (JLS 8.9.2).
+  come with the generics slice). Implicit modifiers are those the language defines, as for interface members (G20):
+  a constructor of an enum is `private` (JLS 8.9.2).
 - `<Initializer>`: at most one static and one instance per type, created at the first field initializer of that
   kind; no anchor, no visibility, signature `<Initializer>()`. An initialization block is its own Initializer
   (`isInitializationBlock`, `isClassSide` for `static`), anchored from `static` or `{` to `}`.
-  An enum constant with arguments or a class body counts as a static field initializer (choice made here: the docs
-  do not cover it): the enum gets a static `<Initializer>`, which contains what the constant holds.
+  An enum constant is not a field initializer (choice made here: the docs do not cover it). The enum gets a
+  static `<Initializer>` only when a constant's arguments or body hold something that needs an owner (an anonymous
+  class, a lambda, a local variable...); that Initializer is then the owner. A plain `A` or `B(1)` creates nothing.
 - Attributes: modifiers `isClassSide`, `isFinal`, `isTransient`, `isVolatile`, `visibility`; fields of an interface
   or annotation type are `public static final`. In `int a, b;` each declarator is an Attribute anchored from the
   start of the declaration (first modifier or type) to the end of its declarator, the `;` included for the last one
-  (choice made here: the docs do not cover it). An EnumValue is anchored on the whole constant, as the body of an
+  (choice made here: the docs do not cover the anchor of one declarator among several). An EnumValue is anchored on the whole constant, as the body of an
   enum constant (same choice).
 - Parameters: anchor from the type to the name. LocalVariables, with the catch parameters, the lambda parameters,
   the variables of `for`, of `try` resources and pattern variables: owned by the enclosing method, or by the
@@ -104,16 +106,30 @@ Everything comes from the pages of `../docs`; the choices below are the points t
   declarators after the first one start at the shared type. `isFinal` is the `final` written (not the implicit
   one of a multi-catch).
 - ImplicitVariables: one `this` and one `super` per method where the keyword is written (`this.x`, `Outer.this`,
-  `super.m()`, `super::m`, `Iface.super.m()` and the calls `this(...)`, `super(...)` included), anchored on the
-  keyword of its first occurrence in the method.
+  `super.m()`, `super::m`, `Iface.super.m()`), anchored on the keyword of its first occurrence in the method. The
+  constructor calls `this(...)` and `super(...)` are not uses of the variables: no ImplicitVariable for them.
 - Stubs: the methods, constructors (`new X(...)`, `super(...)`), fields and enum constants of library types used by
   the code (calls, field accesses, method references), in their stub type: `isStub`, `isClassSide` from the binding,
-  nothing else. The signature is the one of the declaration in the library (`add(E)` for `list.add("a")`, not
-  the types at the call site), so all the uses of a method share one stub. None for a library type that does not
-  resolve (no classpath), nor for the `length` of an array.
-- Local and anonymous classes: `typeContainer` is the enclosing method (G37) or, in a field initializer, the
-  `<Initializer>` (of the field's type; a local class's own fields use its own Initializer); the body of an enum constant,
-  the static `<Initializer>` of the enum.
+  nothing else. The signature is the one of the library declaration (`add(E)` for `list.add("a")`, not the argument
+  types at the call site; docs/traits/TCanBeStub.md, decision on #19), so all the uses of a method share one stub.
+  None for the `length` of an array.
+- Members of unresolved types (no classpath): the stub type exists (see Types), and a stub is made from each use
+  through a variable or the type name: `x.go(1)`, `Bar.go()`, `new Bar(4)` (a constructor `Bar(int)`), `x.field`,
+  `Bar.CONST`. The signature is the name and the argument types at the call site: the simple name for a resolved
+  type, for an unresolved type its simple name, `?` for an argument whose type is unknown (an unresolved call).
+  `isClassSide` when the use goes through the type name (a name with no binding is a type name when it starts with
+  an upper case letter), also if another use is through a variable. One stub per (type, signature) or (type, name).
+  The owner type is the one written for the variable (the package JDT gives is ignored: the import rule of the
+  Types applies); none for a call without receiver, for a chain through an unresolved result (`a.b().c()`),
+  nor for `super(...)` of an unresolved superclass.
+- Local and anonymous classes: `typeContainer` is the method that encloses them (G37). In a field initializer it is
+  the `<Initializer>` (static or instance) of the type that declares the field; in an initialization block, that
+  block's Initializer; in an enum constant, the static `<Initializer>` of the enum. A local class's own field
+  initializers belong to its own `<Initializer>`, not to the enclosing method.
+- Variables are found by binding key (`MemberResolver.variableOf`), a lambda parameter whose interface does not
+  resolve by its declaration node (`variableDeclaredBy`). Associations (next slice) extend
+  `MemberDeclarationVisitor`, call `super.visit` first, then use `currentBehaviour()` (the accessor or sender) and
+  `implicitVariable(keyword)`.
 - Records and what they contain have no entity (as for the types).
 
 ## The jars in `libs/`
