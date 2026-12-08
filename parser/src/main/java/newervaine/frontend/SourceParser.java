@@ -67,6 +67,7 @@ public final class SourceParser {
         ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
         parser.setKind(ASTParser.K_COMPILATION_UNIT);
         parser.setResolveBindings(true);
+        parser.setBindingsRecovery(true);
         parser.setCompilerOptions(compilerOptions(options.javaLevel()));
         String[] sourceDirs = options.sourceDirs().stream().map(Path::toString).toArray(String[]::new);
         parser.setEnvironment(options.classpath().toArray(String[]::new), sourceDirs, utf8(sourceDirs.length), true);

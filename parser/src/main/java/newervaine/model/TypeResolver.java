@@ -28,8 +28,10 @@ import java.util.Map;
  * entity gets visibility and modifiers from the binding, its anchor from {@link TypeDeclarationVisitor});
  * any other is a stub: {@code isStub}, its real kind from the binding, its package nested and stub, no
  * visibility, no modifiers. A primitive type is a stub without container.
- * Type variables, captures and unresolved types have no entity here (type parameters come with the generics
- * slice; JDT already reports the unresolved ones).
+ * Unresolved types (recovered bindings, unreliable: no package, wrong key) are not
+ * resolved from their binding: the visitors name them from the source and call {@link #unresolved}.
+ * Type variables and captures have no entity here (type parameters come with the generics slice); nor
+ * records, which are declared but not represented (decision on #19).
  * Main API: {@link #entityOf(ITypeBinding)} (the entity of a type that has one), {@link #reference(ITypeBinding)}
  * (makes sure the type, and the types it is built from, have their entity).
  */
@@ -63,6 +65,50 @@ public final class TypeResolver {
         }
     }
 
+    /** What a use of an unresolved type implies about its kind (docs/traits/TCanBeStub.md). */
+    public enum UseKind {
+        /** {@code implements X}: an Interface. */
+        INTERFACE,
+        /** {@code extends X} in a class, and any other use: a Class. */
+        CLASS,
+        /** {@code throws X}, {@code catch (X e)}, {@code throw new X()}: an Exception. */
+        EXCEPTION
+    }
+
+    /**
+     * The stub of a type JDT could not resolve (absent from the classpath), known by the qualified name written
+     * or imported in the source ({@code lib.Foo}), or by its simple name if nothing tells its package. Its kind
+     * is inferred from the use; the first use of the type decides. The package is nested and stub; without package
+     * the stub has no container.
+     */
+    public Type unresolved(String qualifiedName, UseKind use) {
+        String key = "unresolved:" + qualifiedName;
+        Type existing = types.get(key);
+        if (existing != null) {
+            return existing;
+        }
+        Type created = switch (use) {
+            case INTERFACE -> new Interface();
+            case CLASS -> new org.moosetechnology.model.famix.famixjavaentities.Class();
+            case EXCEPTION -> new Exception();
+        };
+        int lastDot = qualifiedName.lastIndexOf('.');
+        created.setName(qualifiedName.substring(lastDot + 1));
+        created.setIsStub(true);
+        if (lastDot >= 0) {
+            Package aPackage = model.stubPackageNamed(qualifiedName.substring(0, lastDot));
+            if (created instanceof Interface anInterface) {
+                anInterface.setParentPackage(aPackage);
+            } else {
+                ((org.moosetechnology.model.famix.famixjavaentities.Class) created).setParentPackage(aPackage);
+            }
+            created.setTypeContainer(aPackage);
+        }
+        types.put(key, created);
+        model.repository().add(created);
+        return created;
+    }
+
     /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */
     public Type entityOf(ITypeBinding binding) {
         ITypeBinding declaration = binding.getTypeDeclaration();
@@ -78,8 +124,18 @@ public final class TypeResolver {
     }
 
     private static boolean hasEntity(ITypeBinding binding) {
-        // an unresolved type has a recovered binding: JDT reported the error
-        return !binding.isTypeVariable() && !binding.isCapture() && !binding.isNullType() && !binding.isRecovered();
+        return !binding.isTypeVariable() && !binding.isCapture() && !binding.isNullType() && !inRecord(binding)
+                && !binding.getTypeDeclaration().isRecovered();
+    }
+
+    /** A record, or a type nested in one, is declared but not represented: the metamodel has no Record (decision on #19). */
+    private static boolean inRecord(ITypeBinding binding) {
+        for (ITypeBinding type = binding; type != null; type = type.getDeclaringClass()) {
+            if (type.isRecord() && type.isFromSource()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static PrimitiveType primitive(ITypeBinding binding) {

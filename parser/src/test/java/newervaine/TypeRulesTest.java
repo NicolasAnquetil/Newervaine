@@ -283,4 +283,69 @@ class TypeRulesTest {
         assertTrue(rows.contains("Class _Anonymous(Runnable) |"), rows.toString());
         assertTrue(rows.contains("Class _Anonymous(ArrayList) |"), rows.toString());
     }
+
+    @Test
+    void recordsHaveNoEntityNorStubAndOneWarningEach() throws IOException {
+        java.io.ByteArrayOutputStream err = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream saved = System.err;
+        FamixModel model;
+        try {
+            System.setErr(new java.io.PrintStream(err));
+            model = parse("p/A.java", """
+                    package p;
+                    record R(int x) { class Inner { } }
+                    class A {
+                        R field;
+                        void m() { record Local(long l) { } }
+                    }
+                    """);
+        } finally {
+            System.setErr(saved);
+        }
+        assertEquals(Set.of("Class A package | parentPackage=p typeContainer=Package:p"), declared(model));
+        // nothing for R, its members, Local, nor the types used inside them (int, long)
+        assertTrue(stubs(model).stream().noneMatch(row -> row.contains(" R ") || row.contains("Inner")
+                || row.contains("Local") || row.contains("PrimitiveType int") || row.contains("PrimitiveType long")),
+                stubs(model).toString());
+        String warnings = err.toString();
+        assertEquals(2, warnings.lines().filter(line -> line.contains("is not represented")).count(), warnings);
+        assertTrue(warnings.contains("p/A.java:2: record R"), warnings);
+        assertTrue(warnings.contains("record Local"), warnings);
+    }
+
+    @Test
+    void unresolvedTypesGetAStubWithTheKindTheirUseImplies() throws IOException {
+        FamixModel model = parse("p/A.java", """
+                package p;
+                import lib.Imported;
+                import lib.sub.Other;
+                import lib.Unused;
+                public class A extends Base implements Iface, lib.Qual {
+                    Imported i; Missing m; lib.pkg.FullyQ f; Other o;
+                    void f() throws MyEx {
+                        try { throw new Thrown(); } catch (Caught | Caught2 e) { }
+                        Object x = new Created();
+                    }
+                }
+                """);
+        Set<String> found = stubs(model);
+        found.removeIf(row -> row.contains("java.lang") || row.startsWith("PrimitiveType"));
+        assertEquals(Set.of(
+                "Class Base stub |",
+                "Interface Iface stub |",
+                "Interface Qual stub | parentPackage=lib typeContainer=Package:lib",
+                "Class Imported stub | parentPackage=lib typeContainer=Package:lib",
+                "Class Unused stub | parentPackage=lib typeContainer=Package:lib",
+                "Class Other stub | parentPackage=lib.sub typeContainer=Package:lib.sub",
+                "Class Missing stub |",
+                "Class FullyQ stub | parentPackage=lib.pkg typeContainer=Package:lib.pkg",
+                "Exception MyEx stub |",
+                "Exception Thrown stub |",
+                "Exception Caught stub |",
+                "Exception Caught2 stub |",
+                "Class Created stub |"), found);
+        assertEquals(Set.of("p", "lib", "lib.sub", "lib.pkg", "java", "java.lang"),
+                model.repository().all(Package.class).stream().map(TypeRows::qualifiedName)
+                        .collect(java.util.stream.Collectors.toSet()));
+    }
 }

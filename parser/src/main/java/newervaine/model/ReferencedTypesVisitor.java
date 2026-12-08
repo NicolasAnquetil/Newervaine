@@ -1,6 +1,24 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
+import org.eclipse.jdt.core.dom.CatchClause;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.IPackageBinding;
+import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.QualifiedType;
+import org.eclipse.jdt.core.dom.SimpleType;
+import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
+import org.eclipse.jdt.core.dom.StructuralPropertyDescriptor;
+import org.eclipse.jdt.core.dom.ThrowStatement;
+import org.eclipse.jdt.core.dom.UnionType;
+
+import java.util.ArrayList;
+import java.util.List;
 import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
@@ -20,13 +38,14 @@ import org.eclipse.jdt.core.dom.TypeDeclaration;
  * resolves (declared type, return type, parameter types, declaring type), by a primitive type keyword
  * (including {@code void}), and by the implicit superclass of a declared class.
  * Collaborators: {@link TypeResolver} (does the work for each binding), {@link ModelBuilder} runs it on each unit.
- * Invariants: it creates entities only, no association; names that do not resolve (JDT reported the error)
- * are skipped; the return type of a constructor is not a reference.
+ * Invariants: it creates entities only, no association; a type that does not resolve gets a stub named from
+ * the source (matching import or qualified name written) with the kind its use implies (the first use decides); the return type of a constructor is not a reference.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class ReferencedTypesVisitor extends ASTVisitor {
 
     private final TypeResolver types;
+    private final List<ImportDeclaration> imports = new ArrayList<>();
 
     ReferencedTypesVisitor(TypeResolver types) {
         this.types = types;
@@ -35,7 +54,9 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     @Override
     public boolean visit(SimpleName name) {
         IBinding binding = name.resolveBinding();
-        if (binding instanceof ITypeBinding type) {
+        if (binding instanceof ITypeBinding type && type.isRecovered()) {
+            types.unresolved(writtenName(name), useOf(name));
+        } else if (binding instanceof ITypeBinding type) {
             types.reference(type);
         } else if (binding instanceof IVariableBinding variable) {
             reference(variable);
@@ -43,6 +64,78 @@ final class ReferencedTypesVisitor extends ASTVisitor {
             reference(method);
         }
         return false;
+    }
+
+    /** A qualified name that does not resolve to a type is named whole: the JDT binding of its parts is unreliable. */
+    @Override
+    public boolean visit(QualifiedName name) {
+        IBinding binding = name.resolveBinding();
+        if (binding instanceof ITypeBinding type && type.isRecovered()) {
+            types.unresolved(name.getFullyQualifiedName(), useOf(name));
+            return false;
+        }
+        return !(binding instanceof IPackageBinding);
+    }
+
+    /** Imports are handled last ({@link #endVisit(CompilationUnit)}): an import says nothing about the kind of a type. */
+    @Override
+    public boolean visit(ImportDeclaration node) {
+        imports.add(node);
+        return false;
+    }
+
+    @Override
+    public void endVisit(CompilationUnit unit) {
+        for (ImportDeclaration node : imports) {
+            referenceImportedType(node);
+        }
+    }
+
+    /** The type an import names: the imported type, or for a static import of a member, its declaring type. */
+    private void referenceImportedType(ImportDeclaration node) {
+        Name typeName = node.isStatic() && !node.isOnDemand() ? ((QualifiedName) node.getName()).getQualifier() : node.getName();
+        IBinding binding = typeName.resolveBinding();
+        if (binding instanceof ITypeBinding type) { // not a package, for an on-demand import
+            if (type.isRecovered()) {
+                types.unresolved(typeName.getFullyQualifiedName(), TypeResolver.UseKind.CLASS);
+            } else {
+                types.reference(type);
+            }
+        }
+    }
+
+    /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
+    private static String writtenName(SimpleName name) {
+        for (Object each : ((CompilationUnit) name.getRoot()).imports()) {
+            ImportDeclaration imported = (ImportDeclaration) each;
+            if (!imported.isStatic() && !imported.isOnDemand()
+                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(name.getIdentifier())
+                    && name.getLocationInParent() != QualifiedName.NAME_PROPERTY) {
+                return imported.getName().getFullyQualifiedName();
+            }
+        }
+        return name.getIdentifier();
+    }
+
+    /** What the place where the name is used implies for the kind of the type (docs/traits/TCanBeStub.md). */
+    private static TypeResolver.UseKind useOf(Name name) {
+        ASTNode type = name.getParent();
+        if (type instanceof SimpleType || type instanceof QualifiedType) {
+            // the type may be one alternative of a multi-catch
+            ASTNode use = type.getParent() instanceof UnionType ? type.getParent() : type;
+            StructuralPropertyDescriptor where = use.getLocationInParent();
+            ASTNode owner = use.getParent();
+            if (where == TypeDeclaration.SUPER_INTERFACE_TYPES_PROPERTY
+                    || where == EnumDeclaration.SUPER_INTERFACE_TYPES_PROPERTY) {
+                return TypeResolver.UseKind.INTERFACE;
+            }
+            if (where == MethodDeclaration.THROWN_EXCEPTION_TYPES_PROPERTY
+                    || (where == SingleVariableDeclaration.TYPE_PROPERTY && owner.getLocationInParent() == CatchClause.EXCEPTION_PROPERTY)
+                    || (where == ClassInstanceCreation.TYPE_PROPERTY && owner.getLocationInParent() == ThrowStatement.EXPRESSION_PROPERTY)) {
+                return TypeResolver.UseKind.EXCEPTION;
+            }
+        }
+        return TypeResolver.UseKind.CLASS;
     }
 
     @Override
@@ -63,10 +156,10 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         return true;
     }
 
+    /** A record has no entity (decision on #19), nor what it contains: it is skipped ({@link TypeDeclarationVisitor} warns). */
     @Override
     public boolean visit(RecordDeclaration node) {
-        referenceSuperclass(node);
-        return true;
+        return false;
     }
 
     @Override
