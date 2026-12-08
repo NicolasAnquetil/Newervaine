@@ -183,7 +183,8 @@ class VerveineJAnnotationsTest {
             String name = ((TNamedEntity) att.getAnnotationTypeAttribute()).getName();
             if (name.equals("on")) {
                 // VerveineJ expected {"signon", "newAccount", "editAccount"}: the value is the source text as written,
-                // the source has spaces inside the braces (README, annotations and comments)
+                // the source has spaces inside the braces (README, annotations and comments: gap vs
+                // AnnotationInstanceAttribute.md, moosetechnology/Famix#1163)
                 assertEquals("{ \"signon\", \"newAccount\", \"editAccount\" }", att.getValue());
             } else if (name.equals("required")) {
                 assertEquals("true", att.getValue());
@@ -254,7 +255,8 @@ class VerveineJAnnotationsTest {
         assertEquals("value", ((TNamedEntity) att.getAnnotationTypeAttribute()).getName());
 
         // VerveineJ expected FirstInterceptorClass.class, without the braces of the array of one element; the value is
-        // the source text as written (README, annotations and comments)
+        // the source text as written (README, annotations and comments: gap vs
+        // AnnotationInstanceAttribute.md, moosetechnology/Famix#1163)
         assertEquals("{FirstInterceptorClass.class}", att.getValue());
     }
 

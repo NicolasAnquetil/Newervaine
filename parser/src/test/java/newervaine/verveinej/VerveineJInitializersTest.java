@@ -30,10 +30,11 @@ class VerveineJInitializersTest {
     void testNumberOfMethods() {
         FamixModel model = parse("initializers");
 
-        // VerveineJ expected 28: it also builds the default constructors (Method.md, decision on #18: none) and
-        // merges the initialization blocks of a class. Here: 16 declared methods and constructors (ClassWithInitializers
-        // 3 constructors and 7 methods, SuperclassWithConstructor 1 and 1, MyClass 2 constructors, aMethod, main), the
-        // 10 Initializers of testNumberOfInitializers, and the stub constructor of HashSet
+        // VerveineJ expected 28. Here 27: 16 declared methods and constructors (ClassWithInitializers 3 constructors and
+        // 7 methods, SuperclassWithConstructor 1 and 1, MyClass 2 constructors, aMethod, main), the 10 Initializers of
+        // testNumberOfInitializers, and the stub constructor HashSet() of `new HashSet<>()`. VerveineJ also builds the
+        // default constructors (Method.md, decision on #18: none here) and merges the initialization blocks of a class;
+        // the difference is not reconciled entity by entity (VerveineJ's list was not read)
         assertEquals(27, all(model, Method.class).size());
     }
 
@@ -70,9 +71,11 @@ class VerveineJInitializersTest {
         List<Method> constructors = all(model, Method.class).stream()
                 .filter(m -> isConstructor(m) && !isTrue(m.getIsStub())).toList();
 
-        // VerveineJ expected 8, as Initializers: the default constructors of SuperclassWithImplicitConstructor, of
-        // InnerClass and of Object, and 5 of the 6 here (Method.md, decision on #18: no default constructor, a
-        // constructor is a Method). Here: SuperclassWithConstructor 1, ClassWithInitializers 3, MyClass 2
+        // VerveineJ expected 8, as Initializers; its own list in the test: the default constructors of
+        // SuperclassWithImplicitConstructor, of InnerClass and of Object, one of MyClass, SuperclassWithConstructor 1 and
+        // ClassWithInitializers 3. Here the declared constructors only (Method.md, decision on #18: no default
+        // constructor, a constructor is a Method): SuperclassWithConstructor 1, ClassWithInitializers 3, MyClass 2.
+        // The two lists are not reconciled entity by entity (MyClass has two constructors here, one in VerveineJ's list)
         assertEquals(6, constructors.size());
 
         for (Method constructor : constructors) {

@@ -107,11 +107,11 @@ final class VerveineJModel {
     }
 
     /**
-     * True for a constructor: `isConstructor` is derived and the model jar does not compute it; the criterion is the one of
-     * Method.md, a name equal to the one of the class (the parent type) and no typing.
+     * True for a constructor: `isConstructor` is derived and the model jar does not compute it; the criterion is the name
+     * of the class (the parent type), as in Method.md. The typing is not looked at, so a test can assert it is absent.
      */
     static boolean isConstructor(Method method) {
-        return method.getTyping() == null && method.getName().equals(((TNamedEntity) method.getParentType()).getName());
+        return method.getName().equals(((TNamedEntity) method.getParentType()).getName());
     }
 
     /** All the entities of a kind (including its subclasses), in creation order. */

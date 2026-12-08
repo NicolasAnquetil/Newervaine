@@ -81,14 +81,14 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | Exceptions.testStubExpressionInThrow | documented difference | no thrown exception, VerveineJ a stub `Throwable`: `throw getStubException();` has no type (README, structural associations, rules for expressions); also crashed |
 | Exceptions.testLoadExceptionWithoutThrow | documented difference | an Exception: the JDK is always there, VerveineJ's `-jdkMode -1.7` has no RuntimeException (README, types and stubs) |
 | Exceptions.testTransformNormalClassToException | bug fixed | same crash; the comment of the class is on the Exception from the start |
-| Initializers.testNumberOfMethods | documented difference | 27 Methods, VerveineJ 28: no default constructors (Method.md, decision on #18), one Initializer per block (README, members and variables); the stub constructor `HashSet()` of `new HashSet<>()` was a `<factory>` ParametricMethod (bug fixed) |
+| Initializers.testNumberOfMethods | documented difference | 27 Methods, VerveineJ 28: no default constructors (Method.md, decision on #18), one Initializer per block (README, members and variables); not reconciled entity by entity; the stub constructor `HashSet()` of `new HashSet<>()` was a `<factory>` ParametricMethod (bug fixed) |
 | Initializers.testNumberOfInitializers | documented difference | 10, VerveineJ 17 (8 are constructors there): blocks are separate Initializers (README, members and variables) |
 | Initializers.testImplicitGenericInitializer | documented difference | 0, VerveineJ 1 (the default constructor): Method.md, decision on #18 |
 | Initializers.testCreatedInitializerIsInRepository | not applicable | tests VerveineJ's EntityDictionary (`@Disabled`) |
-| Initializers.testConstructors | documented difference | 6 Methods, VerveineJ 8 Initializers: no default constructor (Method.md, decision on #18); `isConstructor` is derived, the harness computes it |
+| Initializers.testConstructors | documented difference | 6 Methods, VerveineJ 8 Initializers: no default constructor (Method.md, decision on #18); the two lists are not reconciled entity by entity; `isConstructor` is derived, the harness uses the name |
 | Initializers.testInstanceInitializationBlocks | documented difference | 2, VerveineJ 1 (blocks merged): README, members and variables |
 | Initializers.testStaticInitializationBlock | documented difference | 2, VerveineJ 1: same |
-| Initializers.testClassWithInnerClass | documented difference | 1 method, the `<Initializer>`: no default constructor (Method.md, decision on #18) |
+| Initializers.testClassWithInnerClass | documented difference | structural, not a count: the class holds only the `<Initializer>` of `ic`, VerveineJ also its default constructor (Method.md, decision on #18) |
 | Initializers.testInnerClass | documented difference | 1 method, VerveineJ 2: no constructor of the anonymous class (Method.md, decision on #18) |
 | Initializers.testInitializerOfClassUsedInStaticInitializer | documented difference | a constructor has no typing, VerveineJ typed it `void` (Method.md, decision on #18) |
 | Initializers.testNotConfusingConstructorsWhenParsingInitializerFirst | passes |  |
@@ -121,10 +121,10 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | Annotations.testAnnotParamIsClass | passes |  |
 | Annotations.testAnnotationTypeFileAnchor | documented difference | file name relative to the project root, VerveineJ the given path (IndexedFileAnchor.md); positions as VerveineJ |
 | Annotations.testAnnotationOnVar | passes |  |
-| Annotations.testAnnotationCollectionOfString | documented difference | value `{ "signon", ... }` as written, VerveineJ normalised without the spaces (README, annotations and comments) |
+| Annotations.testAnnotationCollectionOfString | documented difference | value `{ "signon", ... }` as written, VerveineJ normalised without the spaces (README, annotations and comments: gap vs AnnotationInstanceAttribute.md, moosetechnology/Famix#1163) |
 | Annotations.testAnnotationType | passes |  |
 | Annotations.testAnnotationInstanceAttribute | passes |  |
-| Annotations.testAnnotationInstanceArrayOfOne | documented difference | value `{FirstInterceptorClass.class}` as written, VerveineJ without the braces (README, annotations and comments) |
+| Annotations.testAnnotationInstanceArrayOfOne | documented difference | value `{FirstInterceptorClass.class}` as written, VerveineJ without the braces (README, annotations and comments: gap vs AnnotationInstanceAttribute.md, moosetechnology/Famix#1163) |
 | Annotations.testAnnotationInstanceEmptyArrayForValue | passes |  |
 | Annotations.testAnnotationInstanceArray | passes |  |
 | Annotations.testAnnotationInstanceEnumValue | passes |  |
