@@ -463,8 +463,8 @@ class BehaviourRulesTest {
     }
 
     @Test
-    // Pins a known gap: annotations are not visited, so no Access to their constants. The annotations slice rewrites it.
-    void annotationConstantsGiveNoAccessUntilTheAnnotationsSlice() throws IOException {
+    // The annotation values are text (their constants give no Access) until the metamodel allows it (Famix#1163).
+    void annotationConstantsAreTextWithNoAccessUntilFamix1163() throws IOException {
         String source = """
                 package p;
                 @SuppressWarnings(A.K)
@@ -479,6 +479,8 @@ class BehaviourRulesTest {
                 """;
         var model = parse(source);
         assertEquals(sorted("Access A.<Initializer>() -> Attribute A.K write"), rows(model, KINDS.toArray(String[]::new)));
+        assertEquals(List.of("@SuppressWarnings(stub) on Class A | value(stub)=A.K",
+                "@SuppressWarnings(stub) on Method A.m() | value(stub)=K"), AnnotationRows.attributes(model));
     }
 
     @Test

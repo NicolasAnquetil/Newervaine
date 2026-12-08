@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Purpose: the Type rows and the type anchors (S rows) of the five worked examples (docs/examples) hold for the
  * parser's model: kind, name, isStub, visibility, modifiers, containers.
  * The members and variables are in {@link ExampleMembersTest}. The TypeParameters (T, R, E of example 3) are here;
- * left for a later slice: annotation instances.
+ * the annotation instances are in {@link ExampleAnnotationsTest}.
  * Collaborators: {@link TypeRows}.
  */
 class ExampleTypesTest {
