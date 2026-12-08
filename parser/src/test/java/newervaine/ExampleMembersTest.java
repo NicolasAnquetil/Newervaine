@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * LocalVariables and ImplicitVariables of the five worked examples (docs/examples), with their anchors (S rows):
  * name, signature, visibility, modifiers, kind, container (parentType, parentEnum, parentBehaviouralEntity), isStub.
  * Left for later slices (as in the examples): the typings, the associations, the stored metrics, the exceptions
- * of a method, the annotation instances, the TypeParameters.
+ * of a method, the TypeParameters.
  * Collaborators: {@link MemberRows}.
  */
 class ExampleMembersTest {

@@ -27,6 +27,7 @@ import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
 import org.moosetechnology.model.famix.famixjavaentities.Attribute;
 import org.moosetechnology.model.famix.famixjavaentities.ImplicitVariable;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
+import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithTypes;
 
 import java.util.ArrayDeque;
@@ -77,11 +78,18 @@ class MemberDeclarationVisitor extends ASTVisitor {
     /** The owners of what is found, innermost first; a supplier so that an owner is created only when needed. */
     private final Deque<Supplier<Method>> behaviours = new ArrayDeque<>();
     private final Map<Method, Map<String, ImplicitVariable>> implicitVariables = new IdentityHashMap<>();
+    /** The entity each member or variable declaration node declared (a field or local: its fragment). */
+    private final Map<ASTNode, NamedEntity> declared = new IdentityHashMap<>();
 
     MemberDeclarationVisitor(TypeResolver types, MemberResolver members, SourceAnchors anchors) {
         this.types = types;
         this.members = members;
         this.anchors = anchors;
+    }
+
+    /** The member and variable declaration nodes visited and the entity each declared, for the annotations and comments. */
+    Map<ASTNode, NamedEntity> declared() {
+        return declared;
     }
 
     @Override
@@ -118,6 +126,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
     public boolean visit(MethodDeclaration node) {
         Method method = members.method(node.resolveBinding());
         method.setSourceAnchor(anchors.ofDeclaration(node));
+        declared.put(node, method);
         behaviours.push(() -> method);
         return true;
     }
@@ -131,6 +140,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
     public boolean visit(org.eclipse.jdt.core.dom.Initializer node) {
         Method block = members.initializationBlock(declaringClassOf(node), Modifier.isStatic(node.getModifiers()));
         block.setSourceAnchor(anchors.ofDeclaration(node));
+        declared.put(node, block);
         behaviours.push(() -> block);
         return true;
     }
@@ -179,6 +189,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
                 ? members.attributeDeclaredBy(owner, field.getModifiers(), fragment.getName().getIdentifier(), fragment)
                 : (Attribute) members.variable(binding);
         attribute.setSourceAnchor(anchors.ofDeclarator(field, fragment));
+        declared.put(fragment, attribute);
         if (fragment.getInitializer() != null) {
             // the initializer belongs to the static or instance <Initializer> of the type (G16)
             Method initializer = members.fieldInitializer(owner, attribute.getIsClassSide());
@@ -191,6 +202,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
         var variable = members.localVariable(fragment.getName().getIdentifier(), isFinal, currentBehaviour(),
                 fragment.resolveBinding(), fragment);
         variable.setSourceAnchor(anchors.ofSpan(type == null ? fragment : type, fragment));
+        declared.put(fragment, variable);
     }
 
     @Override
@@ -202,12 +214,15 @@ class MemberDeclarationVisitor extends ASTVisitor {
                 ? members.parameter(name, isFinal, currentBehaviour(), node.resolveBinding(), node)
                 : members.localVariable(name, isFinal, currentBehaviour(), node.resolveBinding(), node);
         variable.setSourceAnchor(anchors.ofSpan(node.getType(), node));
+        declared.put(node, variable);
         return true;
     }
 
     @Override
     public boolean visit(EnumConstantDeclaration node) {
-        members.variable(node.resolveVariable()).setSourceAnchor(anchors.ofDeclaration(node));
+        var value = members.variable(node.resolveVariable());
+        value.setSourceAnchor(anchors.ofDeclaration(node));
+        declared.put(node, value);
         // not a field initializer: the static <Initializer> of the enum is created only if what the constant
         // holds (an anonymous class, a lambda, a local variable...) needs an owner
         ITypeBinding enumType = ((EnumDeclaration) node.getParent()).resolveBinding();
@@ -222,7 +237,9 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(AnnotationTypeMemberDeclaration node) {
-        members.annotationTypeAttribute(node.resolveBinding()).setSourceAnchor(anchors.ofDeclaration(node));
+        var element = members.annotationTypeAttribute(node.resolveBinding());
+        element.setSourceAnchor(anchors.ofDeclaration(node));
+        declared.put(node, element);
         return true;
     }
 

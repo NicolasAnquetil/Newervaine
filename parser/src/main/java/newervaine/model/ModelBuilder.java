@@ -15,13 +15,15 @@ import java.nio.file.Path;
  * entity, stubs), {@link TypeDeclarationVisitor} (declared types and their anchors),
  * {@link AssociationVisitor} (declared methods, attributes, variables and their anchors, and the structural
  * associations of what it declares, created by {@link Associations}),
- * {@link ReferencedTypesVisitor} (stubs for the referenced library types, methods and attributes) and
+ * {@link ReferencedTypesVisitor} (stubs for the referenced library types, methods and attributes),
+ * {@link AnnotationVisitor} (AnnotationInstances and their attributes), {@link CommentAttacher} (Comments) and
  * {@link SourceAnchors}.
  * Invariants: one {@link TypeResolver} and one {@link MemberResolver} for the whole model, so a type or a
  * member has one entity across units.
  * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
  * of declared entities; Inheritance, Implementation, EntityTyping, Import, the exceptions of methods, Access,
- * Invocation and Reference, the TypeParameters, the Parametric* associations and their Concretizations.
+ * Invocation and Reference, the TypeParameters, the Parametric* associations and their Concretizations, the
+ * AnnotationInstances and the Comments.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
@@ -53,8 +55,12 @@ public final class ModelBuilder {
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         SourceAnchors anchors = new SourceAnchors(model, fileName, text);
         unit.accept(new TypeDeclarationVisitor(types, anchors));
-        unit.accept(new AssociationVisitor(types, members, anchors, associations));
+        AssociationVisitor declarations = new AssociationVisitor(types, members, anchors, associations);
+        unit.accept(declarations);
         unit.accept(new ReferencedTypesVisitor(types, members));
+        DeclaredEntities entities = new DeclaredEntities(model, types, declarations.declared());
+        unit.accept(new AnnotationVisitor(model, types, members, anchors, entities, associations::defer));
+        new CommentAttacher(model, anchors, entities).attach(unit);
     }
 
     /**

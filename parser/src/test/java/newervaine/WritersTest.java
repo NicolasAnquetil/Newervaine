@@ -68,4 +68,40 @@ class WritersTest {
         assertTrue(foundPackage);
         assertTrue(foundStubType);
     }
+
+    private static final String COMMENT = "/* line one\n\ttabbed \"quoted\" back\\slash\r\nline three */";
+
+    private static FamixModel modelWithMultiLineComment(java.nio.file.Path dir) throws IOException {
+        java.nio.file.Path file = dir.resolve("p/A.java");
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.writeString(file, "package p;\n" + COMMENT + "\nclass A { }\n");
+        return TypeRows.parse(dir);
+    }
+
+    @Test
+    void jsonEscapesNewlinesAndTabsOfValuesForAStrictParser(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ModelWriter.forFormat("json").write(modelWithMultiLineComment(dir).repository(), out);
+        // Jackson rejects an unescaped control character in a string by default
+        JsonNode root = new ObjectMapper().readTree(out.toByteArray());
+        String content = null;
+        for (JsonNode element : root) {
+            if (element.get("FM3").asText().equals("Famix-Java-Entities.Comment")) {
+                content = element.get("content").asText();
+            }
+        }
+        assertEquals(COMMENT, content);
+    }
+
+    @Test
+    void mseKeepsTheMultiLineCommentAsItIs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ModelWriter.forFormat("mse").write(modelWithMultiLineComment(dir).repository(), out);
+        Repository readBack = new Repository(FamixModel.metamodel());
+        readBack.importMSE(out.toString(StandardCharsets.UTF_8));
+        var comments = readBack.all(org.moosetechnology.model.famix.famixjavaentities.Comment.class);
+        assertEquals(1, comments.size());
+        assertEquals(COMMENT, comments.iterator().next().getContent());
+    }
 }
