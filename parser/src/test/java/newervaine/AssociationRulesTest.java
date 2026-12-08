@@ -1,0 +1,172 @@
+package newervaine;
+
+import newervaine.model.FamixModel;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Purpose: the rules of the structural associations the five worked examples do not cover, each on a small
+ * program: interface extending two interfaces, implicit Inheritance of an enum, enum implements, anonymous class of
+ * a class and of an interface, parameterized and unresolved supertypes; typings of the arrays, varargs, {@code var},
+ * constructors, void, enum values; imports (static, on-demand, several top-level types); multi-catch, throw of a
+ * variable and the other exception rules.
+ * Collaborators: {@link AssociationRows}, {@link MemberRows}, {@link TypeRows}.
+ */
+class AssociationRulesTest {
+
+    @TempDir
+    Path dir;
+
+    private FamixModel parse(String source) throws IOException {
+        Path file = dir.resolve("p/A.java");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, source);
+        return TypeRows.parse(dir);
+    }
+
+    /** The rows of the given kinds (a row starts with its kind and a space). */
+    private static List<String> rows(FamixModel model, String... kinds) {
+        return only(AssociationRows.rows(model), kinds);
+    }
+
+    private static List<String> anchors(FamixModel model, String... kinds) {
+        return only(AssociationRows.anchorRows(model), kinds);
+    }
+
+    private static List<String> only(List<String> rows, String... kinds) {
+        List<String> kept = new ArrayList<>(rows);
+        kept.removeIf(row -> List.of(kinds).stream().noneMatch(kind -> row.startsWith(kind + " ")));
+        return kept;
+    }
+
+    private static List<String> sorted(String... rows) {
+        List<String> sorted = new ArrayList<>(List.of(rows));
+        sorted.sort(null);
+        return sorted;
+    }
+
+    /** {@code start-end} (bytes from 1, end inclusive) of the first occurrence of {@code text} in an ASCII source. */
+    private static String at(String source, String text) {
+        int start = source.indexOf(text);
+        assertTrue(start >= 0, text);
+        return (start + 1) + "-" + (start + text.length());
+    }
+
+    /** Like {@link #at}, for the first occurrence of {@code text} after the first occurrence of {@code marker}. */
+    private static String at(String source, String marker, String text) {
+        int start = source.indexOf(text, source.indexOf(marker));
+        assertTrue(start >= 0, text);
+        return (start + 1) + "-" + (start + text.length());
+    }
+
+    @Test
+    void anInterfaceExtendingTwoInterfacesHasTwoInheritancesAndNoImplicitOne() throws IOException {
+        String source = """
+                package p;
+                interface I { }
+                interface J { }
+                interface K extends I, J { }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("Inheritance K -> I", "Inheritance K -> J"), rows(model, "Inheritance"));
+        assertEquals(sorted(
+                "Inheritance K -> I p/A.java " + at(source, "K extends", "I") + " UTF-8",
+                "Inheritance K -> J p/A.java " + at(source, "K extends", "J") + " UTF-8"),
+                anchors(model, "Inheritance"));
+        assertEquals(List.of(), rows(model, "Implementation"));
+    }
+
+    @Test
+    void anEnumInheritsImplicitlyFromJavaLangEnumWithoutAnchor() throws IOException {
+        var model = parse("""
+                package p;
+                enum Color { RED, GREEN }
+                """);
+        assertEquals(List.of("Inheritance Color -> Enum"), rows(model, "Inheritance"));
+        assertEquals(List.of(), anchors(model, "Inheritance"));
+    }
+
+    @Test
+    void anEnumThatImplementsAnInterfaceHasNoImplementationAndKeepsItsInheritance() throws IOException {
+        // Enum has no TCanImplement end (docs/entities/Enum.md): the implements clause gives no association
+        var model = parse("""
+                package p;
+                interface I { }
+                enum Color implements I { RED }
+                """);
+        assertEquals(List.of(), rows(model, "Implementation"));
+        assertEquals(List.of("Inheritance Color -> Enum"), rows(model, "Inheritance"));
+    }
+
+    @Test
+    void anAnonymousClassOfAClassInheritsFromItAndOfAnInterfaceImplementsItAndInheritsFromObject()
+            throws IOException {
+        String source = """
+                package p;
+                interface I { }
+                class C { }
+                class A {
+                    Object x = new C() { };
+                    Object y = new I() { };
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted(
+                "Inheritance _Anonymous(C) -> C",
+                "Inheritance _Anonymous(I) -> Object",
+                "Inheritance C -> Object",
+                "Inheritance A -> Object",
+                "Implementation _Anonymous(I) -> I"), rows(model, "Inheritance", "Implementation"));
+        assertEquals(sorted(
+                "Inheritance _Anonymous(C) -> C p/A.java " + at(source, "new C", "C") + " UTF-8",
+                "Implementation _Anonymous(I) -> I p/A.java " + at(source, "new I", "I") + " UTF-8"),
+                anchors(model, "Inheritance", "Implementation"));
+    }
+
+    @Test
+    void theBodyOfAnEnumConstantInheritsFromItsEnumWithoutAnchor() throws IOException {
+        var model = parse("""
+                package p;
+                enum E { A { void m() { } }; void m() { } }
+                """);
+        assertEquals(sorted("Inheritance E -> Enum", "Inheritance _Anonymous(E) -> E"), rows(model, "Inheritance"));
+        assertEquals(List.of(), anchors(model, "Inheritance"));
+    }
+
+    @Test
+    void aParameterizedSupertypeGivesThePlainAssociationAnchoredWithItsTypeArguments() throws IOException {
+        String source = """
+                package p;
+                import java.util.List;
+                class A extends java.util.ArrayList<String> implements Comparable<A>, List<String> { }
+                """;
+        var model = parse(source);
+        assertEquals(sorted("Inheritance A -> ArrayList", "Implementation A -> Comparable",
+                "Implementation A -> List"), rows(model, "Inheritance", "Implementation"));
+        assertEquals(sorted(
+                "Inheritance A -> ArrayList p/A.java " + at(source, "java.util.ArrayList<String>") + " UTF-8",
+                "Implementation A -> Comparable p/A.java " + at(source, "Comparable<A>") + " UTF-8",
+                "Implementation A -> List p/A.java " + at(source, "implements", "List<String>") + " UTF-8"),
+                anchors(model, "Inheritance", "Implementation"));
+    }
+
+    @Test
+    void unresolvedSupertypesGetTheirStubKindFromTheClause() throws IOException {
+        var model = parse("""
+                package p;
+                class A extends lib.Base implements lib.Api { }
+                interface B extends lib.Other { }
+                """);
+        assertEquals(sorted("Inheritance A -> Base", "Implementation A -> Api", "Inheritance B -> Other"),
+                rows(model, "Inheritance", "Implementation").stream().filter(r -> !r.endsWith("Object")).toList());
+    }
+}

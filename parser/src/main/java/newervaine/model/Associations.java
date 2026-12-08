@@ -1,0 +1,122 @@
+package newervaine.model;
+
+import org.eclipse.jdt.core.dom.ArrayType;
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.NameQualifiedType;
+import org.eclipse.jdt.core.dom.ParameterizedType;
+import org.eclipse.jdt.core.dom.QualifiedType;
+import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.SimpleType;
+import org.moosetechnology.model.famix.famixjavaentities.Implementation;
+import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
+import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixtraits.TCanImplement;
+import org.moosetechnology.model.famix.famixtraits.TImplementable;
+import org.moosetechnology.model.famix.famixtraits.TWithInheritances;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Purpose: creates the structural associations of the model (Inheritance, Implementation, EntityTyping, Import)
+ * and the exception relations of the methods, from the types as written in the source.
+ * Collaborators: {@link AssociationVisitor} calls it for each construct; {@link TypeResolver} gives the entity of a
+ * type; {@link SourceAnchors} the anchor (the type as written); {@link ModelBuilder} owns the one instance and calls
+ * {@link #createDeferred()} from {@code finish()}.
+ * Invariants: an association whose target is an unresolved type (absent from the classpath) cannot be created before
+ * {@link TypeResolver#createUnresolvedTypes()}, which needs all the uses: it is kept and created by
+ * {@link #createDeferred()}. A parameterized use ({@code Box<Integer>}) gives the plain association to the generic
+ * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
+ * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
+ * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}.
+ * Main API: {@link #inheritance}, {@link #implementation}, {@link #createDeferred()}.
+ */
+final class Associations {
+
+    private final FamixModel model;
+    private final TypeResolver types;
+    private final List<Runnable> deferred = new ArrayList<>();
+
+    Associations(FamixModel model, TypeResolver types) {
+        this.model = model;
+        this.types = types;
+    }
+
+    /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes()}. */
+    void createDeferred() {
+        deferred.forEach(Runnable::run);
+        deferred.clear();
+    }
+
+    /** The Inheritance of a type to its (implicit) superclass: nothing in the source is its text, no anchor. */
+    void inheritance(Type subclass, ITypeBinding superclass) {
+        target(superclass, entity -> inheritance(subclass, entity, null, null));
+    }
+
+    /** The Inheritance of a type to the type written after {@code extends} (or {@code new}). */
+    void inheritance(Type subclass, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> inheritance(subclass, entity, written, anchors));
+    }
+
+    private void inheritance(Type subclass, Type superclass, org.eclipse.jdt.core.dom.Type written,
+            SourceAnchors anchors) {
+        Inheritance inheritance = new Inheritance();
+        inheritance.setSubclass((TWithInheritances) subclass);
+        inheritance.setSuperclass((TWithInheritances) superclass);
+        anchor(inheritance, written, anchors);
+        model.repository().add(inheritance);
+    }
+
+    /** The Implementation of an interface by a class, anchored on the interface as written. */
+    void implementation(Type implementingClass, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> {
+            Implementation implementation = new Implementation();
+            implementation.setImplementingClass((TCanImplement) implementingClass);
+            implementation.setMyInterface((TImplementable) entity);
+            implementation.setSourceAnchor(anchors.ofNode(written));
+            model.repository().add(implementation);
+        });
+    }
+
+    private static void anchor(Inheritance inheritance, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        if (written != null) { // designed value: the implicit Inheritance has no anchor
+            inheritance.setSourceAnchor(anchors.ofNode(written));
+        }
+    }
+
+    /**
+     * Runs the action on the entity of the type written, now, or after the creation of the stubs when the type is
+     * unresolved; never when the type has no entity.
+     */
+    private void target(org.eclipse.jdt.core.dom.Type written, Consumer<Type> action) {
+        ITypeBinding binding = written.resolveBinding();
+        ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
+        if (element.isRecovered()) {
+            String name = unresolvedName(written);
+            deferred.add(() -> action.accept(types.unresolvedType(name)));
+        } else {
+            target(element, action);
+        }
+    }
+
+    private void target(ITypeBinding binding, Consumer<Type> action) {
+        if (TypeResolver.hasEntity(binding)) {
+            action.accept(types.entityOf(binding));
+        }
+    }
+
+    /** The name {@link TypeResolver#unresolved} knows an unresolved written type by. */
+    private static String unresolvedName(org.eclipse.jdt.core.dom.Type written) {
+        return switch (written) {
+            case ParameterizedType parameterized -> unresolvedName(parameterized.getType());
+            case ArrayType array -> unresolvedName(array.getElementType());
+            case SimpleType simple -> simple.getName() instanceof SimpleName name
+                    ? ReferencedTypesVisitor.writtenName(name)
+                    : simple.getName().getFullyQualifiedName();
+            case QualifiedType qualified -> ReferencedTypesVisitor.writtenName(qualified.getName());
+            case NameQualifiedType qualified -> ReferencedTypesVisitor.writtenName(qualified.getName());
+            default -> throw new IllegalArgumentException(written.toString());
+        };
+    }
+}

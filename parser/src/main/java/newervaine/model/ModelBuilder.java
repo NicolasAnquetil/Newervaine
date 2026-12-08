@@ -27,11 +27,13 @@ public final class ModelBuilder {
     private final FamixModel model;
     private final TypeResolver types;
     private final MemberResolver members;
+    private final Associations associations;
 
     public ModelBuilder(FamixModel model) {
         this.model = model;
         this.types = new TypeResolver(model);
         this.members = new MemberResolver(model, types);
+        this.associations = new Associations(model, types);
     }
 
     /**
@@ -48,7 +50,7 @@ public final class ModelBuilder {
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         SourceAnchors anchors = new SourceAnchors(model, fileName, text);
         unit.accept(new TypeDeclarationVisitor(types, anchors));
-        unit.accept(new MemberDeclarationVisitor(types, members, anchors));
+        unit.accept(new AssociationVisitor(types, members, anchors, associations));
         unit.accept(new ReferencedTypesVisitor(types, members));
     }
 
@@ -59,5 +61,6 @@ public final class ModelBuilder {
     public void finish() {
         types.createUnresolvedTypes();
         members.createUnresolvedMembers();
+        associations.createDeferred();
     }
 }

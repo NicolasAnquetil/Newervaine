@@ -124,7 +124,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     }
 
     /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
-    private static String writtenName(SimpleName name) {
+    static String writtenName(SimpleName name) {
         if (name.getLocationInParent() == QualifiedName.NAME_PROPERTY) {
             return name.getIdentifier();
         }
@@ -168,7 +168,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
      * without package (so the import rule applies), another one as it is. Null if the expression has no unresolved
      * type.
      */
-    private static String unresolvedOwner(Expression expression) {
+    static String unresolvedOwner(Expression expression) {
         if (namesUnresolvedType(expression)) {
             Name name = (Name) expression;
             return name instanceof SimpleName simple ? writtenName(simple) : name.getFullyQualifiedName();

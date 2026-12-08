@@ -136,7 +136,7 @@ public final class TypeResolver {
         return created;
     }
 
-    private static boolean hasEntity(ITypeBinding binding) {
+    static boolean hasEntity(ITypeBinding binding) {
         return !binding.isTypeVariable() && !binding.isCapture() && !binding.isNullType() && !inRecord(binding)
                 && !binding.getTypeDeclaration().isRecovered();
     }
