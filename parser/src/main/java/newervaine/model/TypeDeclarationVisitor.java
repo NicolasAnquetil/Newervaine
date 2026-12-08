@@ -9,6 +9,7 @@ import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.ASTVisitor;
+import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 
 /**
@@ -17,7 +18,7 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
  * Collaborators: {@link TypeResolver} creates the entity (name, kind, visibility, modifiers, containers);
  * {@link SourceAnchors} builds the anchor; {@link ModelBuilder} runs it on each unit.
  * Invariants: one anchor per declared type, from the first modifier or annotation (Javadoc excluded) to the
- * closing brace; for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
+ * closing brace, and its numberOfLinesOfCode (the lines of the anchor; not on an annotation type, as in the examples); for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
  * brace; for the body of an enum constant, the whole constant (first annotation or name to the closing brace; a
  * choice made here, the docs do not cover it). A record (and everything inside it) gets no entity: one warning on stderr per record.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
@@ -65,12 +66,16 @@ final class TypeDeclarationVisitor extends ASTVisitor {
         } else {
             type.setSourceAnchor(anchors.ofNode(node.getParent()));
         }
+        type.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) type.getSourceAnchor()));
         return true;
     }
 
     private boolean declared(AbstractTypeDeclaration node) {
         Type type = types.entityOf(node.resolveBinding());
         type.setSourceAnchor(anchors.ofDeclaration(node));
+        if (!(node instanceof AnnotationTypeDeclaration)) { // the examples show no numberOfLinesOfCode on an annotation type
+            type.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) type.getSourceAnchor()));
+        }
         return true;
     }
 }

@@ -26,6 +26,7 @@ import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
 import org.moosetechnology.model.famix.famixjavaentities.Attribute;
 import org.moosetechnology.model.famix.famixjavaentities.ImplicitVariable;
+import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithTypes;
@@ -126,6 +127,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
     public boolean visit(MethodDeclaration node) {
         Method method = members.method(node.resolveBinding());
         method.setSourceAnchor(anchors.ofDeclaration(node));
+        method.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) method.getSourceAnchor()));
         declared.put(node, method);
         behaviours.push(() -> method);
         return true;
@@ -140,6 +142,7 @@ class MemberDeclarationVisitor extends ASTVisitor {
     public boolean visit(org.eclipse.jdt.core.dom.Initializer node) {
         Method block = members.initializationBlock(declaringClassOf(node), Modifier.isStatic(node.getModifiers()));
         block.setSourceAnchor(anchors.ofDeclaration(node));
+        block.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) block.getSourceAnchor()));
         declared.put(node, block);
         behaviours.push(() -> block);
         return true;
