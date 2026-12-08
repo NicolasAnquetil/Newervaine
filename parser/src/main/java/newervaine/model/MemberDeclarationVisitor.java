@@ -19,6 +19,7 @@ import org.eclipse.jdt.core.dom.SuperMethodInvocation;
 import org.eclipse.jdt.core.dom.SuperMethodReference;
 import org.eclipse.jdt.core.dom.ThisExpression;
 import org.eclipse.jdt.core.dom.Type;
+import org.eclipse.jdt.core.dom.TypeParameter;
 import org.eclipse.jdt.core.dom.TypeDeclarationStatement;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
@@ -104,6 +105,13 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     private void contain(org.moosetechnology.model.famix.famixjavaentities.Type type) {
         ((TWithTypes) currentBehaviour()).addTypes(type);
+    }
+
+    /** A type parameter of a generic type or method: its anchor runs from the name to the end of its bounds (G1). */
+    @Override
+    public boolean visit(TypeParameter node) {
+        types.typeParameterOf(node.resolveBinding()).setSourceAnchor(anchors.ofNode(node));
+        return true;
     }
 
     @Override

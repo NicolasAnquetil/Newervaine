@@ -127,8 +127,8 @@ class TypeRulesTest {
     void enumHasNoParentPackageAndAnImplicitEnumSuperclassStub() throws IOException {
         FamixModel model = parse("p/Day.java", "package p;\npublic enum Day { MON, TUE }\n");
         assertEquals(rows("Enum Day public | typeContainer=Package:p"), declared(model));
-        assertEquals(rows("ParametricClass Enum stub | parentPackage=java.lang typeContainer=Package:java.lang"),
-                stubs(model));
+        assertEquals(rows("ParametricClass Enum stub | parentPackage=java.lang typeContainer=Package:java.lang",
+                "TypeParameter E stub | typeContainer=ParametricClass:Enum"), stubs(model));
     }
 
     @Test
@@ -140,7 +140,10 @@ class TypeRulesTest {
                 """);
         assertEquals(rows(
                 "ParametricClass C package | parentPackage=p typeContainer=Package:p",
-                "ParametricInterface I package | parentPackage=p typeContainer=Package:p"), declared(model));
+                "ParametricInterface I package | parentPackage=p typeContainer=Package:p",
+                "TypeParameter T | typeContainer=ParametricClass:C",
+                "TypeParameter T | typeContainer=ParametricInterface:I",
+                "TypeParameter U | typeContainer=ParametricInterface:I"), declared(model));
     }
 
     @Test
@@ -417,7 +420,11 @@ class TypeRulesTest {
                 "Class Thread stub | parentPackage=java.lang typeContainer=Package:java.lang",
                 "Enum State stub | typeContainer=Class:Thread",
                 "ParametricInterface Map stub | parentPackage=java.util typeContainer=Package:java.util",
-                "ParametricInterface Entry stub | typeContainer=ParametricInterface:Map"), stubs(model));
+                "ParametricInterface Entry stub | typeContainer=ParametricInterface:Map",
+                "TypeParameter K stub | typeContainer=ParametricInterface:Map",
+                "TypeParameter V stub | typeContainer=ParametricInterface:Map",
+                "TypeParameter K stub | typeContainer=ParametricInterface:Entry",
+                "TypeParameter V stub | typeContainer=ParametricInterface:Entry"), stubs(model));
     }
 
     @Test

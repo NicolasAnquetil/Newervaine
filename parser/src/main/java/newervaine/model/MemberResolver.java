@@ -48,7 +48,7 @@ import java.util.StringJoiner;
  * used through the type name ({@code Type.m()}, {@code Type.CONST}).
  * Signatures (docs/traits/THasSignature.md): simple type names, {@code ", "} separator, type variables by
  * name, type arguments, arrays and varargs written as in Java; a constructor is {@code X(...)}.
- * A generic method is a ParametricMethod (its TypeParameters come with the generics slice).
+ * A generic method (or constructor) is a ParametricMethod; its TypeParameters are made with it ({@link TypeResolver#declareTypeParameters}).
  * Main API: {@link #method(IMethodBinding)}, {@link #variable(IVariableBinding)},
  * {@link #annotationTypeAttribute(IMethodBinding)}, {@link #fieldInitializer(ITypeBinding, boolean)},
  * {@link #initializationBlock(ITypeBinding, boolean)}, {@link #parameter}, {@link #localVariable},
@@ -101,6 +101,9 @@ public final class MemberResolver {
         }
         methods.put(declaration.getKey(), created);
         model.repository().add(created);
+        if (created instanceof ParametricMethod generic) {
+            types.declareTypeParameters(generic, declaration.getTypeParameters(), !owner.isFromSource());
+        }
         return created;
     }
 

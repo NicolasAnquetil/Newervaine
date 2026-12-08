@@ -169,6 +169,17 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         return false;
     }
 
+    /** The first bound of a type parameter that does not resolve gives its upper bound, once the stub exists. */
+    @Override
+    public boolean visit(org.eclipse.jdt.core.dom.TypeParameter node) {
+        super.visit(node);
+        if (!node.typeBounds().isEmpty()) {
+            associations.unresolvedBound(types.typeParameterOf(node.resolveBinding()),
+                    (org.eclipse.jdt.core.dom.Type) node.typeBounds().get(0));
+        }
+        return true;
+    }
+
     /** The return type types the method; a constructor has none (G10). {@code void} is the PrimitiveType void. */
     @Override
     public boolean visit(MethodDeclaration node) {

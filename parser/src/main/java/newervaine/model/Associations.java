@@ -24,7 +24,9 @@ import org.moosetechnology.model.famix.famixjavaentities.Invocation;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Reference;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixjavaentities.TypeParameter;
 import org.moosetechnology.model.famix.famixtraits.TAccessible;
+import org.moosetechnology.model.famix.famixjavaentities.TBound;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
 import org.moosetechnology.model.famix.famixtraits.TImportable;
@@ -67,6 +69,8 @@ final class Associations {
     private final TypeResolver types;
     private final MemberResolver members;
     private final List<Runnable> deferred = new ArrayList<>();
+    /** True once the stubs of the unresolved types exist: what would wait for them runs at once. */
+    private boolean stubsExist;
 
     Associations(FamixModel model, TypeResolver types, MemberResolver members) {
         this.model = model;
@@ -154,8 +158,32 @@ final class Associations {
 
     /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes()}. */
     void createDeferred() {
-        deferred.forEach(Runnable::run);
+        stubsExist = true;
+        for (int i = 0; i < deferred.size(); i++) { // what runs may add more (an argument of a deferred association)
+            deferred.get(i).run();
+        }
         deferred.clear();
+    }
+
+    /** Runs the action after the stubs of the unresolved types exist: at once if they already do. */
+    private void defer(Runnable action) {
+        if (stubsExist) {
+            action.run();
+        } else {
+            deferred.add(action);
+        }
+    }
+
+    /**
+     * The upper bound of a type parameter whose first bound does not resolve ({@code T extends Missing}): the stub of
+     * the unresolved type, named from the source. A resolved bound is set when the TypeParameter is made.
+     */
+    void unresolvedBound(TypeParameter parameter, org.eclipse.jdt.core.dom.Type bound) {
+        ITypeBinding binding = bound.resolveBinding();
+        if (binding != null && binding.isRecovered()) { // designed value: null when JDT could not resolve it at all
+            String name = unresolvedName(bound);
+            defer(() -> parameter.setUpperBound((TBound) types.unresolvedType(name)));
+        }
     }
 
     /** The Inheritance of a type to its (implicit) superclass: nothing in the source is its text, no anchor. */
@@ -342,12 +370,26 @@ final class Associations {
         }
     }
 
-    /** A recovered binding, a type variable or a type of a record have no entity: no association. */
+    /**
+     * A type variable is its TypeParameter; a recovered binding or a type of a record has no entity: no association.
+     */
     private void target(ITypeBinding binding, Consumer<Type> action) {
         ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
-        if (TypeResolver.hasEntity(element)) {
+        if (element.isTypeVariable()) {
+            action.accept(typeParameter(element));
+        } else if (TypeResolver.hasEntity(element)) {
             action.accept(types.entityOf(element));
         }
+    }
+
+    /** The TypeParameter of a type variable: its generic entity (declaring method or type) makes it. */
+    private TypeParameter typeParameter(ITypeBinding variable) {
+        if (variable.getDeclaringMethod() != null) {
+            members.method(variable.getDeclaringMethod());
+        } else {
+            types.entityOf(variable.getDeclaringClass());
+        }
+        return types.typeParameterOf(variable);
     }
 
     /** The name {@link TypeResolver#unresolved} knows an unresolved written type by; null for a union or intersection. */

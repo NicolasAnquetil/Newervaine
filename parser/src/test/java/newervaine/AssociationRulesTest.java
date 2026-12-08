@@ -260,7 +260,7 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aDeclaratorEachHasItsTypingAndATypeVariableOrAnUnresolvedType() throws IOException {
+    void aDeclaratorEachHasItsTypingAndATypeVariableIsTypedByItsTypeParameter() throws IOException {
         String source = """
                 package p;
                 class A<T> {
@@ -272,11 +272,14 @@ class AssociationRulesTest {
                 """;
         var model = parse(source);
         assertEquals(sorted("EntityTyping Attribute A.a -> int", "EntityTyping Attribute A.b -> int",
-                "EntityTyping Attribute A.m -> Missing"), rows(model, "EntityTyping"));
+                "EntityTyping Attribute A.m -> Missing", "EntityTyping Attribute A.t -> T",
+                "EntityTyping Method A.get() -> T"), rows(model, "EntityTyping"));
         assertEquals(sorted(
                 "EntityTyping Attribute A.a -> int p/A.java " + at(source, "int") + " UTF-8",
                 "EntityTyping Attribute A.b -> int p/A.java " + at(source, "int") + " UTF-8",
-                "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8"),
+                "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8",
+                "EntityTyping Attribute A.t -> T p/A.java " + at(source, "T t", "T") + " UTF-8",
+                "EntityTyping Method A.get() -> T p/A.java " + at(source, "T get", "T") + " UTF-8"),
                 anchors(model, "EntityTyping"));
     }
 
@@ -371,7 +374,7 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aThrowOfAVariableThrowsItsStaticTypeAndAThrowOfATypeVariableNothing() throws IOException {
+    void aThrowOfAVariableThrowsItsStaticTypeAndATypeVariableIsItsTypeParameter() throws IOException {
         var model = parse("""
                 package p;
                 class A<E extends Exception> {
@@ -385,7 +388,9 @@ class AssociationRulesTest {
                     }
                 }
                 """);
-        assertEquals(sorted("Method A.m(RuntimeException, Throwable, E) throws RuntimeException",
+        assertEquals(sorted("Method A.m(RuntimeException, Throwable, E) declares E",
+                "Method A.m(RuntimeException, Throwable, E) throws E",
+                "Method A.m(RuntimeException, Throwable, E) throws RuntimeException",
                 "Method A.m(RuntimeException, Throwable, E) throws Throwable",
                 "Method A.n() throws IllegalStateException"), rows(model, "Method"));
     }

@@ -19,6 +19,7 @@ import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.PrimitiveType;
 import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
@@ -71,7 +72,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     public boolean visit(SimpleName name) {
         IBinding binding = name.resolveBinding();
         if (binding instanceof ITypeBinding type && type.isRecovered()) {
-            types.unresolved(TypeResolver.writtenName(name), useOf(name));
+            types.unresolved(TypeResolver.writtenName(name), useOf(name), arityOf(name));
         } else if (binding instanceof ITypeBinding type) {
             types.reference(type);
         } else if (binding instanceof IVariableBinding variable) {
@@ -87,7 +88,7 @@ final class ReferencedTypesVisitor extends ASTVisitor {
     public boolean visit(QualifiedName name) {
         IBinding binding = name.resolveBinding();
         if (binding instanceof ITypeBinding type && type.isRecovered()) {
-            types.unresolved(name.getFullyQualifiedName(), useOf(name));
+            types.unresolved(name.getFullyQualifiedName(), useOf(name), arityOf(name));
             return false;
         }
         if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
@@ -180,12 +181,23 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         return true;
     }
 
+    /** The number of type arguments written after the name ({@code Missing<A, B>}: 2), 0 for none. */
+    private static int arityOf(Name name) {
+        ASTNode type = name.getParent();
+        return type.getParent() instanceof ParameterizedType parameterized && parameterized.getType() == type
+                ? parameterized.typeArguments().size()
+                : 0;
+    }
+
     /** What the place where the name is used implies for the kind of the type (docs/traits/TCanBeStub.md). */
     private static TypeResolver.UseKind useOf(Name name) {
         ASTNode type = name.getParent();
         if (type instanceof SimpleType || type instanceof QualifiedType) {
             // the type may be one alternative of a multi-catch
-            ASTNode use = type.getParent() instanceof UnionType ? type.getParent() : type;
+            ASTNode generic = type.getParent() instanceof ParameterizedType parameterized && parameterized.getType() == type
+                    ? parameterized
+                    : type; // implements Missing<A>: the use is the whole parameterized type
+            ASTNode use = generic.getParent() instanceof UnionType ? generic.getParent() : generic;
             StructuralPropertyDescriptor where = use.getLocationInParent();
             ASTNode owner = use.getParent();
             if (where == TypeDeclaration.SUPER_INTERFACE_TYPES_PROPERTY

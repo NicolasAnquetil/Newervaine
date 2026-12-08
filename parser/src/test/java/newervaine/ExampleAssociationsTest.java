@@ -128,13 +128,20 @@ class ExampleAssociationsTest {
 
     @Test
     void typingsOfGenerics() throws IOException {
-        // E1, E3, E4, E5 are typed by a TypeParameter (T, R): none until the generics slice; E2 is a
-        // ParametricEntityTyping in the example: a plain EntityTyping to List until then
+        // E2 is a ParametricEntityTyping in the example: a plain EntityTyping to List until the next commit
         String file = "util/Box.java";
         check("03-generics", List.of(
+                "EntityTyping Attribute Box.value -> T",
                 "EntityTyping Attribute Box.items -> List",
+                "EntityTyping Method Box.get() -> T",
+                "EntityTyping ParametricMethod Box.pick(R) -> R",
+                "EntityTyping Parameter Box.pick(R).other -> R",
                 "EntityTyping Method Box.count() -> int"), List.of(
+                "EntityTyping Attribute Box.value -> T " + file + " 89-89 UTF-8",
                 "EntityTyping Attribute Box.items -> List " + file + " 110-116 UTF-8",
+                "EntityTyping Method Box.get() -> T " + file + " 137-137 UTF-8",
+                "EntityTyping ParametricMethod Box.pick(R) -> R " + file + " 191-191 UTF-8",
+                "EntityTyping Parameter Box.pick(R).other -> R " + file + " 198-198 UTF-8",
                 "EntityTyping Method Box.count() -> int " + file + " 249-251 UTF-8"),
                 "EntityTyping");
     }

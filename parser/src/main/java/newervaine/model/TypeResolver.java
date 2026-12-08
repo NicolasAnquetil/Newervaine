@@ -19,11 +19,17 @@ import org.moosetechnology.model.famix.famixjavaentities.ParametricClass;
 import org.moosetechnology.model.famix.famixjavaentities.ParametricInterface;
 import org.moosetechnology.model.famix.famixjavaentities.PrimitiveType;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixjavaentities.TypeParameter;
+import org.moosetechnology.model.famix.famixjavaentities.TBound;
+import org.moosetechnology.model.famix.famixtraits.TParametricEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithAnnotationTypes;
 import org.moosetechnology.model.famix.famixtraits.TWithTypes;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -39,10 +45,15 @@ import java.util.Map;
  * visibility, no modifiers. A primitive type is a stub without container.
  * Unresolved types (recovered bindings, unreliable: no package, wrong key) are not
  * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes()}).
- * Type variables and captures have no entity here (type parameters come with the generics slice); nor
- * records, which are declared but not represented (decision on #19).
+ * A generic type (or method, see {@link MemberResolver}) gets its {@link TypeParameter}s with its entity: one per
+ * type parameter binding (found by binding key), {@code typeContainer} and {@code genericEntity} the generic entity,
+ * {@code isStub} iff it is, {@code upperBound} the first written bound ({@code Object} when unbounded, G27; the
+ * metamodel has one bound only). An unresolved generic type ({@code Missing<A>}) gets positional parameters
+ * {@code T1}, {@code T2}... (G24). Captures have no entity here; nor records, which are declared but not
+ * represented (decision on #19); a type variable has no entity but its {@link #typeParameterOf}.
  * Main API: {@link #entityOf(ITypeBinding)} (the entity of a type that has one), {@link #reference(ITypeBinding)}
- * (makes sure the type, and the types it is built from, have their entity).
+ * (makes sure the type, and the types it is built from, have their entity), {@link #typeParameterOf},
+ * {@link #typeParametersOf}, {@link #objectEntity()}.
  */
 public final class TypeResolver {
 
@@ -52,6 +63,10 @@ public final class TypeResolver {
     private final Map<String, Type> types = new HashMap<>();
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
     private final Map<String, Type> unresolvedTypes = new HashMap<>();
+    private final Map<String, Integer> unresolvedArities = new HashMap<>();
+    private final Map<String, TypeParameter> typeParameters = new HashMap<>();
+    private final Map<TParametricEntity, List<TypeParameter>> typeParametersOfGeneric = new IdentityHashMap<>();
+    private ITypeBinding object;
 
     public TypeResolver(FamixModel model) {
         this.model = model;
@@ -93,19 +108,30 @@ public final class TypeResolver {
      * highest precedence (Exception, then Interface, then Class), whatever the order of the uses.
      */
     public void unresolved(String qualifiedName, UseKind use) {
+        unresolved(qualifiedName, use, 0);
+    }
+
+    /**
+     * As {@link #unresolved(String, UseKind)}, for a use with type arguments ({@code Missing<A>}): the stub is generic,
+     * with as many type parameters as the largest number of arguments written (G24).
+     */
+    public void unresolved(String qualifiedName, UseKind use, int arity) {
         unresolvedKinds.merge(qualifiedName, use, (known, other) -> known.compareTo(other) >= 0 ? known : other);
+        unresolvedArities.merge(qualifiedName, arity, Math::max);
     }
 
     /** Creates the stub of each unresolved type used; the package is nested and stub, without package no container. */
     public void createUnresolvedTypes() {
         unresolvedKinds.forEach(this::createUnresolved);
         unresolvedKinds.clear();
+        unresolvedArities.clear();
     }
 
     private void createUnresolved(String qualifiedName, UseKind kind) {
-        Type created = switch (kind) {
-            case INTERFACE -> new Interface();
-            case CLASS -> new Class();
+        int arity = unresolvedArities.get(qualifiedName);
+        Type created = switch (kind) { // an Exception is never generic (JLS 8.1.2)
+            case INTERFACE -> arity > 0 ? new ParametricInterface() : new Interface();
+            case CLASS -> arity > 0 ? new ParametricClass() : new Class();
             case EXCEPTION -> new Exception();
         };
         int lastDot = qualifiedName.lastIndexOf('.');
@@ -122,6 +148,72 @@ public final class TypeResolver {
         }
         unresolvedTypes.put(qualifiedName, created);
         model.repository().add(created);
+        if (created instanceof TParametricEntity generic) {
+            List<TypeParameter> parameters = new ArrayList<>();
+            for (int i = 1; i <= arity; i++) {
+                TypeParameter parameter = typeParameter("T" + i, generic, true);
+                parameter.setUpperBound(objectEntity());
+                parameters.add(parameter);
+            }
+            typeParametersOfGeneric.put(generic, parameters);
+        }
+    }
+
+    /** Remembers {@code java.lang.Object}, the implicit bound of a type parameter; to call for each unit. */
+    void knowObject(ITypeBinding binding) {
+        object = binding;
+    }
+
+    /** The stub of {@code java.lang.Object}. */
+    Type objectEntity() {
+        return entityOf(object);
+    }
+
+    /**
+     * The TypeParameter of a type variable binding; its generic entity must exist (use {@link #entityOf} or
+     * {@code MemberResolver.method} on the declaring class or method first).
+     */
+    TypeParameter typeParameterOf(ITypeBinding variable) {
+        return typeParameters.get(variable.getKey());
+    }
+
+    /** The TypeParameters of a generic entity, in declaration order. */
+    List<TypeParameter> typeParametersOf(TParametricEntity generic) {
+        return typeParametersOfGeneric.get(generic);
+    }
+
+    /**
+     * Creates the TypeParameters of a generic type or method just created: name, generic entity, container, stub
+     * state, then the upper bounds (a bound can name a parameter of the same list).
+     */
+    void declareTypeParameters(TParametricEntity generic, ITypeBinding[] bindings, boolean stub) {
+        List<TypeParameter> parameters = new ArrayList<>();
+        for (ITypeBinding each : bindings) {
+            TypeParameter parameter = typeParameter(each.getName(), generic, stub);
+            typeParameters.put(each.getKey(), parameter);
+            parameters.add(parameter);
+        }
+        typeParametersOfGeneric.put(generic, parameters);
+        for (int i = 0; i < bindings.length; i++) {
+            ITypeBinding[] bounds = bindings[i].getTypeBounds();
+            if (bounds.length == 0) {
+                parameters.get(i).setUpperBound(objectEntity());
+            } else if (bounds[0].isTypeVariable()) {
+                parameters.get(i).setUpperBound(typeParameterOf(bounds[0]));
+            } else if (hasEntity(bounds[0])) { // an unresolved bound is set by the visitor, from the source
+                parameters.get(i).setUpperBound((TBound) entityOf(bounds[0]));
+            }
+        }
+    }
+
+    private TypeParameter typeParameter(String name, TParametricEntity generic, boolean stub) {
+        TypeParameter parameter = new TypeParameter();
+        parameter.setName(name);
+        parameter.setGenericEntity(generic);
+        parameter.setTypeContainer((TWithTypes) generic);
+        parameter.setIsStub(stub);
+        model.repository().add(parameter);
+        return parameter;
     }
 
     /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes()}. */
@@ -140,6 +232,9 @@ public final class TypeResolver {
         Type created = declaration.isPrimitive() ? primitive(declaration) : create(declaration);
         types.put(key, created);
         model.repository().add(created);
+        if (created instanceof TParametricEntity generic) {
+            declareTypeParameters(generic, declaration.getTypeParameters(), !declaration.isFromSource());
+        }
         return created;
     }
 
