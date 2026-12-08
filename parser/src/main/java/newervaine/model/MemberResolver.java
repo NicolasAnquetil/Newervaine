@@ -1,5 +1,6 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
@@ -23,6 +24,8 @@ import org.moosetechnology.model.famix.famixtraits.TWithMethods;
 import org.moosetechnology.model.famix.famixtraits.TWithParameters;
 
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
@@ -33,16 +36,24 @@ import java.util.StringJoiner;
  * Collaborators: {@link FamixModel} (repository), {@link TypeResolver} (the entity of the owner type); used by
  * {@link MemberDeclarationVisitor} (declared members) and {@link ReferencedTypesVisitor} (stubs).
  * Invariants: one Method or field entity per binding key of its declaration (so every use of a library method
- * shares one stub); no default constructor (G17). A declared member gets its modifiers from its binding, plus
+ * shares one stub); no default constructor (G17). Every variable (field, parameter, local variable) is found by the
+ * key of its binding; one whose binding is missing (a lambda parameter whose interface does not resolve) by its
+ * declaration node. A declared member gets its modifiers from its binding, plus
  * the implicit ones of interface members (public; fields static and final; a method without body abstract). A
  * stub has {@code isStub}, its {@code isClassSide} from the binding, and no other modifier nor visibility.
+ * Stub signature (docs/traits/TCanBeStub.md, decision on #19): the one of the library declaration when the method
+ * resolves ({@code add(E)}), else name plus the argument types at the call site. Members of an unresolved type
+ * (no classpath) are stubs made from the use, created by {@link #createUnresolvedMembers()} once the stubs of the
+ * unresolved types exist: one entity per (stub type, signature) or (stub type, name); {@code isClassSide} when
+ * used through the type name ({@code Type.m()}, {@code Type.CONST}).
  * Signatures (docs/traits/THasSignature.md): simple type names, {@code ", "} separator, type variables by
  * name, type arguments, arrays and varargs written as in Java; a constructor is {@code X(...)}.
  * A generic method is a ParametricMethod (its TypeParameters come with the generics slice).
  * Main API: {@link #method(IMethodBinding)}, {@link #variable(IVariableBinding)},
  * {@link #annotationTypeAttribute(IMethodBinding)}, {@link #fieldInitializer(ITypeBinding, boolean)},
  * {@link #initializationBlock(ITypeBinding, boolean)}, {@link #parameter}, {@link #localVariable},
- * {@link #implicitVariable}.
+ * {@link #implicitVariable}, {@link #variableOf(IVariableBinding)}, {@link #variableDeclaredBy(ASTNode)},
+ * {@link #unresolvedMethod}, {@link #unresolvedAttribute}.
  */
 public final class MemberResolver {
 
@@ -51,7 +62,10 @@ public final class MemberResolver {
     private final FamixModel model;
     private final TypeResolver types;
     private final Map<String, Method> methods = new HashMap<>();
-    private final Map<String, Variable> fields = new HashMap<>();
+    private final Map<String, Variable> variables = new HashMap<>();
+    private final Map<ASTNode, Variable> variablesByNode = new IdentityHashMap<>();
+    private final Map<String, AnnotationTypeAttribute> annotationTypeAttributes = new HashMap<>();
+    private final Map<String, UnresolvedMember> unresolvedMembers = new LinkedHashMap<>();
     private final Map<String, Initializer> fieldInitializers = new HashMap<>();
 
     public MemberResolver(FamixModel model, TypeResolver types) {
@@ -109,7 +123,7 @@ public final class MemberResolver {
      */
     public Variable variable(IVariableBinding binding) {
         IVariableBinding declaration = binding.getVariableDeclaration();
-        Variable existing = fields.get(declaration.getKey());
+        Variable existing = variables.get(declaration.getKey());
         if (existing != null) {
             return existing;
         }
@@ -125,7 +139,7 @@ public final class MemberResolver {
             created = attribute(declaration, owner, ownerEntity);
         }
         created.setName(declaration.getName());
-        fields.put(declaration.getKey(), created);
+        variables.put(declaration.getKey(), created);
         model.repository().add(created);
         return created;
     }
@@ -155,11 +169,13 @@ public final class MemberResolver {
 
     /** The element of an annotation type declared by this method binding. */
     public AnnotationTypeAttribute annotationTypeAttribute(IMethodBinding binding) {
-        AnnotationTypeAttribute attribute = new AnnotationTypeAttribute();
-        attribute.setName(binding.getName());
-        attribute.setParentType((TWithAttributes) types.entityOf(binding.getDeclaringClass()));
-        model.repository().add(attribute);
-        return attribute;
+        return annotationTypeAttributes.computeIfAbsent(binding.getMethodDeclaration().getKey(), key -> {
+            AnnotationTypeAttribute attribute = new AnnotationTypeAttribute();
+            attribute.setName(binding.getName());
+            attribute.setParentType((TWithAttributes) types.entityOf(binding.getDeclaringClass()));
+            model.repository().add(attribute);
+            return attribute;
+        });
     }
 
     /**
@@ -188,24 +204,55 @@ public final class MemberResolver {
         return initializer;
     }
 
-    /** A Parameter of a method or constructor. */
-    public Parameter parameter(String name, boolean isFinal, Method owner) {
+    /**
+     * A Parameter of a method or constructor.
+     * @param binding its binding, null if JDT has none
+     * @param declaration its declaration node, the key when there is no binding
+     */
+    public Parameter parameter(String name, boolean isFinal, Method owner, IVariableBinding binding,
+            ASTNode declaration) {
         Parameter parameter = new Parameter();
         parameter.setName(name);
         parameter.setIsFinal(isFinal);
         parameter.setParentBehaviouralEntity((TWithParameters) owner);
         model.repository().add(parameter);
+        register(parameter, binding, declaration);
         return parameter;
     }
 
-    /** A LocalVariable (catch and lambda parameters too) of the enclosing method or Initializer. */
-    public LocalVariable localVariable(String name, boolean isFinal, Method owner) {
+    /**
+     * A LocalVariable (catch, lambda and pattern variables too) of the enclosing method or Initializer.
+     * @param binding its binding, null if JDT has none (a lambda parameter whose interface does not resolve)
+     * @param declaration its declaration node, the key when there is no binding
+     */
+    public LocalVariable localVariable(String name, boolean isFinal, Method owner, IVariableBinding binding,
+            ASTNode declaration) {
         LocalVariable variable = new LocalVariable();
         variable.setName(name);
         variable.setIsFinal(isFinal);
         variable.setParentBehaviouralEntity((TWithLocalVariables) owner);
         model.repository().add(variable);
+        register(variable, binding, declaration);
         return variable;
+    }
+
+    private void register(Variable variable, IVariableBinding binding, ASTNode declaration) {
+        Variable previous = binding == null
+                ? variablesByNode.put(declaration, variable)
+                : variables.put(binding.getVariableDeclaration().getKey(), variable);
+        if (previous != null) {
+            throw new IllegalStateException("two variables with the same key: " + variable.getName());
+        }
+    }
+
+    /** The Parameter, LocalVariable or field of this binding, once declared. */
+    public Variable variableOf(IVariableBinding binding) {
+        return variables.get(binding.getVariableDeclaration().getKey());
+    }
+
+    /** The Parameter or LocalVariable declared by this node, when JDT gave no binding for it. */
+    public Variable variableDeclaredBy(ASTNode declaration) {
+        return variablesByNode.get(declaration);
     }
 
     /** The ImplicitVariable {@code this} or {@code super} of a method or Initializer. */
@@ -215,6 +262,56 @@ public final class MemberResolver {
         variable.setParentBehaviouralEntity((TWithImplicitVariables) owner);
         model.repository().add(variable);
         return variable;
+    }
+
+    private record UnresolvedMember(String typeName, String name, String signature, boolean classSide) { }
+
+    /**
+     * Records the use of a method (or constructor) of an unresolved type, known by the name
+     * {@link TypeResolver#unresolved} uses; {@code signature} is name plus the argument types at the call site. One stub per (type, signature),
+     * class side if one use is through the type name.
+     */
+    public void unresolvedMethod(String typeName, String name, String signature, boolean classSide) {
+        types.unresolved(typeName, TypeResolver.UseKind.CLASS);
+        unresolvedMembers.merge(typeName + "#" + signature, new UnresolvedMember(typeName, name, signature, classSide),
+                MemberResolver::merged);
+    }
+
+    /** Records the use of a field of an unresolved type; one stub per (type, name). */
+    public void unresolvedAttribute(String typeName, String name, boolean classSide) {
+        types.unresolved(typeName, TypeResolver.UseKind.CLASS);
+        unresolvedMembers.merge(typeName + "." + name, new UnresolvedMember(typeName, name, null, classSide),
+                MemberResolver::merged);
+    }
+
+    private static UnresolvedMember merged(UnresolvedMember known, UnresolvedMember other) {
+        return new UnresolvedMember(known.typeName, known.name, known.signature, known.classSide || other.classSide);
+    }
+
+    /** Creates the stubs of the recorded members; to call after {@link TypeResolver#createUnresolvedTypes()}. */
+    public void createUnresolvedMembers() {
+        unresolvedMembers.values().forEach(this::createUnresolved);
+        unresolvedMembers.clear();
+    }
+
+    private void createUnresolved(UnresolvedMember use) {
+        Type owner = types.unresolvedType(use.typeName);
+        if (use.signature == null) {
+            Attribute attribute = new Attribute();
+            attribute.setName(use.name);
+            attribute.setIsStub(true);
+            attribute.setIsClassSide(use.classSide);
+            attribute.setParentType((TWithAttributes) owner);
+            model.repository().add(attribute);
+        } else {
+            Method method = new Method();
+            method.setName(use.name);
+            method.setSignature(use.signature);
+            method.setIsStub(true);
+            method.setIsClassSide(use.classSide);
+            method.setParentType((TWithMethods) owner);
+            model.repository().add(method);
+        }
     }
 
     /** {@code name(Type, Type...)}: the signature of a method declaration binding. */
@@ -229,7 +326,7 @@ public final class MemberResolver {
     }
 
     /** A type as Java writes it with simple names: {@code Map<String, List<T>>}, {@code int[]}, {@code ? extends A}. */
-    private static String written(ITypeBinding type) {
+    static String written(ITypeBinding type) {
         if (type.isArray()) {
             return written(type.getElementType()) + "[]".repeat(type.getDimensions());
         }

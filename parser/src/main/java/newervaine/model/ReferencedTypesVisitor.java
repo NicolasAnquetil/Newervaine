@@ -8,6 +8,8 @@ import org.eclipse.jdt.core.dom.CatchClause;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
+import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.IPackageBinding;
@@ -15,22 +17,24 @@ import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.PrimitiveType;
 import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.SimpleName;
-import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
 import org.eclipse.jdt.core.dom.SimpleType;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.StructuralPropertyDescriptor;
+import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
 import org.eclipse.jdt.core.dom.ThrowStatement;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.UnionType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.StringJoiner;
 
 /**
  * Purpose: finds the types referenced by the code of a compilation unit, so that each has its entity (the
@@ -38,11 +42,18 @@ import java.util.List;
  * annotations, {@code throws}, {@code new}, casts...), by the type of a variable, field or method name it
  * resolves (declared type, return type, parameter types, declaring type), by a primitive type keyword
  * (including {@code void}), and by the implicit superclass of a declared class.
- * Collaborators: {@link TypeResolver} and {@link MemberResolver} (do the work for each binding), {@link ModelBuilder} runs it on each unit.
+ * Collaborators: {@link TypeResolver} and {@link MemberResolver} (do the work for each binding),
+ * {@link ModelBuilder} runs it on each unit.
  * It also creates the stubs of the methods, constructors and fields of library types that the code uses (calls,
- * field accesses, method references, {@code new X(...)}, {@code super(...)}), through {@link MemberResolver}.
+ * field accesses, method references, {@code new X(...)}, {@code super(...)}), through {@link MemberResolver}; and
+ * the stubs of the members of an unresolved type used through a variable or the type name ({@code x.go(1)},
+ * {@code Bar.go()}, {@code new Bar(4)}, {@code x.field}, {@code Bar.CONST}): signature name plus the argument types
+ * ({@code ?} for an argument whose type is unknown, the simple name for an unresolved one), class side through the
+ * type name. The owner is not known for a call without receiver, on a chain through an unresolved result, nor for
+ * {@code super(...)} of an unresolved superclass: no stub then.
  * Invariants: it creates entities only, no association; a type that does not resolve gets a stub named from
- * the source (matching import or qualified name written) with the kind its use implies (the first use decides); the return type of a constructor is not a reference.
+ * the source (matching import or qualified name written) with the kind its use implies (the first use decides);
+ * the return type of a constructor is not a reference.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class ReferencedTypesVisitor extends ASTVisitor {
@@ -79,10 +90,13 @@ final class ReferencedTypesVisitor extends ASTVisitor {
             types.unresolved(name.getFullyQualifiedName(), useOf(name));
             return false;
         }
+        if (binding == null) { // a field of an unresolved type: x.field, Bar.CONST
+            unresolvedField(name.getQualifier(), name.getName());
+        }
         return !(binding instanceof IPackageBinding);
     }
 
-    /** Imports are handled last ({@link #endVisit(CompilationUnit)}): an import says nothing about the kind of a type. */
+    /** Imports are handled last ({@link #endVisit(CompilationUnit)}): they say nothing about the kind of a type. */
     @Override
     public boolean visit(ImportDeclaration node) {
         imports.add(node);
@@ -111,15 +125,114 @@ final class ReferencedTypesVisitor extends ASTVisitor {
 
     /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
     private static String writtenName(SimpleName name) {
-        for (Object each : ((CompilationUnit) name.getRoot()).imports()) {
+        if (name.getLocationInParent() == QualifiedName.NAME_PROPERTY) {
+            return name.getIdentifier();
+        }
+        return writtenName(name.getIdentifier(), (CompilationUnit) name.getRoot());
+    }
+
+    private static String writtenName(String identifier, CompilationUnit unit) {
+        for (Object each : unit.imports()) {
             ImportDeclaration imported = (ImportDeclaration) each;
             if (!imported.isStatic() && !imported.isOnDemand()
-                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(name.getIdentifier())
-                    && name.getLocationInParent() != QualifiedName.NAME_PROPERTY) {
+                    && ((QualifiedName) imported.getName()).getName().getIdentifier().equals(identifier)) {
                 return imported.getName().getFullyQualifiedName();
             }
         }
-        return name.getIdentifier();
+        return identifier;
+    }
+
+    /**
+     * True if the name stands for a type JDT could not resolve ({@code Bar} in {@code Bar.go()}). JDT gives such a
+     * name in an expression no binding at all, so it is taken for a type when its last identifier starts with an
+     * upper case letter (Java naming convention), as {@code Imp} and {@code lib.Q}.
+     */
+    private static boolean namesUnresolvedType(Expression expression) {
+        if (!(expression instanceof Name name)) {
+            return false;
+        }
+        IBinding binding = name.resolveBinding();
+        if (binding == null) {
+            String last = name instanceof QualifiedName qualified
+                    ? qualified.getName().getIdentifier()
+                    : ((SimpleName) name).getIdentifier();
+            return Character.isUpperCase(last.charAt(0));
+        }
+        return binding instanceof ITypeBinding type && type.isRecovered();
+    }
+
+    /**
+     * The name an unresolved type is known by ({@link TypeResolver#unresolved}) for the type of an expression: the
+     * type name itself, or for a variable or other expression of unresolved type, the name written. JDT gives such a
+     * type the package of the unit, ignoring imports: a name in the unit's package is taken as written
+     * without package (so the import rule applies), another one as it is. Null if the expression has no unresolved
+     * type.
+     */
+    private static String unresolvedOwner(Expression expression) {
+        if (namesUnresolvedType(expression)) {
+            Name name = (Name) expression;
+            return name instanceof SimpleName simple ? writtenName(simple) : name.getFullyQualifiedName();
+        }
+        ITypeBinding type = expression.resolveTypeBinding();
+        if (type == null || !type.isRecovered()) { // designed value: resolved type, or no type at all
+            return null;
+        }
+        CompilationUnit unit = (CompilationUnit) expression.getRoot();
+        String simple = type.getErasure().getName();
+        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
+        String qualified = type.getErasure().getQualifiedName();
+        return qualified.equals(simple) || qualified.equals(unitPackage + simple)
+                ? writtenName(simple, unit)
+                : qualified;
+    }
+
+    private void unresolvedField(Expression qualifier, SimpleName field) {
+        String owner = unresolvedOwner(qualifier);
+        if (owner != null) { // designed value: null when the qualifier has no unresolved type
+            members.unresolvedAttribute(owner, field.getIdentifier(), namesUnresolvedType(qualifier));
+        }
+    }
+
+    private static String simpleName(String qualifiedName) {
+        return qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
+    }
+
+    /** {@code name(int, String)}: the argument types at the call site, {@code ?} when unknown. */
+    private static String callSignature(String name, List<?> arguments) {
+        StringJoiner signature = new StringJoiner(", ", name + "(", ")");
+        for (Object each : arguments) {
+            ITypeBinding type = ((Expression) each).resolveTypeBinding();
+            if (type == null) { // unknown: no type, say so
+                signature.add("?");
+            } else if (type.isRecovered()) {
+                signature.add(type.getErasure().getName());
+            } else {
+                signature.add(MemberResolver.written(type));
+            }
+        }
+        return signature.toString();
+    }
+
+    /** A call on an unresolved type: through a variable (instance), through the type name (class side). */
+    @Override
+    public boolean visit(MethodInvocation node) {
+        if (node.resolveMethodBinding() == null && node.getExpression() != null) {
+            String owner = unresolvedOwner(node.getExpression());
+            if (owner != null) { // designed value: null when the receiver has no unresolved type
+                members.unresolvedMethod(owner, node.getName().getIdentifier(),
+                        callSignature(node.getName().getIdentifier(), node.arguments()),
+                        namesUnresolvedType(node.getExpression()));
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean visit(FieldAccess node) {
+        if (node.resolveFieldBinding() == null) {
+            unresolvedField(node.getExpression(), node.getName());
+        }
+        return true;
     }
 
     /** What the place where the name is used implies for the kind of the type (docs/traits/TCanBeStub.md). */
@@ -211,6 +324,13 @@ final class ReferencedTypesVisitor extends ASTVisitor {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the type is unresolved
             reference(constructor);
+        } else if (node.getType().resolveBinding() != null && node.getType().resolveBinding().isRecovered()
+                && node.getType() instanceof SimpleType type) {
+            String owner = type.getName() instanceof SimpleName simple
+                    ? writtenName(simple)
+                    : type.getName().getFullyQualifiedName();
+            String name = simpleName(owner);
+            members.unresolvedMethod(owner, name, callSignature(name, node.arguments()), false);
         }
         return true;
     }

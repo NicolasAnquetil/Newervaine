@@ -293,7 +293,7 @@ class MemberRulesTest {
     }
 
     @Test
-    void thisAndSuperAreCreatedWhereWrittenAndAnchoredOnTheirFirstOccurrence() throws IOException {
+    void thisAndSuperAreCreatedWhereWrittenAndAnchoredOnTheirFirstOccurrenceButNotForConstructorCalls() throws IOException {
         String source = """
                 package p;
                 class B { int x; B(int i) { } }
@@ -308,15 +308,11 @@ class MemberRulesTest {
                 """;
         FamixModel model = parse(source);
         assertEquals(sorted(
-                "ImplicitVariable A.A().this |",
-                "ImplicitVariable A.A(int).super |",
                 "ImplicitVariable A.f().this |",
                 "ImplicitVariable A.f().super |",
                 "ImplicitVariable A.h().this |"), declared(model).stream()
                 .filter(row -> row.startsWith("ImplicitVariable")).toList());
         assertEquals(sorted(
-                anchorPrefix(source, "ImplicitVariable A.A().this", "this(1)", 4),
-                anchorPrefix(source, "ImplicitVariable A.A(int).super", "super(i)", 5),
                 anchorPrefix(source, "ImplicitVariable A.f().this", "this.y + this.y", 4), // the first one
                 anchorPrefix(source, "ImplicitVariable A.f().super", "super.x", 5),
                 anchorPrefix(source, "ImplicitVariable A.h().this", "this.toString", 4)),
@@ -372,9 +368,89 @@ class MemberRulesTest {
     }
 
     @Test
-    void methodsOfUnresolvedTypesHaveNoStub() throws IOException {
-        FamixModel model = parse("package p;\nclass A { void m(lib.Missing x) { x.go(1); new lib.Other(); } }\n");
-        assertEquals(List.of(), stubs(model));
+    void qualifiedThisAndSuperCountAsKeywords() throws IOException {
+        String source = """
+                package p;
+                interface I { default void d() { } }
+                class A implements I {
+                    class In {
+                        Object f() { return A.this; }
+                    }
+                    public void d() { I.super.d(); }
+                }
+                """;
+        FamixModel model = parse(source);
+        assertEquals(sorted(
+                "ImplicitVariable In.f().this |",
+                "ImplicitVariable A.d().super |"), declared(model).stream()
+                .filter(row -> row.startsWith("ImplicitVariable")).toList());
+        assertEquals(sorted(
+                anchorPrefix(source, "ImplicitVariable In.f().this", "A.this", 6).replace(
+                        String.valueOf(source.indexOf("A.this") + 1), String.valueOf(source.indexOf("A.this") + 3)),
+                anchorPrefix(source, "ImplicitVariable A.d().super", "super.d", 5)),
+                anchors(model, "ImplicitVariable"));
+    }
+
+    @Test
+    void membersOfUnresolvedTypesGetStubsFromTheUse() throws IOException {
+        FamixModel model = parse("""
+                package p;
+                import lib.Imp;
+                class A {
+                    Imp f;
+                    void m(Imp x, lib.Q z, int n, Object o) {
+                        x.go(1);
+                        x.go(2);
+                        x.go("s", n, o, null, unknown());
+                        z.go();
+                        Imp.stat(2);
+                        lib.Q.stat();
+                        new Imp(4);
+                        new lib.Q();
+                        f.field = 1;
+                        int i = x.field + Imp.CONST;
+                    }
+                }
+                """);
+        // one stub per (type, signature) / (type, name); class side through the type name
+        assertEquals(sorted(
+                "Method Imp.go(int) | name=go stub",
+                "Method Imp.go(String, int, Object, null, ?) | name=go stub",
+                "Method Q.go() | name=go stub",
+                "Method Imp.stat(int) | name=stat stub static",
+                "Method Q.stat() | name=stat stub static",
+                "Method Imp.Imp(int) | name=Imp stub",
+                "Method Q.Q() | name=Q stub",
+                "Attribute Imp.field | stub",
+                "Attribute Imp.CONST | stub static"), stubs(model));
+    }
+
+    @Test
+    void anUnresolvedMemberUsedBothWaysIsClassSideIfOneUseIsThroughTheTypeName() throws IOException {
+        FamixModel model = parse("""
+                package p;
+                import lib.Imp;
+                class A { void m(Imp x) { x.go(); Imp.go(); } }
+                """);
+        assertEquals(List.of("Method Imp.go() | name=go stub static"), stubs(model));
+    }
+
+    @Test
+    void sameNamedVariablesInSiblingScopesAreDistinctEntities() throws IOException {
+        FamixModel model = parse("""
+                package p;
+                import java.util.function.Function;
+                class A {
+                    void m() {
+                        for (int i = 0; i < 1; i++) { }
+                        for (int i = 0; i < 1; i++) { }
+                        Function<Integer, Integer> f = x -> x;
+                        Function<Integer, Integer> g = x -> x;
+                    }
+                }
+                """);
+        assertEquals(2, declared(model).stream().filter(row -> row.equals("LocalVariable A.m().i |")).count());
+        assertEquals(2, declared(model).stream().filter(row -> row.equals("LocalVariable A.m().x |")).count());
     }
 
     @Test
@@ -408,12 +484,14 @@ class MemberRulesTest {
         String source = """
                 package p;
                 enum E {
-                    A, B(1) { void f() { } };
+                    A, B(1) { void f() { } }, C(2);
                     int weight;
                     E() { }
                     E(int w) { }
                 }
                 enum F { X, Y }
+                enum G { P(1), Q(2) }
+                enum H { L(x -> x); H(java.util.function.Function<Integer, Integer> f) { } }
                 """;
         FamixModel model = parse(source);
         assertEquals(sorted(
@@ -424,15 +502,28 @@ class MemberRulesTest {
                 "Method E.E(int) | name=E private",
                 "Parameter E.E(int).w |",
                 "Method _Anonymous(E).f() | name=f package",
-                "Initializer E.<Initializer>() | name=<Initializer> static", // B(1) { } is a static initialization
+                "Initializer E.<Initializer>() | name=<Initializer> static", // the body of B needs an owner
+                "EnumValue E.C |", // plain constants (C(2), G.P) create no <Initializer>
                 "EnumValue F.X |",
-                "EnumValue F.Y |"), declared(model));
+                "EnumValue F.Y |",
+                "EnumValue G.P |",
+                "EnumValue G.Q |",
+                "EnumValue H.L |",
+                "Method H.H(Function<Integer, Integer>) | name=H private",
+                "Parameter H.H(Function<Integer, Integer>).f |",
+                // the lambda of L(...) needs an owner: the static <Initializer> of H, created for it only
+                "Initializer H.<Initializer>() | name=<Initializer> static",
+                "LocalVariable H.<Initializer>().x |"), declared(model));
         // an enum value is anchored on the whole constant (a choice made here: the docs do not cover it)
         assertEquals(sorted(
                 anchorPrefix(source, "EnumValue E.A", "A,", 1),
                 anchor(source, "EnumValue E.B", "B(1) { void f() { } }"),
                 anchorPrefix(source, "EnumValue F.X", "X, Y", 1),
-                anchorPrefix(source, "EnumValue F.Y", "Y }", 1)), anchors(model, "EnumValue"));
+                anchorPrefix(source, "EnumValue F.Y", "Y }", 1),
+                anchor(source, "EnumValue E.C", "C(2)"),
+                anchor(source, "EnumValue G.P", "P(1)"),
+                anchor(source, "EnumValue G.Q", "Q(2)"),
+                anchor(source, "EnumValue H.L", "L(x -> x)")), anchors(model, "EnumValue"));
     }
 
     @Test

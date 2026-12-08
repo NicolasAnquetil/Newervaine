@@ -52,8 +52,12 @@ public final class ModelBuilder {
         unit.accept(new ReferencedTypesVisitor(types, members));
     }
 
-    /** To call once after the last unit: creates the stubs of the unresolved types, whose kind needs all their uses. */
+    /**
+     * To call once after the last unit: creates the stubs of the unresolved types, whose kind needs all their
+     * uses, then of their members.
+     */
     public void finish() {
         types.createUnresolvedTypes();
+        members.createUnresolvedMembers();
     }
 }

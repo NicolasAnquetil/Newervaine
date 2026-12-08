@@ -44,6 +44,7 @@ public final class TypeResolver {
     private final FamixModel model;
     private final Map<String, Type> types = new HashMap<>();
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
+    private final Map<String, Type> unresolvedTypes = new HashMap<>();
 
     public TypeResolver(FamixModel model) {
         this.model = model;
@@ -112,7 +113,13 @@ public final class TypeResolver {
             }
             created.setTypeContainer(aPackage);
         }
+        unresolvedTypes.put(qualifiedName, created);
         model.repository().add(created);
+    }
+
+    /** The stub of an unresolved type, by the name {@link #unresolved} knows it; after {@link #createUnresolvedTypes()}. */
+    Type unresolvedType(String qualifiedName) {
+        return unresolvedTypes.get(qualifiedName);
     }
 
     /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */
