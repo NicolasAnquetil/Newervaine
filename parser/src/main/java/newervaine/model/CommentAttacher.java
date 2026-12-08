@@ -8,6 +8,9 @@ import org.eclipse.jdt.core.dom.NodeFinder;
 import org.eclipse.jdt.core.dom.PackageDeclaration;
 import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.moosetechnology.model.famix.famixjavaentities.Comment;
+import org.moosetechnology.model.famix.famixjavaentities.LocalVariable;
+import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
+import org.moosetechnology.model.famix.famixjavaentities.Parameter;
 import org.moosetechnology.model.famix.famixtraits.TWithComments;
 
 /**
@@ -18,8 +21,9 @@ import org.moosetechnology.model.famix.famixtraits.TWithComments;
  * Invariants (the pages leave the attachment open: choices made here): a Javadoc is attached to the declaration it
  * documents (the first variable of a field declaration with several declarators; the package of a
  * {@code package-info.java}); any other comment (line, block, a Javadoc that documents nothing) to the innermost
- * declared entity whose declaration contains it (a type, anonymous class, method, initializer, attribute, enum
- * value, annotation type element, parameter or local variable, ranges as JDT gives them), else to the package of the
+ * declared type (anonymous classes too), method (initializers too), attribute, enum value or annotation type element
+ * whose declaration contains it (ranges as JDT gives them); never a parameter or a local variable, so a comment in a
+ * lambda that initializes a local is on the method; else to the package of the
  * file (header, comments between types). A comment in a record, or documenting one, is dropped (no entity).
  * Main API: {@link #attach(CompilationUnit)}.
  */
@@ -59,8 +63,9 @@ final class CommentAttacher {
             if (node instanceof RecordDeclaration) {
                 return null;
             }
-            if (entities.declaredBy(node) != null) {
-                return (TWithComments) entities.declaredBy(node);
+            NamedEntity declared = entities.declaredBy(node);
+            if (declared != null && !(declared instanceof Parameter || declared instanceof LocalVariable)) {
+                return (TWithComments) declared;
             }
         }
         return (TWithComments) fileEntity(unit);

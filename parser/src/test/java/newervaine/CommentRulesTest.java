@@ -130,7 +130,7 @@ class CommentRulesTest {
                 "Comment on Class A | // trailing field",
                 "Comment on Class _Anonymous(Runnable) | // in anonymous",
                 "Comment on Initializer A.<Initializer>() | /* in block */",
-                "Comment on LocalVariable A.m(int).x | /* before init */",
+                "Comment on Method A.m(int) | /* before init */",
                 "Comment on Method A.m(int) | // body",
                 "Comment on Method A.m(int) | // trailing x",
                 "Comment on Method A.m(int) | /* after p */",
@@ -138,6 +138,23 @@ class CommentRulesTest {
                 "Comment on Package p | // between",
                 "Comment on Package p | // footer",
                 "Comment on Package p | // header").stream().sorted().toList(), AnnotationRows.comments(model));
+    }
+
+    @Test
+    void aCommentInALambdaOrAParameterIsOnTheMethodNotTheVariable() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    void m(int /* in param */ p) {
+                        Runnable r = () -> {
+                            // in lambda
+                        };
+                    }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(List.of("Comment on Method A.m(int) | /* in param */", "Comment on Method A.m(int) | // in lambda"),
+                AnnotationRows.comments(model));
     }
 
     @Test
