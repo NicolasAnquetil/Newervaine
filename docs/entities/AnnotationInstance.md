@@ -50,6 +50,12 @@ What the metamodel offers:
   included (`@Retry(times = 3)`). The anchor of the annotated entity starts
   at its first annotation (see [IndexedFileAnchor](IndexedFileAnchor.md)),
   so the two overlap (decision on #18).
+- An enum constant or a class literal in its attribute values is an Access
+  or a Reference whose source is the AnnotationInstance (decision on #18;
+  see [AnnotationInstanceAttribute](AnnotationInstanceAttribute.md)). The
+  metamodel does not allow it yet: AnnotationInstance uses neither
+  `TWithAccesses` nor `TWithReferences`
+  ([moosetechnology/Famix#1163](https://github.com/moosetechnology/Famix/issues/1163)).
 
 ## Hierarchy
 
