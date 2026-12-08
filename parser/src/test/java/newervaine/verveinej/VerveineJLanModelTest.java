@@ -306,6 +306,8 @@ class VerveineJLanModelTest {
         assertSame(node, inheritance.getSubclass());
         assertSame(aClass("Object"), inheritance.getSuperclass());
 
+        // VerveineJ also checked the chain of `previous` / `next` between the Inheritance and the Implementation of
+        // XPrinter; there is no `previous` / `next` here (README, structural associations)
         Class xPrinter = aClass("XPrinter");
         assertNotNull(xPrinter);
         assertEquals(1, xPrinter.getSuperInheritances().size()); // Object
@@ -509,8 +511,8 @@ class VerveineJLanModelTest {
             }
         }
 
-        // the chain (next / previous) of invocations: no `previous` / `next` here
-        // (README, structural associations: the examples do not write them), so it is not checked
+        // VerveineJ also checked the chain (`previous` / `next`) of the invocations of a method: there is no `previous` /
+        // `next` here (README, structural associations: the examples do not write them), so it is not checked
 
         Class single = aClass("SingleDestinationAddress");
         assertNotNull(single);

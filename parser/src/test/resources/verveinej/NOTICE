@@ -27,6 +27,9 @@ Exception: jdk_import/ was written for this port, not copied: VerveineJTest_JDKI
 `resources/` directory of VerveineJ that is not part of its test resources (a Toto that calls a String method, and
 minimal java/lang/String.java and java/lang/Object.java).
 
+Not copied: LANModel/lanmodel-fullAnchors.json (an expected-output file no ported test reads). The directories LANModel, ad_hoc,
+missing_dependencies, modules and stub_test (batch 3) hold Java sources only, no jar.
+
 Third-party jars (test data, not VerveineJ's code; each has its own license, the MIT License above does not cover them):
 - annotations/lib/jboss-interceptors-api_1.1_spec-1.0.1.Final-redhat-2.jar: Java(TM) EE Interceptors 1.1 API, JBoss by Red Hat;
   its manifest (Bundle-License) names CDDL 1.0 and GPL 2.0 with the classpath exception (texts in the jar, META-INF/LICENSE and LICENSE.txt).
