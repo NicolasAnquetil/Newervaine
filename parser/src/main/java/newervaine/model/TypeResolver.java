@@ -399,6 +399,16 @@ public final class TypeResolver {
         }
     }
 
+    /**
+     * The name of the type an import declaration names: the declaring type for a static import of a member
+     * ({@code import static a.X.m;} is {@code a.X}), else the name itself, also for the invalid {@code import static X;}
+     * (a simple name, no member: the name is taken as the type).
+     */
+    static Name importedTypeName(ImportDeclaration node) {
+        return node.isStatic() && !node.isOnDemand() && node.getName() instanceof QualifiedName qualified
+                ? qualified.getQualifier() : node.getName();
+    }
+
     /** The name of an unresolved type as the source gives it: the matching single-type import, else as written. */
     static String writtenName(SimpleName name) {
         if (name.getLocationInParent() == QualifiedName.NAME_PROPERTY) {

@@ -325,6 +325,13 @@ class AssociationRulesTest {
     }
 
     @Test
+    void aStaticImportOfASimpleNameIsAnInvalidImportOfThatType() throws IOException {
+        // `import static Foo;` (no member: invalid source JDT parses with a SimpleName): the name is taken as the type
+        var model = parse("package p;\nimport static Foo;\nclass A { }\n");
+        assertEquals(sorted("Import A -> Foo"), rows(model, "Import"));
+    }
+
+    @Test
     void anOnDemandImportImportsThePackageOrTheType() throws IOException {
         String source = """
                 package p;
