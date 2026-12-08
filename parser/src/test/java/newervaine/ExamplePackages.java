@@ -37,7 +37,7 @@ final class ExamplePackages {
     static Map<String, Boolean> packagesOf(FamixModel model) {
         Map<String, Boolean> result = new TreeMap<>();
         for (Package p : model.repository().all(Package.class)) {
-            result.put(qualifiedName(p), Boolean.TRUE.equals(p.getIsStub()));
+            result.put(qualifiedName(p), p.getIsStub());
         }
         return result;
     }

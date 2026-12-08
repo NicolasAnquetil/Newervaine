@@ -19,7 +19,8 @@ import java.util.Map;
  * Invariants: one entity per package, found by qualified name; nested packages (docs/entities/Package.md:
  * {@code java.lang} is {@code lang} whose parentPackage is {@code java}); the unnamed package is the Package
  * named {@value #DEFAULT_PACKAGE_NAME}; no source anchor on packages.
- * Main API: {@link #repository()}, {@link #packageNamed(String)}, {@link #defaultPackage()}.
+ * The repository keeps insertion order, so the output is the same for the same input.
+ * Main API: {@link #repository()}, {@link #metamodel()}, {@link #packageNamed(String)}, {@link #defaultPackage()}.
  */
 public final class FamixModel {
 
@@ -30,13 +31,18 @@ public final class FamixModel {
     private final Map<String, Package> packages = new LinkedHashMap<>();
 
     public FamixModel() {
+        repository = new OrderedRepository(metamodel());
+        repository.add(sourceLanguage);
+    }
+
+    /** The FamixJava metamodel (FM3 descriptions of the FamixJava, Moose and trait classes). */
+    public static MetaRepository metamodel() {
         MetaRepository metamodel = new MetaRepository();
         FamixTraitsModel.importInto(metamodel);
         MooseQueryModel.importInto(metamodel);
         MooseModel.importInto(metamodel);
         FamixJavaEntitiesModel.importInto(metamodel);
-        repository = new Repository(metamodel);
-        repository.add(sourceLanguage);
+        return metamodel;
     }
 
     public Repository repository() {
@@ -49,7 +55,7 @@ public final class FamixModel {
 
     /** The unnamed package. */
     public Package defaultPackage() {
-        return newPackage(DEFAULT_PACKAGE_NAME, null);
+        return packageNamed(DEFAULT_PACKAGE_NAME);
     }
 
     /** The analysed package with this qualified name ({@code a.b.c}), created with its ancestors if needed. */
@@ -58,24 +64,12 @@ public final class FamixModel {
         if (existing != null) {
             return existing;
         }
-        int lastDot = qualifiedName.lastIndexOf('.');
-        if (lastDot < 0) {
-            return newPackage(qualifiedName, null);
-        }
-        Package parent = packageNamed(qualifiedName.substring(0, lastDot));
-        return newPackage(qualifiedName, parent);
-    }
-
-    private Package newPackage(String qualifiedName, Package parent) {
-        Package existing = packages.get(qualifiedName);
-        if (existing != null) {
-            return existing;
-        }
         Package created = new Package();
-        created.setName(qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1));
+        int lastDot = qualifiedName.lastIndexOf('.');
+        created.setName(qualifiedName.substring(lastDot + 1));
         created.setIsStub(false);
-        if (parent != null) {
-            created.setParentPackage(parent);
+        if (lastDot >= 0) {
+            created.setParentPackage(packageNamed(qualifiedName.substring(0, lastDot)));
         }
         packages.put(qualifiedName, created);
         repository.add(created);
