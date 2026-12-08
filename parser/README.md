@@ -1,10 +1,10 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56 and #58: the pipeline
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56, #58 and #60: the pipeline
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
 and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
 Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference; the
-generics (TypeParameter, Parametric*, Concretization). Annotations and metrics come later.
+generics (TypeParameter, Parametric*, Concretization); the annotations and the comments. The metrics come later.
 
 ## Build and run
 
@@ -47,7 +47,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   declares) and `Associations` (creates them; keeps the ones that target an unresolved type until the stubs exist),
   `ReferencedTypesVisitor` (the library types referenced by names, variables, methods, primitive types, implicit
   superclasses; the stub methods and attributes), `SourceAnchors` (`IndexedFileAnchor`s: UTF-8 byte positions from 1,
-  `endPos` inclusive).
+  `endPos` inclusive), `DeclaredEntities` (the entity a declaration node declared), `AnnotationVisitor`
+  (AnnotationInstances and their attributes), `CommentAttacher` (Comments).
 - `output/`: `ModelWriter` interface, `JsonWriter`, `MseWriter` (Fame exporters). Add a format by implementing
   `ModelWriter` and registering it in `ModelWriter.forFormat`.
 - `src/test/resources/examples/0N-*`: Java sources of the worked examples in `../docs/examples`.
@@ -56,8 +57,9 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   and the Inheritance, Implementation, EntityTyping and Import rows (H, L, E, G) with their anchors and the exceptions
   of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`), and the Access, Invocation and Reference rows
   (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`), the TypeParameters, the Parametric*
-  rows and the Concretizations (`ExampleTypesTest`, `ExampleAssociationsTest`, `GenericsRulesTest`); the stored
-  metrics are for a later slice.
+  rows and the Concretizations (`ExampleTypesTest`, `ExampleAssociationsTest`, `GenericsRulesTest`), the annotation
+  instances, their attributes and the comments (`ExampleAnnotationsTest`, `AnnotationRulesTest`, `CommentRulesTest`);
+  the stored metrics are for a later slice.
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -252,9 +254,8 @@ the points they leave open are the choices. No `previous` / `next`.
   unreliable): no Access to the stub then (for a field `w.f` it works).
 - No entity, so no association: the `length` of an array, the members of a record (and the record itself), a method of
   an array.
-- Annotations are not visited (generics and annotations come later), so a constant used as an annotation value, or as the
-  default value of an annotation type member, makes no Access (pinned by a test, to be rewritten by the annotations
-  slice). Enum constant arguments (`A(1)`) do not invoke the enum constructor: a documented gap (the pages do not say).
+- Annotations are not visited by the association visitor, so a constant used as an annotation value, or as the
+  default value of an annotation type member, makes no Access (see Annotations and comments, #1163). Enum constant arguments (`A(1)`) do not invoke the enum constructor: a documented gap (the pages do not say).
 - Not covered yet: the metrics. The Parametric variants (`ParametricInvocation`, `ParametricReference`) are in Generics.
 
 ## Generics (#58)
@@ -302,6 +303,50 @@ the points they leave open are the choices below.
   (`MemberResolver.attributeDeclaredBy`). `List<lib.Missing>` is recovered by JDT although `List` resolves:
   `TypeResolver.isUnresolved` looks at the type declaration.
 - `Object` for the implicit bounds is found by `AST.resolveWellKnownType` on each unit.
+
+## Annotations and comments (#60)
+
+The rules come from the pages (AnnotationInstance, AnnotationInstanceAttribute, AnnotationType, Comment, TWithComments,
+decisions on #18); the points they leave open are the choices below. Made after the other visitors, by
+`AnnotationVisitor` and `CommentAttacher`, which find the entity of a declaration node with `DeclaredEntities`
+(`MemberDeclarationVisitor.declared()` records them).
+
+- AnnotationInstance: one per annotation among the modifiers of a type (class, interface, enum, annotation type), method
+  or constructor, field, enum constant, annotation type element, parameter (catch and lambda parameters too), local
+  variable (also in a `for`), and of a package (`package-info.java`: the Package entity of the declared package). A
+  declaration of several variables (`@A int a, b;`) gives one instance per variable, all with the range of the one
+  annotation. Anchor: the whole `@A(...)`. Marker annotations too. The metamodel allows all of these (every
+  `NamedEntity` has `annotationInstances`); not annotated: ImplicitVariables (no source), TypeParameters and type uses
+  (`List<@A String>`: no entity, as the page says), modules, the annotations inside a record.
+- `annotationType`: the declared AnnotationType, or the stub of a library one (`@Override`, `@Deprecated`, stub
+  package `java.lang`). An annotation whose type JDT does not resolve (absent from the classpath) gives no instance (a
+  choice made here: the stub machinery for unresolved types makes Classes, Interfaces and Exceptions only).
+- AnnotationInstanceAttribute: one per element-value pair, `annotationTypeAttribute` the declared element or a stub
+  (`isStub`, in the stub AnnotationType, one per binding key); the single-element form `@A(5)` is the element `value`.
+  Anchor: the pair (`timeout = 500`), the value alone for `@A(5)`. A pair whose element does not exist in the
+  annotation type gives nothing.
+- `value` is the source text of the value as written, quotes kept (`500`, `"abc"`, `'c'`, also `"a" + "b"`). Enum
+  constants (`RetentionPolicy.RUNTIME`), class literals (`String.class`) and arrays (`{ElementType.METHOD}`) are text
+  too, and make no Access or Reference: the decided model (Access / Reference from the AnnotationInstance, `value`
+  holding them, arrays as collections) needs `value` as `Object` and AnnotationInstance as a source of associations
+  ([moosetechnology/Famix#1163](https://github.com/moosetechnology/Famix/issues/1163)); `value` is a String in the
+  model jar. The constants of the values (and the default values of annotation type elements) give no Access either.
+- Nested annotations are not represented: no instance for the `@B` in `@A(b = @B)`, and the attribute that holds it
+  (or an array holding one: `bs = {@B, @B(x = 2)}`) is not made, the other pairs of `@A` are. A default value
+  (`int x() default 1`) is held nowhere (the pages).
+- Comment: one per comment of the file (line, block, Javadoc), `content` the source text with its delimiters,
+  anchor the range of the comment (a line comment: to the end of its line, without the line break), in bytes. The
+  entities that hold comments are the ones of `TWithComments`; the pages do not say which entity a comment is
+  attached to, so (choices made here): a **Javadoc** goes to the declaration it documents (type, method, field,
+  enum constant, annotation type element, initializer, package for `package-info.java`; the first variable of a
+  field declaration with several declarators); **any other comment** (line, block, a Javadoc that documents nothing,
+  such as one in a method body) to the innermost declared entity whose declaration contains it: type, anonymous
+  class, method, initializer, attribute, enum value, annotation type element, and also a parameter or a local
+  variable (so a comment inside the initializer of a local variable, a lambda body for example, is on that variable),
+  else to the Package of the file (a header before `package`, comments between types, a trailing comment after the
+  last type). The ranges are JDT's: a declaration starts at its Javadoc, a variable fragment is from its name to the
+  end of its initializer, without the `;`, so a trailing `// c` after a statement is on the method.
+- A comment in a record or documenting one is dropped: a record has no entity.
 
 ## The jars in `libs/`
 
