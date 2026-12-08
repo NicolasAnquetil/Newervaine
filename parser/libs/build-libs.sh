@@ -13,12 +13,14 @@
 #   generated model folder, never VerveineJ's extractor (the parser is written from scratch, see #19).
 #
 # Usage: build-libs.sh [FameJava checkout] [VerveineJ checkout]
+#   The checkouts can also be given by the environment variables FAMEJAVA_DIR and VERVEINEJ_DIR
+#   (arguments win over variables, variables over the default paths below).
 # Rerun it after the model classes are regenerated upstream (e.g. moosetechnology/Famix#1163).
 set -euo pipefail
 
 W=/home/anquetil/Documents/RMod/Tools/workspace.eclipse
-FAME=${1:-$W/FameJava}
-VJ=${2:-$W/verveinej}
+FAME=${1:-${FAMEJAVA_DIR:-$W/FameJava}}
+VJ=${2:-${VERVEINEJ_DIR:-$W/verveinej}}
 OUT=$(cd "$(dirname "$0")" && pwd)          # the jars are written next to this script
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 # Compiled for Java 21 so the jars run on 21 and later (the parser runs on 25, Corese targets 21).
