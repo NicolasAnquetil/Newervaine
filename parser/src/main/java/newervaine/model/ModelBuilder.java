@@ -15,6 +15,7 @@ import java.nio.file.Path;
  * entity, stubs), {@link TypeDeclarationVisitor} (declared types and their anchors),
  * {@link AssociationVisitor} (declared methods, attributes, variables and their anchors, and the structural
  * associations of what it declares, created by {@link Associations}),
+ * {@link MetricsVisitor} (cyclomaticComplexity and numberOfStatements of the methods),
  * {@link ReferencedTypesVisitor} (stubs for the referenced library types, methods and attributes),
  * {@link AnnotationVisitor} (AnnotationInstances and their attributes), {@link CommentAttacher} (Comments) and
  * {@link SourceAnchors}.
@@ -23,7 +24,7 @@ import java.nio.file.Path;
  * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
  * of declared entities; Inheritance, Implementation, EntityTyping, Import, the exceptions of methods, Access,
  * Invocation and Reference, the TypeParameters, the Parametric* associations and their Concretizations, the
- * AnnotationInstances and the Comments.
+ * AnnotationInstances, the Comments and the stored metrics.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
@@ -57,6 +58,7 @@ public final class ModelBuilder {
         unit.accept(new TypeDeclarationVisitor(types, anchors));
         AssociationVisitor declarations = new AssociationVisitor(types, members, anchors, associations);
         unit.accept(declarations);
+        unit.accept(new MetricsVisitor(declarations.declared()));
         unit.accept(new ReferencedTypesVisitor(types, members));
         DeclaredEntities entities = new DeclaredEntities(model, types, declarations.declared());
         unit.accept(new AnnotationVisitor(model, types, members, anchors, entities, associations::defer));
