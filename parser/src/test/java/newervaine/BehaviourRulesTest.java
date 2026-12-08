@@ -429,6 +429,20 @@ class BehaviourRulesTest {
     }
 
     @Test
+    void anAnonymousClassArgumentOfAnUnresolvedCallIsNamedByItsWrittenSupertype() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    void m() {
+                        new Unk(new Other() { }, null, 1) { };
+                    }
+                }
+                """);
+        assertEquals(sorted("Invocation A.m() Other() -> Method Other.Other()",
+                "Invocation A.m() Unk(Other, null, int) -> Method Unk.Unk(Other, null, int)"), rows(model, "Invocation"));
+    }
+
+    @Test
     void aMethodReferenceGivesNoInvocationNorReference() throws IOException {
         // Reference.md: a Method cannot be the referredEntity of a Reference; X::m is not an invocation
         String source = """
