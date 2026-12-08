@@ -1,6 +1,8 @@
 package newervaine.model;
 
+import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ArrayType;
+import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
@@ -15,6 +17,7 @@ import org.eclipse.jdt.core.dom.SimpleType;
 import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
 import org.moosetechnology.model.famix.famixjavaentities.Import;
+import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
@@ -75,9 +78,15 @@ final class Associations {
 
     private void inheritance(Type subclass, Type superclass, org.eclipse.jdt.core.dom.Type written,
             SourceAnchors anchors) {
+        if (!(superclass instanceof TWithInheritances inherited)) {
+            // only invalid source: an unresolved name used as an exception and as a superclass has an Exception stub
+            // (a Class), which is fine; anything else here is a kind that cannot be extended
+            report(written, anchors, "cannot extend " + superclass.getName() + ": no Inheritance");
+            return;
+        }
         Inheritance inheritance = new Inheritance();
         inheritance.setSubclass((TWithInheritances) subclass);
-        inheritance.setSuperclass((TWithInheritances) superclass);
+        inheritance.setSuperclass(inherited);
         anchor(inheritance, written, anchors);
         model.repository().add(inheritance);
     }
@@ -85,27 +94,54 @@ final class Associations {
     /** The Implementation of an interface by a class, anchored on the interface as written. */
     void implementation(Type implementingClass, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
         target(written, entity -> {
-            // invalid source, where an unresolved name is used as an interface and as an exception, can have
-            // another kind of stub: no Implementation then (JDT errors do not stop the run)
-            if (entity instanceof TImplementable implemented) {
-                Implementation implementation = new Implementation();
-                implementation.setImplementingClass((TCanImplement) implementingClass);
-                implementation.setMyInterface(implemented);
-                implementation.setSourceAnchor(anchors.ofNode(written));
-                model.repository().add(implementation);
+            if (!(entity instanceof TImplementable implemented)) {
+                report(written, anchors, "cannot implement " + entity.getName() + ": not an interface, no Implementation");
+                return;
             }
+            Implementation implementation = new Implementation();
+            implementation.setImplementingClass((TCanImplement) implementingClass);
+            implementation.setMyInterface(implemented);
+            implementation.setSourceAnchor(anchors.ofNode(written));
+            model.repository().add(implementation);
         });
     }
 
     /** The EntityTyping of a variable or of a method (its return type) to the type as written, which anchors it. */
     void typing(TTypedEntity typedEntity, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
-        target(written, entity -> {
-            EntityTyping typing = new EntityTyping();
-            typing.setTypedEntity(typedEntity);
-            typing.setDeclaredType((TType) entity);
-            typing.setSourceAnchor(anchors.ofNode(written));
-            model.repository().add(typing);
-        });
+        typing(typedEntity, written, written, anchors);
+    }
+
+    /** As {@link #typing(TTypedEntity, org.eclipse.jdt.core.dom.Type, SourceAnchors)}, anchored on another node ({@code var}). */
+    void typing(TTypedEntity typedEntity, org.eclipse.jdt.core.dom.Type target, ASTNode anchored,
+            SourceAnchors anchors) {
+        target(target, entity -> typing(typedEntity, entity, anchors.ofNode(anchored)));
+    }
+
+    /**
+     * The EntityTyping to the type the compiler inferred ({@code var}, an implicitly typed lambda parameter), anchored
+     * on {@code anchored}. No typing when there is no binding or it is recovered (an unresolved type is never taken
+     * from a recovered binding).
+     */
+    void typing(TTypedEntity typedEntity, ITypeBinding inferred, ASTNode anchored, SourceAnchors anchors) {
+        if (inferred == null) { // designed value: JDT could not infer a type
+            return;
+        }
+        target(inferred, entity -> typing(typedEntity, entity, anchors.ofNode(anchored)));
+    }
+
+    /** The EntityTyping of an EnumValue to its enum: nothing is written, no anchor. */
+    void typing(TTypedEntity typedEntity, Type declaredType) {
+        typing(typedEntity, declaredType, null);
+    }
+
+    private void typing(TTypedEntity typedEntity, Type declaredType, IndexedFileAnchor anchor) {
+        EntityTyping typing = new EntityTyping();
+        typing.setTypedEntity(typedEntity);
+        typing.setDeclaredType((TType) declaredType);
+        if (anchor != null) { // designed value: the typing of an EnumValue has no anchor
+            typing.setSourceAnchor(anchor);
+        }
+        model.repository().add(typing);
     }
 
     /**
@@ -145,35 +181,47 @@ final class Associations {
     }
 
     /** The exception a {@code throws} clause declares. No location: the metamodel has no entity for the clause. */
-    void declaredException(Method method, org.eclipse.jdt.core.dom.Type written) {
-        target(written, entity -> exception(entity, method::addDeclaredExceptions));
+    void declaredException(Method method, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> exception(entity, written, anchors, method::addDeclaredExceptions));
     }
 
     /** The exception a {@code catch} clause catches (each alternative of a multi-catch). */
-    void caughtException(Method method, org.eclipse.jdt.core.dom.Type written) {
-        target(written, entity -> exception(entity, method::addCaughtExceptions));
+    void caughtException(Method method, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+        target(written, entity -> exception(entity, written, anchors, method::addCaughtExceptions));
     }
 
     /**
      * The exception a {@code throw} statement throws: the static type of the thrown expression ({@code throw e;}
-     * throws the type of {@code e}). An unresolved type is an Exception stub.
+     * throws the type of {@code e}). An unresolved type is an Exception stub. No exception when the expression has
+     * no type (an undefined variable, a call that does not resolve).
      */
-    void thrownException(Method method, Expression thrown) {
+    void thrownException(Method method, Expression thrown, SourceAnchors anchors) {
         ITypeBinding binding = thrown.resolveTypeBinding();
+        if (binding == null) { // designed value: the expression does not resolve, its type is unknown
+            return;
+        }
         if (binding.isRecovered()) {
-            String name = ReferencedTypesVisitor.unresolvedOwner(thrown);
+            String name = TypeResolver.unresolvedOwner(thrown);
             types.unresolved(name, TypeResolver.UseKind.EXCEPTION);
-            deferred.add(() -> exception(types.unresolvedType(name), method::addThrownExceptions));
+            deferred.add(() -> exception(types.unresolvedType(name), thrown, anchors, method::addThrownExceptions));
         } else {
-            target(binding, entity -> exception(entity, method::addThrownExceptions));
+            target(binding, entity -> exception(entity, thrown, anchors, method::addThrownExceptions));
         }
     }
 
-    /** The entity as a TThrowable; a type that is not throwable (invalid source) is not an exception of the method. */
-    private static void exception(Type entity, Consumer<TThrowable> action) {
+    /** The entity as a TThrowable; a type that is not throwable (invalid source) is reported and skipped. */
+    private static void exception(Type entity, ASTNode node, SourceAnchors anchors, Consumer<TThrowable> action) {
         if (entity instanceof TThrowable throwable) {
             action.accept(throwable);
+        } else {
+            report(node, anchors, entity.getName() + " is not throwable: not an exception of the method");
         }
+    }
+
+    /** One line on stderr, like a JDT problem: invalid source is reported, the run goes on. */
+    private static void report(ASTNode node, SourceAnchors anchors, String message) {
+        int line = ((CompilationUnit) node.getRoot()).getLineNumber(node.getStartPosition());
+        System.err.println(anchors.fileName() + ":" + line + ": " + message);
     }
 
     private static void anchor(Inheritance inheritance, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
@@ -188,32 +236,39 @@ final class Associations {
      */
     private void target(org.eclipse.jdt.core.dom.Type written, Consumer<Type> action) {
         ITypeBinding binding = written.resolveBinding();
+        if (binding == null) { // designed value: JDT could not resolve the type, no association
+            return;
+        }
         ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
         if (element.isRecovered()) {
             String name = unresolvedName(written);
-            deferred.add(() -> action.accept(types.unresolvedType(name)));
+            if (name != null) { // designed value: a union or intersection type has no name
+                deferred.add(() -> action.accept(types.unresolvedType(name)));
+            }
         } else {
             target(element, action);
         }
     }
 
+    /** A recovered binding, a type variable or a type of a record have no entity: no association. */
     private void target(ITypeBinding binding, Consumer<Type> action) {
-        if (TypeResolver.hasEntity(binding)) {
-            action.accept(types.entityOf(binding));
+        ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
+        if (TypeResolver.hasEntity(element)) {
+            action.accept(types.entityOf(element));
         }
     }
 
-    /** The name {@link TypeResolver#unresolved} knows an unresolved written type by. */
+    /** The name {@link TypeResolver#unresolved} knows an unresolved written type by; null for a union or intersection. */
     private static String unresolvedName(org.eclipse.jdt.core.dom.Type written) {
         return switch (written) {
             case ParameterizedType parameterized -> unresolvedName(parameterized.getType());
             case ArrayType array -> unresolvedName(array.getElementType());
             case SimpleType simple -> simple.getName() instanceof SimpleName name
-                    ? ReferencedTypesVisitor.writtenName(name)
+                    ? TypeResolver.writtenName(name)
                     : simple.getName().getFullyQualifiedName();
-            case QualifiedType qualified -> ReferencedTypesVisitor.writtenName(qualified.getName());
-            case NameQualifiedType qualified -> ReferencedTypesVisitor.writtenName(qualified.getName());
-            default -> throw new IllegalArgumentException(written.toString());
+            case QualifiedType qualified -> TypeResolver.writtenName(qualified.getName());
+            case NameQualifiedType qualified -> TypeResolver.writtenName(qualified.getName());
+            default -> null; // union and intersection types: no name, no association
         };
     }
 }

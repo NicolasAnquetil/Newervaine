@@ -144,6 +144,18 @@ Everything comes from the pages of `../docs`; the choices below are the points t
 `AssociationVisitor` runs in place of `MemberDeclarationVisitor` (one pass); `Associations` builds the entities. The
 rules come from the pages (Inheritance, Implementation, EntityTyping, Import, TWithExceptions, IndexedFileAnchor);
 the points the pages leave open are the choices below. No `previous` / `next` (the examples do not write them).
+The next slice (Access, Invocation, Reference) adds its associations inside `AssociationVisitor` / `Associations`,
+not in a third visitor subclass.
+
+Rules for every association built from an expression or an inferred type (this slice and the next):
+- An expression or inferred type whose type binding is null or recovered gives no association: an explicit branch with
+  a comment (a designed case), never a null pointer. An unresolved type is named from the source (the type written,
+  the creation `new Unk()`), never from a recovered binding. A union or intersection written type has no name: no
+  association.
+- Invalid source (an `implements` of a class, a `throws` of a non-throwable, an `extends` of something that cannot be
+  extended) is reported by one line on stderr, `file:line: message`, like a JDT problem, and skipped.
+- The helpers that name an unresolved type from the source (`writtenName`, `unresolvedOwner`, `namesUnresolvedType`)
+  are in `TypeResolver`.
 
 - Inheritance: `extends` of a class, one per super-interface of an interface, anchored on the type as written (type
   arguments and qualified name included). A class without `extends` has an implicit one to `java.lang.Object` and an
@@ -155,11 +167,15 @@ the points the pages leave open are the choices below. No `previous` / `next` (t
   `TCanImplement`, so the metamodel has no end (docs/entities/Enum.md).
 - EntityTyping, from the type as written (the anchor): attributes (one per declarator, each with its own EntityTyping
   and anchor), parameters, local variables (try resources, for variables, pattern variables), catch parameters,
-  lambda parameters that write a type, annotation type attributes, the return type of methods (`void` is the
-  PrimitiveType `void`). Not for constructors (G10), `<Initializer>`, ImplicitVariables, nor for the EnumValues (no type
-  is written: choice made here, the page gives the property but no rule). `var`: typed by the inferred type, anchored
-  on `var` (LocalVariable.md does not say; the type counts as written). An implicitly typed lambda parameter has no
-  written type: no typing. A multi-catch parameter has no single written type (`typing` holds one): no typing; its types
+  lambda parameters, annotation type attributes, the return type of methods (`void` is the
+  PrimitiveType `void`). Not for constructors (G10), `<Initializer>` and ImplicitVariables. An EnumValue is typed by
+  its enum, with no anchor (nothing is written, like the implicit Inheritance; choice made here, the page gives the
+  property but no rule). `var`: typed by the inferred type, anchored on `var` (LocalVariable.md does not say; the
+  type counts as written); JDT gives `Object` for a `var` whose initializer does not resolve, so the inferred type is
+  trusted only if the initializer (the iterated expression for a for-each) resolves; else `var x = new Unk();` is typed
+  by the stub `Unk` (the creation type) and `var y = lib.make();` is not typed. An implicitly typed lambda parameter is
+  typed by its inferred type like `var`, anchored on the parameter name (choice made here; no typing if there is
+  no inferred type). A multi-catch parameter has no single written type (`typing` holds one): no typing; its types
   are in `caughtExceptions`. Arrays and varargs (`int[]`, `String...`): typed by the element type, the anchor is the
   type node (`int[]` for an array, `String` for `String... xs`); no page says what to do (PrimitiveType.md only says
   there is no array entity), this is the choice made here.
@@ -172,15 +188,18 @@ the points the pages leave open are the choices below. No `previous` / `next` (t
   Imported entity: the imported type; for `import p.*;` the Package `p` (a stub, unless the analysed code declares
   it); for a static import (`import static X.m;`, `import static X.*;`) the type `X`, as Import.md says the
   metamodel has no property for `static` and an Attribute is not importable, and `m` stands for all its overloads
-  (choice made here: the Method is not used). An import of an annotation type gives nothing: `AnnotationType` is not a
+  (choice made here: the Method is not used). The reason: the name of a static import can denote several overloads, a
+  field and a member type at once, and an Attribute is not importable, so no single entity stands for it, while the
+  declaring type is always one importable entity; for a nested member (`import static java.util.Map.Entry.comparingByKey;`)
+  it is the nested type (`Entry`). An import of an annotation type gives nothing: `AnnotationType` is not a
   `TImportable`.
 - Exceptions: `declaredExceptions` from `throws` (constructors included), `caughtExceptions` from each type of a
   `catch` (each alternative of a multi-catch), `thrownExceptions` from the static type of the expression of each
   `throw` (`throw e;` throws the type of `e`). They belong to the method, constructor or `<Initializer>` that owns the
   code: a lambda body counts for the enclosing method (Method.md), a method of an anonymous class for itself. A type
   variable gives nothing (no TypeParameter yet). An unresolved name in a `throw` is an Exception stub (like in
-  `throws` and `catch`). A name that its uses make a Class stub but that a `throws` or an `implements` needs as
-  another kind (invalid source) gives no association.
+  `throws` and `catch`). A name whose stub has another kind than a `throws` or an `implements` needs
+  (invalid source) is reported on stderr and gives no association.
 - Unresolved supertypes and types (absent from the classpath): the association is created at the end of the run, once
   the stubs exist (`ModelBuilder.finish`), so a stub has the kind all its uses give.
 

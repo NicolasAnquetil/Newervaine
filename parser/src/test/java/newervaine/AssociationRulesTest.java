@@ -220,7 +220,7 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aConstructorAnInitializerAndAnEnumValueHaveNoTyping() throws IOException {
+    void aConstructorAndAnInitializerHaveNoTypingAndAnEnumValueIsTypedByItsEnum() throws IOException {
         var model = parse("""
                 package p;
                 class A {
@@ -231,13 +231,16 @@ class AssociationRulesTest {
                 }
                 enum E { ONE, TWO }
                 """);
-        assertEquals(sorted("EntityTyping Attribute A.x -> int", "EntityTyping Parameter A.A(int).a -> int"),
+        // an EnumValue is typed by its enum, with no anchor (nothing is written)
+        assertEquals(sorted("EntityTyping Attribute A.x -> int", "EntityTyping Parameter A.A(int).a -> int",
+                "EntityTyping EnumValue E.ONE -> E", "EntityTyping EnumValue E.TWO -> E"),
                 rows(model, "EntityTyping"));
+        assertEquals(List.of(), anchors(model, "EntityTyping").stream().filter(r -> r.contains("EnumValue")).toList());
     }
 
     @Test
-    void aMultiCatchParameterHasNoTypingAndAnImplicitLambdaParameterNeither() throws IOException {
-        var model = parse("""
+    void aMultiCatchParameterHasNoTypingAndAnImplicitLambdaParameterIsTypedByItsInferredTypeOnItsName() throws IOException {
+        String source = """
                 package p;
                 class A {
                     void m() {
@@ -246,10 +249,14 @@ class AssociationRulesTest {
                         java.util.function.Function<String, Integer> g = (String t) -> 1;
                     }
                 }
-                """);
+                """;
+        var model = parse(source);
         assertEquals(sorted("EntityTyping LocalVariable A.m().f -> Function",
                 "EntityTyping LocalVariable A.m().g -> Function", "EntityTyping LocalVariable A.m().t -> String",
-                "EntityTyping Method A.m() -> void"), rows(model, "EntityTyping"));
+                "EntityTyping LocalVariable A.m().s -> String", "EntityTyping Method A.m() -> void"),
+                rows(model, "EntityTyping"));
+        assertTrue(anchors(model, "EntityTyping").contains(
+                "EntityTyping LocalVariable A.m().s -> String p/A.java " + at(source, "s ->", "s") + " UTF-8"));
     }
 
     @Test
@@ -421,5 +428,100 @@ class AssociationRulesTest {
                 """);
         assertEquals(sorted("Method A.m(Gone) declares Missing", "Method A.m(Gone) catches Other",
                 "Method A.m(Gone) throws Other", "Method A.m(Gone) throws Boom"), rows(model, "Method"));
+    }
+
+    @Test
+    void anExpressionWithoutTypeGivesNoAssociationAndNoFailure() throws IOException {
+        // rule for the expression-based associations: no type binding, no association (never an NPE)
+        var model = parse("""
+                package p;
+                class A {
+                    void m() {
+                        for (var z : lib.items()) { }
+                        throw undefinedVar;
+                    }
+                    void n() {
+                        throw foo();
+                    }
+                }
+                """);
+        assertEquals(List.of(), rows(model, "Method").stream().filter(r -> r.contains(" throws ")).toList());
+        assertEquals(List.of("EntityTyping Method A.m() -> void", "EntityTyping Method A.n() -> void"),
+                rows(model, "EntityTyping"));
+    }
+
+    @Test
+    void varIsNeverTypedFromARecoveredBinding() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    void m() {
+                        var x = new Unk();
+                        var y = lib.make();
+                        var w = lib.Other.make();
+                    }
+                }
+                """;
+        var model = parse(source);
+        // x: the stub Unk, the type of the creation, anchored on var; y and w: unknown, no typing
+        assertEquals(sorted("EntityTyping LocalVariable A.m().x -> Unk", "EntityTyping Method A.m() -> void"),
+                rows(model, "EntityTyping"));
+        assertTrue(anchors(model, "EntityTyping").contains(
+                "EntityTyping LocalVariable A.m().x -> Unk p/A.java " + at(source, "var") + " UTF-8"));
+    }
+
+    @Test
+    void anInvalidKindIsReportedOnStderrAndSkipped() throws IOException {
+        var err = new java.io.ByteArrayOutputStream();
+        var saved = System.err;
+        FamixModel model;
+        try {
+            System.setErr(new java.io.PrintStream(err));
+            model = parse("""
+                    package p;
+                    class B { }
+                    class A implements B {
+                        void m() throws B { }
+                    }
+                    """);
+        } finally {
+            System.setErr(saved);
+        }
+        assertEquals(List.of(), rows(model, "Implementation"));
+        assertEquals(List.of(), rows(model, "Method").stream().filter(r -> r.contains(" declares ")).toList());
+        String report = err.toString();
+        assertTrue(report.contains("p/A.java:3: cannot implement B"), report);
+        assertTrue(report.contains("p/A.java:4: B is not throwable"), report);
+    }
+
+    @Test
+    void aClassObjectAnalysedFromSourceHasNoImplicitSuperclass() throws IOException {
+        var model = parse("""
+                package java.lang;
+                public class Object { }
+                """);
+        assertEquals(List.of(), rows(model, "Inheritance"));
+    }
+
+    @Test
+    void aStaticImportOfANestedMemberImportsTheNestedType() throws IOException {
+        var model = parse("""
+                package p;
+                import static java.util.Map.Entry.comparingByKey;
+                class A { }
+                """);
+        assertEquals(List.of("Import A -> Entry"), rows(model, "Import"));
+    }
+
+    @Test
+    void aDuplicatedImportLineGivesTwoImports() throws IOException {
+        String source = """
+                package p;
+                import java.util.List;
+                import java.util.List;
+                class A { }
+                """;
+        var model = parse(source);
+        assertEquals(List.of("Import A -> List", "Import A -> List"), rows(model, "Import"));
     }
 }

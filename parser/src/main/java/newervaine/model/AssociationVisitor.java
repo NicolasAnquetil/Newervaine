@@ -4,10 +4,13 @@ import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnnotationTypeMemberDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.EnhancedForStatement;
 import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.CatchClause;
+import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.SimpleType;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
@@ -141,7 +144,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
             associations.typing(method, node.getReturnType2(), anchors);
         }
         node.thrownExceptionTypes().forEach(each ->
-                associations.declaredException(method, (org.eclipse.jdt.core.dom.Type) each));
+                associations.declaredException(method, (org.eclipse.jdt.core.dom.Type) each, anchors));
         return true;
     }
 
@@ -153,9 +156,9 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(CatchClause node) {
         org.eclipse.jdt.core.dom.Type caught = node.getException().getType();
         if (caught instanceof UnionType union) {
-            union.types().forEach(each -> associations.caughtException(currentBehaviour(), (org.eclipse.jdt.core.dom.Type) each));
+            union.types().forEach(each -> associations.caughtException(currentBehaviour(), (org.eclipse.jdt.core.dom.Type) each, anchors));
         } else {
-            associations.caughtException(currentBehaviour(), caught);
+            associations.caughtException(currentBehaviour(), caught, anchors);
         }
         return true;
     }
@@ -163,25 +166,26 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     /** A throw statement: the static type of the thrown expression is thrown by the enclosing method. */
     @Override
     public boolean visit(ThrowStatement node) {
-        associations.thrownException(currentBehaviour(), node.getExpression());
+        associations.thrownException(currentBehaviour(), node.getExpression(), anchors);
         return true;
     }
 
     /**
-     * The type written types an attribute, a local variable (the type of a {@code var} is the inferred one, anchored
-     * on {@code var}). An implicitly typed lambda parameter has no written type: no typing.
+     * The type written types an attribute or a local variable. An implicitly typed lambda parameter is typed by its
+     * inferred type, anchored on its name (like {@code var}, see {@link #typed}).
      */
     @Override
     public boolean visit(VariableDeclarationFragment node) {
         super.visit(node);
-        org.eclipse.jdt.core.dom.Type written = switch (node.getParent()) {
-            case FieldDeclaration field -> field.getType();
-            case VariableDeclarationStatement statement -> statement.getType();
-            case VariableDeclarationExpression expression -> expression.getType();
-            default -> null; // designed value: an implicitly typed lambda parameter
-        };
-        if (written != null) {
-            associations.typing(variable(node.resolveBinding(), node), written, anchors);
+        TTypedEntity variable = variable(node.resolveBinding(), node);
+        switch (node.getParent()) {
+            case FieldDeclaration field -> associations.typing(variable, field.getType(), anchors);
+            case VariableDeclarationStatement statement -> typed(variable, statement.getType(), node.getInitializer(), true);
+            case VariableDeclarationExpression expression -> typed(variable, expression.getType(), node.getInitializer(), true);
+            default -> { // an implicitly typed lambda parameter
+                IVariableBinding binding = node.resolveBinding();
+                associations.typing(variable, binding == null ? null : binding.getType(), node.getName(), anchors);
+            }
         }
         return true;
     }
@@ -194,8 +198,41 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(SingleVariableDeclaration node) {
         super.visit(node);
         if (!(node.getType() instanceof UnionType)) {
-            associations.typing(variable(node.resolveBinding(), node), node.getType(), anchors);
+            // for (var x : e): the type of x is derived from the type of e
+            Expression iterated = node.getParent() instanceof EnhancedForStatement loop ? loop.getExpression() : null;
+            typed(variable(node.resolveBinding(), node), node.getType(), iterated, false);
         }
+        return true;
+    }
+
+    /**
+     * Types a variable by its written type. For {@code var}: the inferred type, anchored on {@code var}. JDT gives
+     * {@code Object} for a {@code var} whose initializer does not resolve, so the inferred type is trusted only when
+     * {@code source} (the initializer, or the iterated expression of a for-each) has a resolved type. Otherwise (never
+     * typed from a recovered or missing binding): the type written in the creation that initializes it
+     * ({@code var x = new Unk();}), else no typing ({@code var y = lib.make();}).
+     * @param initializer true if {@code source} initializes the variable, false if it is the iterated expression
+     */
+    private void typed(TTypedEntity variable, org.eclipse.jdt.core.dom.Type written, Expression source,
+            boolean initializer) {
+        if (!(written instanceof SimpleType simple && simple.isVar())) {
+            associations.typing(variable, written, anchors);
+            return;
+        }
+        ITypeBinding inferred = written.resolveBinding();
+        ITypeBinding known = source == null ? inferred : source.resolveTypeBinding();
+        if (known != null && !known.isRecovered() && inferred != null && !inferred.isRecovered()) {
+            associations.typing(variable, inferred, written, anchors);
+        } else if (initializer && source instanceof ClassInstanceCreation creation
+                && creation.getAnonymousClassDeclaration() == null) {
+            associations.typing(variable, creation.getType(), written, anchors);
+        } // else designed: the type is unknown, no typing
+    }
+
+    @Override
+    public boolean visit(EnumConstantDeclaration node) {
+        super.visit(node);
+        associations.typing((TTypedEntity) members.variable(node.resolveVariable()), types.entityOf(node.resolveVariable().getType()));
         return true;
     }
 
