@@ -58,7 +58,7 @@ import java.util.function.Supplier;
  * its name or the end of its initializer, without the {@code ;}; one attribute per declarator, from the start
  * of the declaration to the end of the declarator (a choice made here); an enum value is the whole constant. A
  * record (and what it contains) is skipped, as in {@link TypeDeclarationVisitor}.
- * Hooking associations in (later slice): this class is not final. The associations visitor extends it, overrides
+ * Hooking associations in: this class is not final. {@link AssociationVisitor} extends it, overrides
  * the {@code visit} methods of the nodes it needs, calls {@code super.visit(node)} first, then uses
  * {@link #currentBehaviour()} (the accessor, sender or referencer), {@link #implicitVariable(String)} and
  * {@link MemberResolver#variableOf} / {@link MemberResolver#variableDeclaredBy} (the declared variables, by binding

@@ -13,13 +13,15 @@ import java.nio.file.Path;
  * Collaborators: {@link newervaine.frontend.SourceParser} calls it once per unit; writes into {@link FamixModel};
  * delegates to {@link TypeResolver} (binding to type entity, stubs), {@link MemberResolver} (binding to member
  * entity, stubs), {@link TypeDeclarationVisitor} (declared types and their anchors),
- * {@link MemberDeclarationVisitor} (declared methods, attributes, variables and their anchors),
+ * {@link AssociationVisitor} (declared methods, attributes, variables and their anchors, and the structural
+ * associations of what it declares, created by {@link Associations}),
  * {@link ReferencedTypesVisitor} (stubs for the referenced library types, methods and attributes) and
  * {@link SourceAnchors}.
  * Invariants: one {@link TypeResolver} and one {@link MemberResolver} for the whole model, so a type or a
  * member has one entity across units.
  * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
- * of declared entities; associations come later.
+ * of declared entities; Inheritance, Implementation, EntityTyping, Import and the exceptions of methods. Access,
+ * Invocation, Reference and the Parametric* associations come later.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {

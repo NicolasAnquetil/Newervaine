@@ -1,8 +1,10 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50 and #52: the pipeline
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52 and #54: the pipeline
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
-and their source anchors; the methods, attributes and variables. Associations come later.
+and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
+Implementation, EntityTyping, Import) and the exceptions of the methods. Access, Invocation, Reference, generics
+(Parametric*, Concretization, TypeParameter), annotations and metrics come later.
 
 ## Build and run
 
@@ -41,6 +43,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   Methods, Attributes, EnumValues, Initializers and variables, declared and stub, one entity per binding key),
   `TypeDeclarationVisitor` (declared types and their anchors), `MemberDeclarationVisitor` (declared methods,
   attributes, variables, `this` / `super`, their anchors, the container of local and anonymous classes),
+  `AssociationVisitor` (extends `MemberDeclarationVisitor`: the structural associations and exceptions of what it
+  declares) and `Associations` (creates them; keeps the ones that target an unresolved type until the stubs exist),
   `ReferencedTypesVisitor` (the library types referenced by names, variables, methods, primitive types, implicit
   superclasses; the stub methods and attributes), `SourceAnchors` (`IndexedFileAnchor`s: UTF-8 byte positions from 1,
   `endPos` inclusive).
@@ -48,8 +52,10 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   `ModelWriter` and registering it in `ModelWriter.forFormat`.
 - `src/test/resources/examples/0N-*`: Java sources of the worked examples in `../docs/examples`.
   Tests check the Packages, the Types (declared and stubs), the Methods, Initializers, Attributes, EnumValues,
-  AnnotationTypeAttributes, Parameters, LocalVariables and ImplicitVariables (declared and stubs) and their anchors;
-  the rows of the associations and the stored metrics are for later slices.
+  AnnotationTypeAttributes, Parameters, LocalVariables and ImplicitVariables (declared and stubs) and their anchors,
+  and the Inheritance, Implementation, EntityTyping and Import rows (H, L, E, G) with their anchors and the exceptions
+  of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`); the Access, Invocation and Reference rows, the
+  Parametric* rows, the Concretizations and the stored metrics are for later slices.
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -69,7 +75,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   type (`Missing<A>`) are not handled yet (generics slice).
 - Unresolved names are keyed by the name written or imported: without a classpath `Foo` (no import) and `lib.Foo`
   for the same missing type can give two stubs, and `a.B.C` is split as package `a.B`, name `C`. The kind does not
-  depend on the order of the uses: Exception, then Interface, then Class (an import is a Class-only use).
+  depend on the order of the uses: Exception, then Interface, then Class (a single-type or static import is a Class-only
+  use; `import lib.*;` with nothing from `lib` on the classpath names a package, no type stub).
 - Anonymous classes: `_Anonymous(Super)`; the anchor of one created by `new X() { ... }` runs from `new`; the anchor
   of the body of an enum constant is the whole constant, from its first annotation or its name to the closing brace
   of the body (a choice made here, the docs do not cover it). It is a Class (JDT says `isEnum()` for it).
@@ -127,10 +134,55 @@ Everything comes from the pages of `../docs`; the choices below are the points t
   block's Initializer; in an enum constant, the static `<Initializer>` of the enum. A local class's own field
   initializers belong to its own `<Initializer>`, not to the enclosing method.
 - Variables are found by binding key (`MemberResolver.variableOf`), a lambda parameter whose interface does not
-  resolve by its declaration node (`variableDeclaredBy`). Associations (next slice) extend
-  `MemberDeclarationVisitor`, call `super.visit` first, then use `currentBehaviour()` (the accessor or sender) and
-  `implicitVariable(keyword)`.
+  resolve by its declaration node (`variableDeclaredBy`). `AssociationVisitor` (#54) extends
+  `MemberDeclarationVisitor`, calls `super.visit` first, then uses `currentBehaviour()` (the owner) and
+  `MemberResolver`; the Access / Invocation / Reference slice does the same (`implicitVariable(keyword)`).
 - Records and what they contain have no entity (as for the types).
+
+## Structural associations (#54)
+
+`AssociationVisitor` runs in place of `MemberDeclarationVisitor` (one pass); `Associations` builds the entities. The
+rules come from the pages (Inheritance, Implementation, EntityTyping, Import, TWithExceptions, IndexedFileAnchor);
+the points the pages leave open are the choices below. No `previous` / `next` (the examples do not write them).
+
+- Inheritance: `extends` of a class, one per super-interface of an interface, anchored on the type as written (type
+  arguments and qualified name included). A class without `extends` has an implicit one to `java.lang.Object` and an
+  enum to `java.lang.Enum`, with no anchor; no implicit one for an interface. `new C() { }`: Inheritance to C;
+  `new I() { }`: Implementation to I and the implicit Inheritance to Object. The body of an enum constant is an
+  anonymous class of its enum: Inheritance to the enum, no anchor (choice made here: nothing is written; the docs do not
+  cover it).
+- Implementation: `implements` of a class. An enum that implements an interface gives nothing: Enum has no
+  `TCanImplement`, so the metamodel has no end (docs/entities/Enum.md).
+- EntityTyping, from the type as written (the anchor): attributes (one per declarator, each with its own EntityTyping
+  and anchor), parameters, local variables (try resources, for variables, pattern variables), catch parameters,
+  lambda parameters that write a type, annotation type attributes, the return type of methods (`void` is the
+  PrimitiveType `void`). Not for constructors (G10), `<Initializer>`, ImplicitVariables, nor for the EnumValues (no type
+  is written: choice made here, the page gives the property but no rule). `var`: typed by the inferred type, anchored
+  on `var` (LocalVariable.md does not say; the type counts as written). An implicitly typed lambda parameter has no
+  written type: no typing. A multi-catch parameter has no single written type (`typing` holds one): no typing; its types
+  are in `caughtExceptions`. Arrays and varargs (`int[]`, `String...`): typed by the element type, the anchor is the
+  type node (`int[]` for an array, `String` for `String... xs`); no page says what to do (PrimitiveType.md only says
+  there is no array entity), this is the choice made here.
+- A parameterized use (`List<String>`, `Box<Integer>`) gives the plain association to the generic type, anchored with
+  its type arguments; a use of a type variable (`T value`, `R other`) gives no association and no EntityTyping: the
+  TypeParameters, the Parametric* associations and the Concretizations come with the generics slice. A type with no
+  entity (type of a record) gives none either.
+- Import: one per import declaration and per top-level class, interface or enum of the file (G28; a record has no
+  entity, an annotation type is not a `TWithImports`), anchored on the whole `import ...;`, the same range for each type.
+  Imported entity: the imported type; for `import p.*;` the Package `p` (a stub, unless the analysed code declares
+  it); for a static import (`import static X.m;`, `import static X.*;`) the type `X`, as Import.md says the
+  metamodel has no property for `static` and an Attribute is not importable, and `m` stands for all its overloads
+  (choice made here: the Method is not used). An import of an annotation type gives nothing: `AnnotationType` is not a
+  `TImportable`.
+- Exceptions: `declaredExceptions` from `throws` (constructors included), `caughtExceptions` from each type of a
+  `catch` (each alternative of a multi-catch), `thrownExceptions` from the static type of the expression of each
+  `throw` (`throw e;` throws the type of `e`). They belong to the method, constructor or `<Initializer>` that owns the
+  code: a lambda body counts for the enclosing method (Method.md), a method of an anonymous class for itself. A type
+  variable gives nothing (no TypeParameter yet). An unresolved name in a `throw` is an Exception stub (like in
+  `throws` and `catch`). A name that its uses make a Class stub but that a `throws` or an `implements` needs as
+  another kind (invalid source) gives no association.
+- Unresolved supertypes and types (absent from the classpath): the association is created at the end of the run, once
+  the stubs exist (`ModelBuilder.finish`), so a stub has the kind all its uses give.
 
 ## The jars in `libs/`
 
