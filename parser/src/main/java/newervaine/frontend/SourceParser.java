@@ -16,8 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -39,11 +41,12 @@ public final class SourceParser {
         List<String> files = javaFiles();
         ModelBuilder builder = new ModelBuilder(model);
         ASTParser parser = newParser();
-        String[] encodings = new String[files.size()];
-        java.util.Arrays.fill(encodings, StandardCharsets.UTF_8.name());
-        parser.createASTs(files.toArray(String[]::new), encodings, new String[0], new FileASTRequestor() {
+        parser.createASTs(files.toArray(String[]::new), utf8(files.size()), new String[0], new FileASTRequestor() {
             @Override
             public void acceptAST(String sourceFilePath, CompilationUnit unit) {
+                if (Path.of(sourceFilePath).getFileName().toString().equals("module-info.java")) {
+                    return; // a module declaration is not in any package
+                }
                 reportErrors(sourceFilePath, unit);
                 builder.visit(unit);
             }
@@ -51,17 +54,26 @@ public final class SourceParser {
     }
 
     private ASTParser newParser() {
-        Hashtable<String, String> compilerOptions = JavaCore.getOptions();
-        JavaCore.setComplianceOptions(options.javaLevel(), compilerOptions);
         ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
         parser.setKind(ASTParser.K_COMPILATION_UNIT);
         parser.setResolveBindings(true);
-        parser.setCompilerOptions(compilerOptions);
+        parser.setCompilerOptions(compilerOptions(options.javaLevel()));
         String[] sourceDirs = options.sourceDirs().stream().map(Path::toString).toArray(String[]::new);
-        String[] encodings = new String[sourceDirs.length];
-        java.util.Arrays.fill(encodings, StandardCharsets.UTF_8.name());
-        parser.setEnvironment(options.classpath().toArray(String[]::new), sourceDirs, encodings, true);
+        parser.setEnvironment(options.classpath().toArray(String[]::new), sourceDirs, utf8(sourceDirs.length), true);
         return parser;
+    }
+
+    /** JDT compiler options for a Java level ("21"): source, target and compliance are set to it. */
+    static Map<String, String> compilerOptions(String javaLevel) {
+        Hashtable<String, String> compilerOptions = JavaCore.getOptions();
+        JavaCore.setComplianceOptions(javaLevel, compilerOptions);
+        return compilerOptions;
+    }
+
+    private static String[] utf8(int count) {
+        String[] encodings = new String[count];
+        Arrays.fill(encodings, StandardCharsets.UTF_8.name());
+        return encodings;
     }
 
     private List<String> javaFiles() throws IOException {
