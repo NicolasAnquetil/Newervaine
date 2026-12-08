@@ -18,9 +18,11 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
  * Collaborators: {@link TypeResolver} creates the entity (name, kind, visibility, modifiers, containers);
  * {@link SourceAnchors} builds the anchor; {@link ModelBuilder} runs it on each unit.
  * Invariants: one anchor per declared type, from the first modifier or annotation (Javadoc excluded) to the
- * closing brace, and its numberOfLinesOfCode (the lines of the anchor; not on an annotation type, as in the examples); for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
+ * closing brace; for an anonymous class created by {@code new X() { ... }}, from {@code new} to the closing
  * brace; for the body of an enum constant, the whole constant (first annotation or name to the closing brace; a
  * choice made here, the docs do not cover it). A record (and everything inside it) gets no entity: one warning on stderr per record.
+ * Each declared type also gets its numberOfLinesOfCode, the lines of its anchor, except an annotation type (the
+ * worked example shows none).
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class TypeDeclarationVisitor extends ASTVisitor {
@@ -60,21 +62,24 @@ final class TypeDeclarationVisitor extends ASTVisitor {
     @Override
     public boolean visit(AnonymousClassDeclaration node) {
         Type type = types.entityOf(node.resolveBinding());
+        IndexedFileAnchor anchor;
         if (node.getParent() instanceof EnumConstantDeclaration constant) {
             // choice made here (docs do not cover it): the whole constant, from its first annotation or its name
-            type.setSourceAnchor(anchors.ofDeclaration(constant));
+            anchor = anchors.ofDeclaration(constant);
         } else {
-            type.setSourceAnchor(anchors.ofNode(node.getParent()));
+            anchor = anchors.ofNode(node.getParent());
         }
-        type.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) type.getSourceAnchor()));
+        type.setSourceAnchor(anchor);
+        type.setNumberOfLinesOfCode(anchors.lineCount(anchor));
         return true;
     }
 
     private boolean declared(AbstractTypeDeclaration node) {
         Type type = types.entityOf(node.resolveBinding());
-        type.setSourceAnchor(anchors.ofDeclaration(node));
-        if (!(node instanceof AnnotationTypeDeclaration)) { // the examples show no numberOfLinesOfCode on an annotation type
-            type.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) type.getSourceAnchor()));
+        IndexedFileAnchor anchor = anchors.ofDeclaration(node);
+        type.setSourceAnchor(anchor);
+        if (!(node instanceof AnnotationTypeDeclaration)) { // the example shows none on an annotation type
+            type.setNumberOfLinesOfCode(anchors.lineCount(anchor));
         }
         return true;
     }

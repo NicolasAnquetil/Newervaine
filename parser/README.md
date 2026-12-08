@@ -62,8 +62,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`), and the Access, Invocation and Reference rows
   (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`), the TypeParameters, the Parametric*
   rows and the Concretizations (`ExampleTypesTest`, `ExampleAssociationsTest`, `GenericsRulesTest`), the annotation
-  instances, their attributes and the comments (`ExampleAnnotationsTest`, `AnnotationRulesTest`, `CommentRulesTest`);
-  the stored metrics are for a later slice.
+  instances, their attributes and the comments (`ExampleAnnotationsTest`, `AnnotationRulesTest`, `CommentRulesTest`), the stored metrics
+  (`ExampleMetricsTest`, `MetricRulesTest`).
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
@@ -371,7 +371,7 @@ the points they leave open are the choices below. `numberOfConditionals` is neve
   `\r` plus one; the last line counts without a line break after it), blank and comment lines included (Javadoc is
   outside the anchor). Set on the types with an anchor (class, interface, exception, enum, anonymous class) and on the
   methods, constructors and initialization blocks. Not set on: annotation types (the example shows none on `Retry`; the
-  enum is not in the examples and follows the other types, to confirm), attributes, enum values, variables,
+  enum is not in the examples and has it, like the other types), attributes, enum values, variables,
   associations, comments, TypeParameters (the examples show it on types and methods only), nor on what has no
   anchor: packages, the `<Initializer>` of the field initializers, stubs.
 - `cyclomaticComplexity` on methods and initialization blocks: 1 plus the number of `if` (an `else if` is another `if`),
@@ -382,8 +382,8 @@ the points they leave open are the choices below. `numberOfConditionals` is neve
 - `numberOfStatements` on methods and initialization blocks: the JDT statements, nested ones included, except the
   blocks (`{}` is not a statement) and the switch labels (`case`, `default`). So a labeled statement counts for two (the
   label and the statement it labels), an empty `;` for one, a local class declaration for one, a `yield` for one. The
-  body of a switch rule that is an expression (`case 1 -> x = 1;`, `case 1 -> 1;`) is not a statement (JLS 14.11.1;
-  JDT models it as an implicit `yield`, not counted); a block or a `throw` body is counted. Abstract methods: 0.
+  body of a switch rule written as an expression (`case 1 -> x = 1;`, `case 1 -> "a";`, JDT's implicit `yield`) counts
+  one, like `case 1: x = 1;` and an explicit `yield`. Abstract methods: 0.
 - Not counted in the enclosing method: what is inside a lambda (body or expression) and an anonymous class; the methods
   of a local or anonymous class count for themselves. A local class declaration is one statement of the enclosing method.
 - The `<Initializer>` of the field initializers (and enum constants) has no metric: the example shows none on that row

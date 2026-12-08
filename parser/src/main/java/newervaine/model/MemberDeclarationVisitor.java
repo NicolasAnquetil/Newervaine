@@ -126,8 +126,9 @@ class MemberDeclarationVisitor extends ASTVisitor {
     @Override
     public boolean visit(MethodDeclaration node) {
         Method method = members.method(node.resolveBinding());
-        method.setSourceAnchor(anchors.ofDeclaration(node));
-        method.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) method.getSourceAnchor()));
+        IndexedFileAnchor anchor = anchors.ofDeclaration(node);
+        method.setSourceAnchor(anchor);
+        method.setNumberOfLinesOfCode(anchors.lineCount(anchor));
         declared.put(node, method);
         behaviours.push(() -> method);
         return true;
@@ -141,8 +142,9 @@ class MemberDeclarationVisitor extends ASTVisitor {
     @Override
     public boolean visit(org.eclipse.jdt.core.dom.Initializer node) {
         Method block = members.initializationBlock(declaringClassOf(node), Modifier.isStatic(node.getModifiers()));
-        block.setSourceAnchor(anchors.ofDeclaration(node));
-        block.setNumberOfLinesOfCode(anchors.lineCount((IndexedFileAnchor) block.getSourceAnchor()));
+        IndexedFileAnchor anchor = anchors.ofDeclaration(node);
+        block.setSourceAnchor(anchor);
+        block.setNumberOfLinesOfCode(anchors.lineCount(anchor));
         declared.put(node, block);
         behaviours.push(() -> block);
         return true;

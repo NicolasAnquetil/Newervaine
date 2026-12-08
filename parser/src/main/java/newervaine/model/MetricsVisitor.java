@@ -23,7 +23,6 @@ import org.eclipse.jdt.core.dom.Statement;
 import org.eclipse.jdt.core.dom.SwitchCase;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.WhileStatement;
-import org.eclipse.jdt.core.dom.YieldStatement;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.NamedEntity;
 
@@ -36,17 +35,20 @@ import java.util.Map;
  * {@code numberOfStatements} (docs/metrics.md, decisions on #18). Never sets {@code numberOfConditionals}.
  * Collaborators: {@link ModelBuilder} runs it on each unit after {@link AssociationVisitor}, whose
  * {@code declared()} map gives the Method (or initialization block) of each declaration node.
- * Invariants: a stack of counters, the top one owns what is found. A method and an initialization block push their
- * own counter and set the metrics at their end; a field initializer, an enum constant, a lambda, an anonymous
- * class, an annotation, the default of an annotation type member push a counter that is thrown away (the
- * {@code <Initializer>} of the field initializers has no metric: the worked examples show none): what they hold is not counted in the enclosing
- * method. A method of a local or anonymous class pushes its own, so it counts for itself.
+ * Invariants: a stack of counters, the top one owns what is found. A method and an initialization block push
+ * their own counter and set the metrics at their end. A field initializer, an enum constant, a lambda, an
+ * anonymous class, an annotation and the default of an annotation type member push a counter that is thrown
+ * away: what they hold is not counted in the enclosing method. A method of a local or anonymous class pushes its
+ * own, so it counts for itself. The {@code <Initializer>} of the field initializers has no metric (the worked
+ * examples show none).
  * Counting rules: cyclomaticComplexity is 1 plus the number of {@code if}, {@code for}, enhanced {@code for},
  * {@code while}, {@code do}, {@code catch}, ternary {@code ?:} and {@code case} labels (each {@code case}, not
- * {@code default}, of a switch statement or expression, fall-through labels one each; {@code case 1, 2 ->} is one
- * label); {@code &&} and {@code ||} do not count. numberOfStatements is the number of JDT statements except blocks
- * and switch labels, and the implicit {@code yield} of a switch expression rule ({@code case 1 -> 1;}): a labeled statement, an empty {@code ;}, a local class declaration, a {@code yield} count, and
- * so does the statement a labeled one holds. An abstract method has 1 and 0.
+ * {@code default}, of a switch statement or expression; fall-through labels one each; {@code case 1, 2 ->} one).
+ * {@code &&} and {@code ||} do not count.
+ * numberOfStatements is the number of JDT statements except blocks and switch labels. A labeled statement, its
+ * body, an empty {@code ;}, a local class declaration, a {@code yield} and the body of a switch rule written as an
+ * expression ({@code case 1 -> x = 1;}, {@code case 1 -> "a";}, an implicit yield) count one each.
+ * An abstract method has 1 and 0.
  * Main API: used as an {@link ASTVisitor} ({@code unit.accept(visitor)}).
  */
 final class MetricsVisitor extends ASTVisitor {
@@ -72,8 +74,7 @@ final class MetricsVisitor extends ASTVisitor {
 
     @Override
     public void preVisit(ASTNode node) {
-        if (node instanceof Statement && !(node instanceof Block) && !(node instanceof SwitchCase)
-                && !(node instanceof YieldStatement yield && yield.isImplicit())) {
+        if (node instanceof Statement && !(node instanceof Block) && !(node instanceof SwitchCase)) {
             counters.getFirst().statements++;
         }
     }

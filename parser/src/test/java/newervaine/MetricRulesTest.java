@@ -48,6 +48,18 @@ class MetricRulesTest {
     }
 
     @Test
+    void aLoneCarriageReturnIsALineBreak() throws IOException {
+        var model = parse("package p;\rclass A {\r    void m() {\r    }\r}\r");
+        assertEquals(List.of("Class A = 4", "Method A.m() = 2"), MetricRows.rows(model, MetricRows.LINES));
+    }
+
+    @Test
+    void anEnumHasLines() throws IOException {
+        var model = parse("package p;\nenum E {\n    X, Y\n}\n");
+        assertEquals(List.of("Enum E = 3"), MetricRows.rows(model, MetricRows.LINES));
+    }
+
+    @Test
     void aOneLineMethodHasOneLine() throws IOException {
         var model = parse("package p;\nclass A { void m() { } }\n");
         assertEquals(List.of("Class A = 1", "Method A.m() = 1"), MetricRows.rows(model, MetricRows.LINES));
@@ -187,14 +199,14 @@ class MetricRulesTest {
     }
 
     @Test
-    void aSwitchRuleWithSeveralLabelsAddsOneBranchAndItsExpressionBodyIsNoStatement() throws IOException {
-        assertEquals("cc=3 st=1",
+    void aSwitchRuleWithSeveralLabelsAddsOneBranchAndItsExpressionBodyIsAStatement() throws IOException {
+        assertEquals("cc=3 st=4",
                 metrics("switch (x) { case 1, 2 -> x = 1; case 3 -> x = 2; default -> x = 0; }"));
     }
 
     @Test
-    void aSwitchExpressionAddsItsCasesAndItsYieldIsAStatement() throws IOException {
-        assertEquals("cc=3 st=2", metrics("int y = switch (x) { case 1 -> 1; case 2 -> { yield 2; } default -> 0; };"));
+    void aSwitchExpressionAddsItsCasesAndEachYieldIsAStatement() throws IOException {
+        assertEquals("cc=3 st=4", metrics("int y = switch (x) { case 1 -> 1; case 2 -> { yield 2; } default -> 0; };"));
     }
 
     @Test
