@@ -31,10 +31,15 @@ final class TypeRows {
     private TypeRows() {
     }
 
+    /** Parses the source directories; the project root is the first one. */
     static FamixModel parse(Path... sourceDirs) throws IOException {
+        return parseWithRoot(sourceDirs[0], sourceDirs);
+    }
+
+    static FamixModel parseWithRoot(Path root, Path... sourceDirs) throws IOException {
         FamixModel model = new FamixModel();
         Options options = new Options(List.of(sourceDirs), List.of(), Options.DEFAULT_JAVA_LEVEL,
-                Options.DEFAULT_FORMAT, Path.of("unused"));
+                Options.DEFAULT_FORMAT, Path.of("unused"), root);
         new SourceParser(options).parseInto(model);
         return model;
     }

@@ -31,7 +31,7 @@ public final class ModelBuilder {
 
     /**
      * @param file the source file of the unit
-     * @param fileName its path relative to the source root it came from, with {@code /} separators
+     * @param fileName its path relative to the project root, with {@code /} separators
      */
     public void visit(CompilationUnit unit, Path file, String fileName) throws IOException {
         PackageDeclaration declaration = unit.getPackage();

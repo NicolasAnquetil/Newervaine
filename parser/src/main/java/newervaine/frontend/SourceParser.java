@@ -50,7 +50,7 @@ public final class SourceParser {
                 reportErrors(sourceFilePath, unit);
                 Path file = Path.of(sourceFilePath);
                 try {
-                    builder.visit(unit, file, fileNameRelativeToSourceRoot(file));
+                    builder.visit(unit, file, fileNameRelativeToRoot(file));
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
                 }
@@ -58,15 +58,9 @@ public final class SourceParser {
         }, null);
     }
 
-    /** Path of a file relative to the source directory that holds it, with {@code /} separators. */
-    private String fileNameRelativeToSourceRoot(Path file) {
-        for (Path dir : options.sourceDirs()) {
-            Path root = dir.toAbsolutePath();
-            if (file.startsWith(root)) {
-                return root.relativize(file).toString().replace('\\', '/');
-            }
-        }
-        throw new IllegalStateException(file + " is not under a source directory");
+    /** Path of a file relative to the project root, with {@code /} separators. */
+    private String fileNameRelativeToRoot(Path file) {
+        return options.root().toAbsolutePath().normalize().relativize(file.normalize()).toString().replace('\\', '/');
     }
 
     private ASTParser newParser() {

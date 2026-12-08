@@ -31,7 +31,7 @@ class SourceParserTest {
 
     private FamixModel parse() throws IOException {
         FamixModel model = new FamixModel();
-        new SourceParser(new Options(List.of(dir), List.of(), "21", "json", dir.resolve("unused"))).parseInto(model);
+        new SourceParser(new Options(List.of(dir), List.of(), "21", "json", dir.resolve("unused"), dir)).parseInto(model);
         return model;
     }
 

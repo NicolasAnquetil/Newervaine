@@ -12,7 +12,7 @@ import java.util.List;
  * {@code endPos} the last byte of the element (inclusive).
  * Collaborators: {@link FamixModel} (the anchors are added to its repository), {@link ModelBuilder} creates
  * one per compilation unit, the AST visitors use it.
- * Invariants: {@code fileName} is the path relative to the source root the file came from, with {@code /}
+ * Invariants: {@code fileName} is the path relative to the project root, with {@code /}
  * separators; {@code encoding} is always {@code UTF-8}; the text is the file as JDT parsed it.
  * Main API: {@link #ofDeclaration(BodyDeclaration)} (first modifier or annotation to the closing brace,
  * Javadoc excluded), {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)}.

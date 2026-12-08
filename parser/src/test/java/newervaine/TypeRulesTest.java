@@ -240,15 +240,20 @@ class TypeRulesTest {
     }
 
     @Test
-    void fileNameIsRelativeToTheSourceRoot() throws IOException {
+    void fileNameIsRelativeToTheProjectRoot() throws IOException {
         Path first = dir.resolve("first");
         Path second = dir.resolve("second");
         Files.createDirectories(first.resolve("a"));
         Files.createDirectories(second.resolve("b/c"));
         Files.writeString(first.resolve("a/A.java"), "package a;\nclass A { }\n");
         Files.writeString(second.resolve("b/c/B.java"), "package b.c;\nclass B { }\n");
-        FamixModel model = TypeRows.parse(first, second);
-        assertEquals(Set.of("A a/A.java 12-22 UTF-8", "B b/c/B.java 14-24 UTF-8"), TypeRows.anchorRows(model));
+        // root above the source roots: their names are part of the file names
+        FamixModel above = TypeRows.parseWithRoot(dir, first, second);
+        assertEquals(Set.of("A first/a/A.java 12-22 UTF-8", "B second/b/c/B.java 14-24 UTF-8"),
+                TypeRows.anchorRows(above));
+        // root = a source root
+        FamixModel inside = TypeRows.parseWithRoot(first, first);
+        assertEquals(Set.of("A a/A.java 12-22 UTF-8"), TypeRows.anchorRows(inside));
     }
 
     @Test
