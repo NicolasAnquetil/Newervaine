@@ -59,6 +59,27 @@ What the metamodel offers:
     (`implements List<Float>`).
   - A type argument can be any type except a primitive type.
   - The upper bound of `T` in `<T extends Number>` is `Number`.
+- The uses the post does not cover (decisions on #18):
+  - A generic method call, with explicit or inferred type arguments
+    (`Collections.<String>emptyList()`, `emptyList()`): a
+    [ParametricInvocation](ParametricInvocation.md) whose candidate is the
+    generic method, with one concretization per type parameter (`T` by
+    `String`); a plain Invocation when an inferred type argument cannot be
+    resolved.
+  - A static call `Box.make()` on a generic class: a plain Invocation; no
+    type argument is written for the class.
+  - A type parameter as type argument (`class B<T> extends A<T>`,
+    `List<T> items;`): a parametric association whose concretization has the
+    [TypeParameter](TypeParameter.md) as type argument (`T` of `A` by `T` of
+    `B`; `E` by `T`).
+  - A wildcard (`List<? extends Number>`): the concretization has the bound
+    as type argument (`E` by `Number`); `Object` for a bare `?`.
+  - A nested argument (`Map<String, List<Integer>>`): the outer association
+    carries `K` by `String` and `V` by the generic `List`; a second
+    [ParametricEntityTyping](ParametricEntityTyping.md) to `List` carries `E`
+    by `Integer`.
+  - A raw type (`List f;`): a plain [EntityTyping](EntityTyping.md), without
+    concretization.
 - Order of several concretizations: `previous` and `next` of
   [TAssociation](../traits/TAssociation.md).
 
@@ -96,10 +117,4 @@ From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 
 ## Open questions
 
-The modularmoose.org post does not cover these uses of a parameterized type:
-which association is parametric, and which concretizations it carries, for a
-generic method call with explicit or inferred type arguments (`<String>m()`,
-`m("x")`), a static call `A.m()` on a generic class, a type argument that is
-itself a type parameter (`class B<T> extends A<T>`, `List<T> items;`), a
-wildcard argument (`List<? extends Number>`), a nested argument
-(`Map<String, List<Integer>>`) and a raw type (`List f;`).
+None.
