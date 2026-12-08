@@ -192,4 +192,20 @@ class ExampleAssociationsTest {
             check(example, List.of(), List.of(), "Import");
         }
     }
+
+    @Test
+    void exceptionsOfAnnotationsExceptions() throws IOException {
+        check("04-annotations-exceptions", List.of(
+                "Method Job.run() declares JobException",
+                "Method Job.run() catches IllegalStateException",
+                "Method Job.run() throws JobException"), List.of(), "Method");
+    }
+
+    @Test
+    void theOtherExamplesDeclareThrowAndCatchNothing() throws IOException {
+        for (String example : List.of("01-basic-class", "02-inheritance-interfaces", "03-generics",
+                "05-lambdas-inner-classes")) {
+            check(example, List.of(), List.of(), "Method");
+        }
+    }
 }

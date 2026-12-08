@@ -7,17 +7,20 @@ import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
+import org.eclipse.jdt.core.dom.CatchClause;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
+import org.eclipse.jdt.core.dom.ThrowStatement;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.UnionType;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
+import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixjavaentities.Variable;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
@@ -133,9 +136,34 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     @Override
     public boolean visit(MethodDeclaration node) {
         super.visit(node);
+        Method method = members.method(node.resolveBinding());
         if (node.getReturnType2() != null) { // designed value: a constructor has no return type
-            associations.typing(members.method(node.resolveBinding()), node.getReturnType2(), anchors);
+            associations.typing(method, node.getReturnType2(), anchors);
         }
+        node.thrownExceptionTypes().forEach(each ->
+                associations.declaredException(method, (org.eclipse.jdt.core.dom.Type) each));
+        return true;
+    }
+
+    /**
+     * A catch clause: the exception types are caught by the enclosing method (or Initializer); a lambda body counts
+     * for the enclosing method, the methods of an anonymous class for themselves.
+     */
+    @Override
+    public boolean visit(CatchClause node) {
+        org.eclipse.jdt.core.dom.Type caught = node.getException().getType();
+        if (caught instanceof UnionType union) {
+            union.types().forEach(each -> associations.caughtException(currentBehaviour(), (org.eclipse.jdt.core.dom.Type) each));
+        } else {
+            associations.caughtException(currentBehaviour(), caught);
+        }
+        return true;
+    }
+
+    /** A throw statement: the static type of the thrown expression is thrown by the enclosing method. */
+    @Override
+    public boolean visit(ThrowStatement node) {
+        associations.thrownException(currentBehaviour(), node.getExpression());
         return true;
     }
 

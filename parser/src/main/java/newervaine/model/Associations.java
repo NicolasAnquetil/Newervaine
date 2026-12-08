@@ -1,6 +1,7 @@
 package newervaine.model;
 
 import org.eclipse.jdt.core.dom.ArrayType;
+import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
@@ -15,11 +16,13 @@ import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
 import org.moosetechnology.model.famix.famixjavaentities.Import;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
+import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
 import org.moosetechnology.model.famix.famixtraits.TImportable;
 import org.moosetechnology.model.famix.famixtraits.TWithImports;
+import org.moosetechnology.model.famix.famixtraits.TThrowable;
 import org.moosetechnology.model.famix.famixtraits.TType;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 import org.moosetechnology.model.famix.famixtraits.TWithInheritances;
@@ -40,7 +43,8 @@ import java.util.function.Consumer;
  * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
  * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
  * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}.
- * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #createDeferred()}.
+ * Main API: {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #declaredException}, {@link #caughtException},
+ * {@link #thrownException}, {@link #createDeferred()}.
  */
 final class Associations {
 
@@ -137,6 +141,38 @@ final class Associations {
                 association.setSourceAnchor(anchors.ofNode(node));
                 model.repository().add(association);
             }
+        }
+    }
+
+    /** The exception a {@code throws} clause declares. No location: the metamodel has no entity for the clause. */
+    void declaredException(Method method, org.eclipse.jdt.core.dom.Type written) {
+        target(written, entity -> exception(entity, method::addDeclaredExceptions));
+    }
+
+    /** The exception a {@code catch} clause catches (each alternative of a multi-catch). */
+    void caughtException(Method method, org.eclipse.jdt.core.dom.Type written) {
+        target(written, entity -> exception(entity, method::addCaughtExceptions));
+    }
+
+    /**
+     * The exception a {@code throw} statement throws: the static type of the thrown expression ({@code throw e;}
+     * throws the type of {@code e}). An unresolved type is an Exception stub.
+     */
+    void thrownException(Method method, Expression thrown) {
+        ITypeBinding binding = thrown.resolveTypeBinding();
+        if (binding.isRecovered()) {
+            String name = ReferencedTypesVisitor.unresolvedOwner(thrown);
+            types.unresolved(name, TypeResolver.UseKind.EXCEPTION);
+            deferred.add(() -> exception(types.unresolvedType(name), method::addThrownExceptions));
+        } else {
+            target(binding, entity -> exception(entity, method::addThrownExceptions));
+        }
+    }
+
+    /** The entity as a TThrowable; a type that is not throwable (invalid source) is not an exception of the method. */
+    private static void exception(Type entity, Consumer<TThrowable> action) {
+        if (entity instanceof TThrowable throwable) {
+            action.accept(throwable);
         }
     }
 

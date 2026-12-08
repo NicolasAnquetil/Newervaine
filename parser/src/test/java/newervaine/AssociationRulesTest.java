@@ -347,4 +347,79 @@ class AssociationRulesTest {
         assertEquals(sorted("Import A -> Missing", "Import A -> Package:lib.other", "Import A -> Statics"),
                 rows(model, "Import"));
     }
+
+    @Test
+    void aMultiCatchCatchesEachAlternativeAndTheSameExceptionIsListedOnce() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    void m() {
+                        try { } catch (IllegalStateException | IllegalArgumentException e) { }
+                        try { } catch (IllegalStateException e) { }
+                    }
+                }
+                """);
+        assertEquals(sorted("Method A.m() catches IllegalStateException", "Method A.m() catches IllegalArgumentException"),
+                rows(model, "Method"));
+    }
+
+    @Test
+    void aThrowOfAVariableThrowsItsStaticTypeAndAThrowOfATypeVariableNothing() throws IOException {
+        var model = parse("""
+                package p;
+                class A<E extends Exception> {
+                    void m(RuntimeException r, Throwable t, E e) throws E {
+                        if (r == null) throw r;
+                        if (t == null) throw t;
+                        throw e;
+                    }
+                    void n() {
+                        throw new IllegalStateException("x");
+                    }
+                }
+                """);
+        assertEquals(sorted("Method A.m(RuntimeException, Throwable, E) throws RuntimeException",
+                "Method A.m(RuntimeException, Throwable, E) throws Throwable",
+                "Method A.n() throws IllegalStateException"), rows(model, "Method"));
+    }
+
+    @Test
+    void theBodyOfALambdaCountsForTheEnclosingMethodAndAnAnonymousMethodForItself() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    Runnable field = () -> { throw new IllegalStateException(); };
+                    void m() throws java.io.IOException {
+                        Runnable r = () -> { try { } catch (IllegalArgumentException e) { } };
+                        Runnable a = new Runnable() {
+                            public void run() { throw new UnsupportedOperationException(); }
+                        };
+                    }
+                    A() throws Exception { }
+                    static { try { } catch (Error e) { } }
+                }
+                """);
+        assertEquals(sorted(
+                "Method A.<Initializer>() throws IllegalStateException",
+                "Method A.<Initializer>() catches Error",
+                "Method A.m() declares IOException",
+                "Method A.m() catches IllegalArgumentException",
+                "Method _Anonymous(Runnable).run() throws UnsupportedOperationException",
+                "Method A.A() declares Exception"), rows(model, "Method"));
+    }
+
+    @Test
+    void unresolvedExceptionTypesAreExceptionStubs() throws IOException {
+        var model = parse("""
+                package p;
+                class A {
+                    void m(lib.Gone g) throws lib.Missing {
+                        try { } catch (lib.Other e) { throw e; }
+                        throw new lib.Boom();
+                    }
+                }
+                """);
+        assertEquals(sorted("Method A.m(Gone) declares Missing", "Method A.m(Gone) catches Other",
+                "Method A.m(Gone) throws Other", "Method A.m(Gone) throws Boom"), rows(model, "Method"));
+    }
 }
