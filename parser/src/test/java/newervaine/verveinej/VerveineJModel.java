@@ -3,6 +3,7 @@ package newervaine.verveinej;
 import newervaine.Options;
 import newervaine.frontend.SourceParser;
 import newervaine.model.FamixModel;
+import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixtraits.TNamedEntity;
 
 import java.io.IOException;
@@ -103,6 +104,14 @@ final class VerveineJModel {
     /** Fame leaves a boolean that was never set null, and the exporters drop a false one: null is false. */
     static boolean isTrue(Boolean flag) {
         return flag != null && flag;
+    }
+
+    /**
+     * True for a constructor: `isConstructor` is derived and the model jar does not compute it; the criterion is the one of
+     * Method.md, a name equal to the one of the class (the parent type) and no typing.
+     */
+    static boolean isConstructor(Method method) {
+        return method.getTyping() == null && method.getName().equals(((TNamedEntity) method.getParentType()).getName());
     }
 
     /** All the entities of a kind (including its subclasses), in creation order. */
