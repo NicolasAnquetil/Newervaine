@@ -240,6 +240,11 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
             Expression iterated = node.getParent() instanceof EnhancedForStatement loop ? loop.getExpression() : null;
             typed(variable(node.resolveBinding(), node), node.getType(), iterated, false);
         }
+        if (node.getParent() instanceof EnhancedForStatement) {
+            // the loop writes its variable, like an initialized local variable (G40); anchored on the name in the header
+            associations.access(currentBehaviour(), (TAccessible) variable(node.resolveBinding(), node),
+                    () -> anchors.ofNode(node.getName()), true);
+        }
         return true;
     }
 
@@ -354,7 +359,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (field != null) { // designed value: null when the field does not resolve
             access(field, node.getName(), isWritten(node));
         }
-        return true;
+        return false; // the name is done: visiting it would repeat the Access
     }
 
     /** Each use of {@code this} is an Access to the ImplicitVariable (G9); {@code this.x} gives one to {@code this} and one to {@code x}. */
@@ -479,14 +484,20 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     /** {@code this(...)}: the Invocation of the constructor, from {@code this} to the closing parenthesis; none receiver. */
     @Override
     public boolean visit(ConstructorInvocation node) {
-        invoke(node.resolveConstructorBinding(), null, node, () -> anchors.ofCall(node));
+        IMethodBinding constructor = node.resolveConstructorBinding();
+        if (constructor != null) { // designed value: null when the constructor does not resolve
+            invoke(constructor, null, node, () -> anchors.ofCall(node));
+        }
         return true;
     }
 
     /** {@code super(...)} written: an Invocation of the constructor; the implicit {@code super()} is not one (G17). */
     @Override
     public boolean visit(SuperConstructorInvocation node) {
-        invoke(node.resolveConstructorBinding(), null, node, () -> anchors.ofCall(node));
+        IMethodBinding constructor = node.resolveConstructorBinding();
+        if (constructor != null) { // designed value: null when the constructor does not resolve
+            invoke(constructor, null, node, () -> anchors.ofCall(node));
+        }
         return true;
     }
 
@@ -562,13 +573,13 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     }
 
     /**
-     * The Invocation of the method the compiler resolved; none when the binding is missing, when the method has no
+     * The Invocation of the method the compiler resolved (never null); none when the method has no
      * entity (the default constructor G17, {@code values()} / {@code valueOf} of an enum, a method of an array or a
      * record).
      */
     private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node,
             Supplier<IndexedFileAnchor> anchor) {
-        if (method != null && hasEntity(method)) { // designed value: null when the call does not resolve
+        if (hasEntity(method)) {
             associations.invocation(currentBehaviour(), receiver, members.method(method), anchor);
         }
     }

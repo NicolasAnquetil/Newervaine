@@ -213,13 +213,16 @@ the points they leave open are the choices. No `previous` / `next`.
 
 - Access (accessor, candidates = one variable, `isWrite`): every use of an attribute (declared or stub), parameter, local
   variable, enum value, and each use of `this` / `super` (an Access to the ImplicitVariable, G9: `this.x` gives one to
-  `this` and one to `x`; `super.m()`, `super.x`, `super::m` one to `super`; not the calls `this(...)` / `super(...)`).
+  `this` and one to `x`; `super.m()`, `super.x`, `super::m` one to `super` (and `super.x = 1` is one write Access to `x` and one read Access to `super`); not the calls `this(...)` / `super(...)`).
   A declaration is not an access. Writes: the target of an assignment of any operator (`x += 1` is one Access, write: Access.md says
   the metamodel cannot mark read and write), the operand of `++` / `--`, a local variable declared with an
   initializer (G40), a field with an initializer (G16: from the `<Initializer>`, the Access is anchored on the declarator
   name). A read has `isWrite` false, set (an unset one is "unknown" in Famix). Only the name directly assigned is a
   write (`a.b = 1` writes `b`, reads `a`; `arr[i] = 1` reads `arr`). An enum constant is not a field initializer, so it
-  makes no Access (see above). Anchor: the variable name at the use (`this` / `super`: the keyword).
+  makes no Access (see above). The variable of an enhanced `for` is written by the loop (like G40): one write Access
+  from the method, anchored on the name in the header. `Outer.this` is the `this` ImplicitVariable of the current method
+  (the metamodel has one per method, not one per enclosing class): the Access is to it, and `Outer.this.m()` has it as
+  receiver. Anchor: the variable name at the use (`this` / `super`: the keyword).
   The `candidates` / `variable` naming: the model jar names the end `candidates` (a collection); there is exactly one.
 - Invocation (sender, receiver, signature, candidates = exactly one method, G22): method calls, `super.m()`,
   constructor calls `new X(...)`, and the written `this(...)` / `super(...)` (the implicit `super()` is not one, G17). The
@@ -233,13 +236,15 @@ the points they leave open are the choices. No `previous` / `next`.
   declared constructors of `C` by parameter types); `new I() { }` none. A class with no declared constructor has
   no default-constructor entity (G17), so `new X()`, `super(...)` and the constructor of an anonymous class give no
   Invocation then (the Reference of `new X()` remains). `values()` and `valueOf` of an enum are not declared: none.
-- Reference (referencer, referredEntity): `new X()` to X, an anonymous `new Runnable() { }` to the supertype written;
-  and, taking Reference.md's "entity manipulated as a variable" for the type names of expressions, a type name that
-  qualifies a static member: `Foo.m()`, `Foo.CONST` (one Reference per use, anchored on the name as written, `pkg.Foo`
-  whole), and a class literal `Foo.class` / `int.class` (the type as written). Not references (choice made here, the
-  page gives only these cases): casts, `instanceof`, type arguments, generic bounds, `throws`, `catch` (they are types of
-  entities or already associations), `Foo::m` and `Foo::new` (the page says a Method cannot be referred to; the
-  type `Foo` is left out too, nothing says otherwise), `Outer.this`.
+- Reference (referencer, referredEntity): `new X()` to X, an anonymous `new Runnable() { }` to the supertype written
+  (both from Reference.md, decisions on #18). Reference.md defines a Reference as an entity "manipulated as a
+  variable", with the examples "a class passed as a parameter" and "a static method invoked on a class"; from that
+  these cases are included (one Reference per use, anchored on the type as written, `pkg.Foo` whole): `Foo.m()` (the
+  page's own example), `Foo.CONST` (a static member through the type name, same reasoning) and `Foo.class` /
+  `int.class` (the class as a value). Excluded, each for its reason: casts, `instanceof`, type arguments and bounds
+  (they use the type to type something, like the declaration of `bObject` that Reference.md says is not a
+  Reference); `throws` and `catch` (already in the exception relations); `Foo::m` and `Foo::new` (the page says a Method
+  cannot be referred to, and nothing says the type `Foo` is, so nothing is made).
 - Stubs: invocations and accesses of library members use the stubs `MemberResolver` makes from the binding. A member of
   an unresolved type uses the call-site stub (`x.go(1)`, `Bar.stat()`, `new Unk(2)`, `w.f`), looked up at the end of the
   run (`ModelBuilder.finish`), like the associations to unresolved types. An expression that does not resolve (a call
@@ -249,8 +254,8 @@ the points they leave open are the choices. No `previous` / `next`.
 - No entity, so no association: the `length` of an array, the members of a record (and the record itself), a method of
   an array.
 - Annotations are not visited (generics and annotations come later), so a constant used as an annotation value, or as the
-  default value of an annotation type member, makes no Access. Enum constant arguments (`A(1)`) are not
-  Invocations of the constructor (nothing in the pages): left out.
+  default value of an annotation type member, makes no Access (pinned by a test, to be rewritten by the annotations
+  slice). Enum constant arguments (`A(1)`) do not invoke the enum constructor: a documented gap (the pages do not say).
 - Not covered yet: the Parametric* variants (`ParametricInvocation`, `ParametricReference`), the metrics.
 
 ## The jars in `libs/`

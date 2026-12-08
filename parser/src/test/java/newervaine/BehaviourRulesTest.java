@@ -463,7 +463,8 @@ class BehaviourRulesTest {
     }
 
     @Test
-    void annotationsAreNotVisited() throws IOException {
+    // Pins a known gap: annotations are not visited, so no Access to their constants. The annotations slice rewrites it.
+    void annotationConstantsGiveNoAccessUntilTheAnnotationsSlice() throws IOException {
         String source = """
                 package p;
                 @SuppressWarnings(A.K)
@@ -478,5 +479,71 @@ class BehaviourRulesTest {
                 """;
         var model = parse(source);
         assertEquals(sorted("Access A.<Initializer>() -> Attribute A.K write"), rows(model, KINDS.toArray(String[]::new)));
+    }
+
+    @Test
+    void superDotXIsOneAccessToSuperAndOneToTheField() throws IOException {
+        String source = """
+                package p;
+                class P {
+                    int x;
+                }
+                class A extends P {
+                    void m() {
+                        super.x = 1;
+                        int y = super.x;
+                    }
+                }
+                """;
+        var model = parse(source);
+        String self = "Access A.m() -> ImplicitVariable A.m().super";
+        assertEquals(sorted(self, self,
+                "Access A.m() -> Attribute P.x write",
+                "Access A.m() -> Attribute P.x",
+                "Access A.m() -> LocalVariable A.m().y write"), rows(model, "Access"));
+        assertEquals(sorted(
+                anchored(self, source, "super.x = 1", "super"),
+                anchored(self, source, "int y", "super"),
+                anchored("Access A.m() -> Attribute P.x write", source, "super.x = 1", "x"),
+                anchored("Access A.m() -> Attribute P.x", source, "int y", "x"),
+                anchored("Access A.m() -> LocalVariable A.m().y write", source, "int y", "y")), anchors(model, "Access"));
+    }
+
+    @Test
+    void anEnhancedForVariableIsWrittenByTheLoop() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    void m(int[] array) {
+                        for (int v : array) { }
+                    }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted(
+                "Access A.m(int[]) -> LocalVariable A.m(int[]).v write",
+                "Access A.m(int[]) -> Parameter A.m(int[]).array"), rows(model, "Access"));
+        assertEquals(sorted(
+                anchored("Access A.m(int[]) -> LocalVariable A.m(int[]).v write", source, "for (int v", "v"),
+                anchored("Access A.m(int[]) -> Parameter A.m(int[]).array", source, ": array", "array")), anchors(model, "Access"));
+    }
+
+    @Test
+    void outerThisIsTheThisOfTheCurrentMethod() throws IOException {
+        String source = """
+                package p;
+                class A {
+                    void f() { }
+                    class I {
+                        void m() {
+                            A.this.f();
+                        }
+                    }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(sorted(
+                "Access I.m() -> ImplicitVariable I.m().this",
+                "Invocation I.m() receiver ImplicitVariable I.m().this f() -> Method A.f()"), rows(model, "Access", "Invocation"));
     }
 }
