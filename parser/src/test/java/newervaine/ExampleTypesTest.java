@@ -3,6 +3,7 @@ package newervaine;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -24,8 +25,9 @@ class ExampleTypesTest {
     private static void check(String example, Set<String> expectedTypes, Set<String> expectedAnchors)
             throws IOException {
         var model = TypeRows.parse(ExamplePackages.example(example));
-        assertEquals(new TreeSet<>(expectedTypes), TypeRows.typeRows(model));
-        assertEquals(new TreeSet<>(expectedAnchors), TypeRows.anchorRows(model));
+        // sorted lists, not sets: an entity created twice would show as a duplicate row
+        assertEquals(new ArrayList<>(new TreeSet<>(expectedTypes)), TypeRows.typeRows(model));
+        assertEquals(new ArrayList<>(new TreeSet<>(expectedAnchors)), TypeRows.anchorRows(model));
     }
 
     @Test

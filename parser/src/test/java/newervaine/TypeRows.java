@@ -13,8 +13,8 @@ import org.moosetechnology.model.famix.famixtraits.TPackage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.TreeSet;
 
 /**
  * Purpose: test helper. Runs the parser and describes the Types and the anchors of the model as text rows,
@@ -24,7 +24,7 @@ import java.util.TreeSet;
  * {@code typeContainer=Kind:name}, {@code annotationTypesContainer=Kind:name} (only those set).
  * Row of an anchor: {@code name file startPos-endPos encoding}.
  * Collaborators: {@link SourceParser}, {@link FamixModel}.
- * Main API: {@link #parse(Path...)}, {@link #typeRows(FamixModel)}, {@link #anchorRows(FamixModel)}.
+ * Main API: {@link #parse(Path...)}, {@link #typeRows(FamixModel)} (sorted lists, duplicates kept), {@link #anchorRows(FamixModel)}.
  */
 final class TypeRows {
 
@@ -44,17 +44,19 @@ final class TypeRows {
         return model;
     }
 
-    static TreeSet<String> typeRows(FamixModel model) {
-        TreeSet<String> rows = new TreeSet<>();
+    /** One row per Type entity, sorted; two entities with the same row give two equal rows (nothing is hidden). */
+    static List<String> typeRows(FamixModel model) {
+        List<String> rows = new ArrayList<>();
         for (Type type : model.repository().all(Type.class)) {
             rows.add(row(type));
         }
+        Collections.sort(rows);
         return rows;
     }
 
     /** One row per anchored entity: its name, then the anchor. Fails if an anchor is not on a Type. */
-    static TreeSet<String> anchorRows(FamixModel model) {
-        TreeSet<String> rows = new TreeSet<>();
+    static List<String> anchorRows(FamixModel model) {
+        List<String> rows = new ArrayList<>();
         for (Type type : model.repository().all(Type.class)) {
             if (type.getSourceAnchor() != null) {
                 IndexedFileAnchor anchor = (IndexedFileAnchor) type.getSourceAnchor();
@@ -62,6 +64,7 @@ final class TypeRows {
                         + anchor.getEndPos() + " " + anchor.getEncoding());
             }
         }
+        Collections.sort(rows);
         return rows;
     }
 

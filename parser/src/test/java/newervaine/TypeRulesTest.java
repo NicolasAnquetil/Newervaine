@@ -10,6 +10,9 @@ import org.moosetechnology.model.famix.famixjavaentities.Type;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -38,16 +41,23 @@ class TypeRulesTest {
     }
 
     /** The rows of the declared (non-stub) types. */
-    private static Set<String> declared(FamixModel model) {
-        Set<String> rows = new TreeSet<>(TypeRows.typeRows(model));
+    private static List<String> declared(FamixModel model) {
+        List<String> rows = new ArrayList<>(TypeRows.typeRows(model));
         rows.removeIf(row -> row.contains(" stub"));
         return rows;
     }
 
-    private static Set<String> stubs(FamixModel model) {
-        Set<String> rows = new TreeSet<>(TypeRows.typeRows(model));
+    private static List<String> stubs(FamixModel model) {
+        List<String> rows = new ArrayList<>(TypeRows.typeRows(model));
         rows.removeIf(row -> !row.contains(" stub"));
         return rows;
+    }
+
+    /** The expected rows, sorted like {@link TypeRows#typeRows}. */
+    private static List<String> rows(String... rows) {
+        List<String> sorted = new ArrayList<>(List.of(rows));
+        Collections.sort(sorted);
+        return sorted;
     }
 
     @Test
@@ -61,7 +71,7 @@ class TypeRulesTest {
                     @interface N { }
                 }
                 """);
-        assertEquals(Set.of(
+        assertEquals(rows(
                 "Class A public | parentPackage=p typeContainer=Package:p",
                 "Class B public static | typeContainer=Class:A",
                 "Class C package | typeContainer=Class:B",
@@ -80,7 +90,7 @@ class TypeRulesTest {
                     enum E { X }
                 }
                 """);
-        assertEquals(Set.of(
+        assertEquals(rows(
                 "Interface I package | parentPackage=p typeContainer=Package:p",
                 "Class C public static | typeContainer=Interface:I",
                 "Interface J public static | typeContainer=Interface:I",
@@ -99,7 +109,7 @@ class TypeRulesTest {
                 abstract class Abs extends Exception { }
                 final class Fin extends Abs { }
                 """);
-        assertEquals(Set.of(
+        assertEquals(rows(
                 "Exception A package | parentPackage=p typeContainer=Package:p",
                 "Exception B package | parentPackage=p typeContainer=Package:p",
                 "Exception T package | parentPackage=p typeContainer=Package:p",
@@ -116,8 +126,8 @@ class TypeRulesTest {
     @Test
     void enumHasNoParentPackageAndAnImplicitEnumSuperclassStub() throws IOException {
         FamixModel model = parse("p/Day.java", "package p;\npublic enum Day { MON, TUE }\n");
-        assertEquals(Set.of("Enum Day public | typeContainer=Package:p"), declared(model));
-        assertEquals(Set.of("ParametricClass Enum stub | parentPackage=java.lang typeContainer=Package:java.lang"),
+        assertEquals(rows("Enum Day public | typeContainer=Package:p"), declared(model));
+        assertEquals(rows("ParametricClass Enum stub | parentPackage=java.lang typeContainer=Package:java.lang"),
                 stubs(model));
     }
 
@@ -128,7 +138,7 @@ class TypeRulesTest {
                 class C<T> { }
                 interface I<T, U> { }
                 """);
-        assertEquals(Set.of(
+        assertEquals(rows(
                 "ParametricClass C package | parentPackage=p typeContainer=Package:p",
                 "ParametricInterface I package | parentPackage=p typeContainer=Package:p"), declared(model));
     }
@@ -147,7 +157,7 @@ class TypeRulesTest {
                     void n() throws java.io.IOException { }
                 }
                 """);
-        Set<String> stubs = stubs(model);
+        List<String> stubs = stubs(model);
         assertTrue(stubs.contains("Enum TimeUnit stub | typeContainer=Package:java.util.concurrent"), stubs.toString());
         // a nested library type has the enclosing library type as container, a generic one is parametric
         assertTrue(stubs.contains("ParametricInterface Entry stub | typeContainer=ParametricInterface:Map"), stubs.toString());
@@ -193,7 +203,7 @@ class TypeRulesTest {
     @Test
     void aTypeInTheUnnamedPackage() throws IOException {
         FamixModel model = parse("A.java", "public class A { }\n");
-        assertEquals(Set.of("Class A public | parentPackage=<default-package> typeContainer=Package:<default-package>"),
+        assertEquals(rows("Class A public | parentPackage=<default-package> typeContainer=Package:<default-package>"),
                 declared(model));
         assertEquals("A.java", ((IndexedFileAnchor) model.repository().all(
                 org.moosetechnology.model.famix.famixjavaentities.Class.class).stream()
@@ -207,8 +217,8 @@ class TypeRulesTest {
         Files.writeString(dir.resolve("p/B.java"), "package p;\nclass B { A a; }\n");
         FamixModel model = TypeRows.parse(dir);
         assertEquals(1, model.repository().all(Type.class).stream().filter(t -> t.getName().equals("B")).count());
-        assertEquals(Set.of("A p/A.java 12-48 UTF-8", "B p/B.java 12-27 UTF-8"), TypeRows.anchorRows(model));
-        assertEquals(Set.of("Class A package | parentPackage=p typeContainer=Package:p",
+        assertEquals(rows("A p/A.java 12-48 UTF-8", "B p/B.java 12-27 UTF-8"), TypeRows.anchorRows(model));
+        assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p",
                 "Class B package | parentPackage=p typeContainer=Package:p"), declared(model));
     }
 
@@ -216,7 +226,7 @@ class TypeRulesTest {
     void anchorBytesCountUtf8NotChars() throws IOException {
         // "package p;\n" = 11 bytes; "// é€😀\n" = 3 + 2 + 3 + 4 + 1 = 13 bytes; so the class starts at byte 25
         FamixModel model = parse("p/A.java", "package p;\n// é€😀\nclass A { }\n");
-        assertEquals(Set.of("A p/A.java 25-35 UTF-8"), TypeRows.anchorRows(model));
+        assertEquals(rows("A p/A.java 25-35 UTF-8"), TypeRows.anchorRows(model));
     }
 
     @Test
@@ -235,7 +245,7 @@ class TypeRulesTest {
         int endA = text.indexOf("public class A { }") + "public class A { }".length();
         int startB = text.indexOf("class B") + 1;
         int endB = text.indexOf("class B { }") + "class B { }".length();
-        assertEquals(Set.of("A p/A.java " + startA + "-" + endA + " UTF-8",
+        assertEquals(rows("A p/A.java " + startA + "-" + endA + " UTF-8",
                 "B p/A.java " + startB + "-" + endB + " UTF-8"), TypeRows.anchorRows(model));
     }
 
@@ -249,11 +259,11 @@ class TypeRulesTest {
         Files.writeString(second.resolve("b/c/B.java"), "package b.c;\nclass B { }\n");
         // root above the source roots: their names are part of the file names
         FamixModel above = TypeRows.parseWithRoot(dir, first, second);
-        assertEquals(Set.of("A first/a/A.java 12-22 UTF-8", "B second/b/c/B.java 14-24 UTF-8"),
+        assertEquals(rows("A first/a/A.java 12-22 UTF-8", "B second/b/c/B.java 14-24 UTF-8"),
                 TypeRows.anchorRows(above));
         // root = a source root
         FamixModel inside = TypeRows.parseWithRoot(first, first);
-        assertEquals(Set.of("A a/A.java 12-22 UTF-8"), TypeRows.anchorRows(inside));
+        assertEquals(rows("A a/A.java 12-22 UTF-8"), TypeRows.anchorRows(inside));
     }
 
     @Test
@@ -278,7 +288,7 @@ class TypeRulesTest {
                     Object p = new java.util.ArrayList<String>() { };
                 }
                 """);
-        Set<String> rows = declared(model);
+        List<String> rows = declared(model);
         assertTrue(rows.contains("Class _Anonymous(Object) |"), rows.toString());
         assertTrue(rows.contains("Class _Anonymous(Runnable) |"), rows.toString());
         assertTrue(rows.contains("Class _Anonymous(ArrayList) |"), rows.toString());
@@ -302,7 +312,7 @@ class TypeRulesTest {
         } finally {
             System.setErr(saved);
         }
-        assertEquals(Set.of("Class A package | parentPackage=p typeContainer=Package:p"), declared(model));
+        assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p"), declared(model));
         // nothing for R, its members, Local, nor the types used inside them (int, long)
         assertTrue(stubs(model).stream().noneMatch(row -> row.contains(" R ") || row.contains("Inner")
                 || row.contains("Local") || row.contains("PrimitiveType int") || row.contains("PrimitiveType long")),
@@ -328,9 +338,9 @@ class TypeRulesTest {
                     }
                 }
                 """);
-        Set<String> found = stubs(model);
+        List<String> found = stubs(model);
         found.removeIf(row -> row.contains("java.lang") || row.startsWith("PrimitiveType"));
-        assertEquals(Set.of(
+        assertEquals(rows(
                 "Class Base stub |",
                 "Interface Iface stub |",
                 "Interface Qual stub | parentPackage=lib typeContainer=Package:lib",
@@ -347,5 +357,73 @@ class TypeRulesTest {
         assertEquals(Set.of("p", "lib", "lib.sub", "lib.pkg", "java", "java.lang"),
                 model.repository().all(Package.class).stream().map(TypeRows::qualifiedName)
                         .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void enumConstantWithABodyIsAnAnonymousClassAnchoredOnTheWholeConstant() throws IOException {
+        String text = "package p;\nenum E {\n    /** doc */\n    @Deprecated A { void f() { } },\n    B\n}\n";
+        FamixModel model = parse("p/E.java", text);
+        assertEquals(rows("Enum E package | typeContainer=Package:p", "Class _Anonymous(E) |"), declared(model));
+        int start = text.indexOf("@Deprecated") + 1;
+        int end = text.indexOf("} },") + 3; // the closing brace of the body, 1-based
+        assertEquals(rows("E p/E.java 12-" + (text.length() - 1) + " UTF-8",
+                "_Anonymous(E) p/E.java " + start + "-" + end + " UTF-8"), TypeRows.anchorRows(model));
+    }
+
+    @Test
+    void anAnonymousClassOfAnUnresolvedTypeIsNamedAfterIt() throws IOException {
+        FamixModel model = parse("p/A.java", "package p;\nclass A { Object o = new Missing() { }; }\n");
+        assertEquals(rows("Class A package | parentPackage=p typeContainer=Package:p", "Class _Anonymous(Missing) |"),
+                declared(model));
+        assertTrue(stubs(model).contains("Class Missing stub |"), stubs(model).toString());
+    }
+
+    @Test
+    void unresolvedKindDoesNotDependOnTheOrderOfTheUses() throws IOException {
+        // X: used as a Class and thrown; Y: used as a Class and implemented; Z: implemented and thrown;
+        // W: only imported (Class)
+        String classFirst = """
+                package p;
+                import lib.W;
+                class A implements Z, Y {
+                    X x; Y y; Z z;
+                    void m() throws X, Z { }
+                }
+                """;
+        String exceptionFirst = """
+                package p;
+                import lib.W;
+                class A {
+                    void m() throws Z, X { }
+                    Z z; Y y; X x;
+                }
+                class B implements Y, Z { }
+                """;
+        List<String> expected = rows("Exception X stub |", "Interface Y stub |", "Exception Z stub |",
+                "Class W stub | parentPackage=lib typeContainer=Package:lib");
+        for (String source : new String[] {classFirst, exceptionFirst}) {
+            List<String> found = stubs(parse("p/A.java", source));
+            found.removeIf(row -> row.contains("java.lang") || row.startsWith("PrimitiveType"));
+            assertEquals(expected, found, source);
+        }
+    }
+
+    @Test
+    void stubTypesNestedInLibraryTypes() throws IOException {
+        FamixModel model = parse("p/A.java", "package p;\nclass A { java.util.Map.Entry<String, String> e; Thread.State s; }\n");
+        assertEquals(rows(
+                "Class Object stub | " + "parentPackage=java.lang typeContainer=Package:java.lang",
+                "Class String stub | parentPackage=java.lang typeContainer=Package:java.lang",
+                "Class Thread stub | parentPackage=java.lang typeContainer=Package:java.lang",
+                "Enum State stub | typeContainer=Class:Thread",
+                "ParametricInterface Map stub | parentPackage=java.util typeContainer=Package:java.util",
+                "ParametricInterface Entry stub | typeContainer=ParametricInterface:Map"), stubs(model));
+    }
+
+    @Test
+    void anchorEndAfterASurrogatePair() throws IOException {
+        // "package p;\n" = 11 bytes, "class A { /*" = 12, the pair = 4, "*/}" = 3: bytes 12 to 30
+        FamixModel model = parse("p/A.java", "package p;\nclass A { /*😀*/}\n");
+        assertEquals(rows("A p/A.java 12-30 UTF-8"), TypeRows.anchorRows(model));
     }
 }
