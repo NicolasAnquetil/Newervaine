@@ -1,4 +1,4 @@
-The Java sources and the jar in this directory are test data copied from VerveineJ (app/src/test/resources),
+The Java sources and the jars in this directory are test data copied from VerveineJ (app/src/test/resources),
 https://github.com/moosetechnology/VerveineJ, used to port its tests (issue #64). VerveineJ is distributed under the license below.
 
 MIT License

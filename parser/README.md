@@ -418,3 +418,8 @@ while porting (the docs do not cover them):
   supertype (`Canard(Patate)`); a type with no name (capture, intersection) is `?`.
 - A library type that is imported has its stub, used or not (`import javax.jws.WebResult;` alone makes the AnnotationType stub).
 - Java sources that declare `java.lang` (`String`, `Object`) next to the JDK need `--java 1.7` (JDT refuses them with modules).
+- An import of a simple name (`import Name;`, no package: invalid, JDT parses it) is a single-type import like the others: an
+  unresolved type of that name is the stub of the name as written.
+- A diamond creation (`new HashSet<>()`) whose context JDT cannot infer (the argument of an unresolved call) is bound by JDT
+  to a synthetic generic method `<factory>`: the Invocation is of the constructor of the class with the same parameter
+  types (plain, as for any constructor).

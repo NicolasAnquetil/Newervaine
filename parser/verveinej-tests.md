@@ -1,4 +1,4 @@
-# VerveineJ's tests ported (#64), batch 1
+# VerveineJ's tests ported (#64), batches 1 and 2
 
 One row per test of VerveineJ's `fr.inria.verveine.extractor.java.VerveineJTest_<Class>`; the ported test is
 `newervaine.verveinej.VerveineJ<Class>Test.<test>`. Status: passes, documented difference (the ported test asserts the
@@ -57,6 +57,95 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | JDKImport.testHasRefToExternalClassLoadingStringFirst | passes | `--java 1.7` (VerveineJ `-jdkMode -1.7`); files are read in path order |
 | JDKImport.testHasRefToExternalClassLoadingStringSecond | passes | same |
 | JDKImport.testHasSuperclassRefToOurObject | passes | same |
+| ImplicitVarBinding.testUniqForMethod | not applicable | tests VerveineJ's internal class ImplicitVarBinding (`@Disabled`) |
+| ImplicitVarBinding.testDiffForMethods | not applicable | tests VerveineJ's internal class ImplicitVarBinding (`@Disabled`) |
+| ImplicitVarBinding.testSefDiffSuper | not applicable | tests VerveineJ's internal class ImplicitVarBinding (`@Disabled`) |
+| ImplicitVarBinding.testImplicitVariableProperties | documented difference | no typing on an ImplicitVariable: the type of `this` is the class of its method, of `super` the superclass (README, structural associations, EntityTyping; ImplicitVariable.md) |
+| ImplicitVarBinding.testAccessesInvocationsFromParse | documented difference | 2 ImplicitVariables, VerveineJ 4: `createFamixEntity(..)` has no written `this` (README, members and variables), and no receiver (README, behavioural associations); Accesses 5 and 1 as VerveineJ |
+| Lambdas.testLambdaTypedParameter | passes | `-alllocals` always on: lambda parameters are LocalVariables |
+| Lambdas.testLambdaUnTypedParameter | passes | same; `t` typed `Object` |
+| Lambdas.testLambdaNotAllLocals | not applicable | VerveineJ without `-alllocals` (`@Disabled`) |
+| Lambdas.testNestedLambdasLocalVariables | documented difference | 3 LocalVariables (`collec`, `str`, `k`), VerveineJ 2 without `-alllocals`: README, members and variables |
+| Lambdas.testAccessInDeclaration | passes | 15 Accesses |
+| Lambdas.testLocalVariables | passes |  |
+| Exceptions.testDeclaredExceptions | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testThrownExceptions | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testCaughtExceptions | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testGenericExceptions | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testExceptionCanHaveInnerEnumerationExcept | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testAnnotedExceptionCanExist | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testExceptionInDefineMethodAfterInnerException | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testSubException | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testExpressionInThrow | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testThrowingUnionTypeException | bug fixed | the run crashed on `import SuperAbstractException;` (no package, invalid): now named as written (README, #64 choices) |
+| Exceptions.testStubExpressionInThrow | documented difference | no thrown exception, VerveineJ a stub `Throwable`: `throw getStubException();` has no type (README, structural associations, rules for expressions); also crashed |
+| Exceptions.testLoadExceptionWithoutThrow | documented difference | an Exception: the JDK is always there, VerveineJ's `-jdkMode -1.7` has no RuntimeException (README, types and stubs) |
+| Exceptions.testTransformNormalClassToException | bug fixed | same crash; the comment of the class is on the Exception from the start |
+| Initializers.testNumberOfMethods | documented difference | 27 Methods, VerveineJ 28: no default constructors (Method.md, decision on #18), one Initializer per block (README, members and variables); the stub constructor `HashSet()` of `new HashSet<>()` was a `<factory>` ParametricMethod (bug fixed) |
+| Initializers.testNumberOfInitializers | documented difference | 10, VerveineJ 17 (8 are constructors there): blocks are separate Initializers (README, members and variables) |
+| Initializers.testImplicitGenericInitializer | documented difference | 0, VerveineJ 1 (the default constructor): Method.md, decision on #18 |
+| Initializers.testCreatedInitializerIsInRepository | not applicable | tests VerveineJ's EntityDictionary (`@Disabled`) |
+| Initializers.testConstructors | documented difference | 6 Methods, VerveineJ 8 Initializers: no default constructor (Method.md, decision on #18); `isConstructor` is derived, the harness computes it |
+| Initializers.testInstanceInitializationBlocks | documented difference | 2, VerveineJ 1 (blocks merged): README, members and variables |
+| Initializers.testStaticInitializationBlock | documented difference | 2, VerveineJ 1: same |
+| Initializers.testClassWithInnerClass | documented difference | 1 method, the `<Initializer>`: no default constructor (Method.md, decision on #18) |
+| Initializers.testInnerClass | documented difference | 1 method, VerveineJ 2: no constructor of the anonymous class (Method.md, decision on #18) |
+| Initializers.testInitializerOfClassUsedInStaticInitializer | documented difference | a constructor has no typing, VerveineJ typed it `void` (Method.md, decision on #18) |
+| Initializers.testNotConfusingConstructorsWhenParsingInitializerFirst | passes |  |
+| Initializers.testNotConfusingConstructorsWhenParsingInitializerSecond | passes |  |
+| EntityTyping.testEntityTypingForVoidMethodsAreCorrectlyLinked | passes |  |
+| EntityTyping.testEntityTypingForNonVoidMethodsAreCorrectlyLinked | documented difference | 3 EntityTypings, VerveineJ 4: the constructor has none (Method.md, decision on #18) |
+| EntityTyping.testConstructorsDoNotHaveDeclaredType | documented difference | no typing at all, VerveineJ typed it `void` (Method.md, decision on #18) |
+| EntityTyping.testArrayListConstructorEntityTypingShouldNotBeDupplicatedWithVoid | documented difference | one stub `ArrayList()` and no typing on it, VerveineJ one `void` typing (Method.md, decision on #18) |
+| EntityTyping.testNoUnificationForSameNameInDifferentPackages | passes |  |
+| EntityTyping.testOveloadedMethodsAreNotUnified | passes |  |
+| EntityTyping.testOverriddenMethodsAreNotUnified | passes |  |
+| CommentsMethod.testStartPosSourceAnchorMethod | documented difference | positions in bytes, VerveineJ in characters: +1 after the `é` of the file (IndexedFileAnchor.md) |
+| CommentsMethod.testEndPosSourceAnchorMethod | documented difference | same |
+| CommentsMethod.testSourceAnchorHasFile | documented difference | file name relative to the project root, VerveineJ the given path (IndexedFileAnchor.md) |
+| CommentsMethod.testAllComments | passes | 16 |
+| CommentsMethod.testInitializerComment | passes |  |
+| CommentsMethod.testBlockCommentBeforeMethod | documented difference | the block comment before `method1` is on the class, VerveineJ on the method (README, annotations and comments); position in bytes |
+| CommentsMethod.testJavadocBeforeMethod | documented difference | positions in bytes (+1 after the `é`) |
+| CommentsMethod.testLineCommentBeforeMethod | documented difference | the line comment before `method5` is on the class (README, annotations and comments) |
+| CommentsMethod.testJavadocBeforeAttribute | passes |  |
+| CommentsMethod.testBlockCommentAttribute | documented difference | the block comment before `y` is on the class (README, annotations and comments) |
+| CommentsMethod.testEmptyClassWithComment | passes |  |
+| CommentsMethod.testAnnotationMemberContextIsPoppedBeforeNestedEnum | passes |  |
+| CommentsMethod.testFieldInitializerLambdaLocalCommentIsPreservedWithoutAttributeComment | documented difference | the comment is on the attribute `task` that contains it, VerveineJ 0 (README, annotations and comments) |
+| Annotations.testAnnotationSubClass | passes |  |
+| Annotations.testClassAnnotation | passes |  |
+| Annotations.testAnnotationOnInterface | passes |  |
+| Annotations.testMethodAnnotation | passes |  |
+| Annotations.testAttributeAnnotation | passes |  |
+| Annotations.testAnnotParamIsClass | passes |  |
+| Annotations.testAnnotationTypeFileAnchor | documented difference | file name relative to the project root, VerveineJ the given path (IndexedFileAnchor.md); positions as VerveineJ |
+| Annotations.testAnnotationOnVar | passes |  |
+| Annotations.testAnnotationCollectionOfString | documented difference | value `{ "signon", ... }` as written, VerveineJ normalised without the spaces (README, annotations and comments) |
+| Annotations.testAnnotationType | passes |  |
+| Annotations.testAnnotationInstanceAttribute | passes |  |
+| Annotations.testAnnotationInstanceArrayOfOne | documented difference | value `{FirstInterceptorClass.class}` as written, VerveineJ without the braces (README, annotations and comments) |
+| Annotations.testAnnotationInstanceEmptyArrayForValue | passes |  |
+| Annotations.testAnnotationInstanceArray | passes |  |
+| Annotations.testAnnotationInstanceEnumValue | passes |  |
+| Generics.testBasicWildcard | documented difference | the argument is `Number`, VerveineJ a Wildcard entity (README, generics, Concretization) |
+| Generics.testWildcardWithLowerBound | documented difference | same: `? super Number` is `Number` |
+| Generics.testParametricEntityTyping | documented difference | no constructor of `E`, VerveineJ one invoked once (Method.md, decision on #18) |
+| Generics.testParametricInheritance | passes |  |
+| Generics.testParametricImplementation | passes |  |
+| Generics.testStringComparableImplementation | passes |  |
+| Generics.testParametricInvocation | passes |  |
+| Generics.testTypeParameterAsConcreteType | passes |  |
+| Generics.testParametericClass | passes |  |
+| Generics.testParametricConstructor | documented difference | a plain Invocation of the constructor, VerveineJ a ParametricInvocation; the Concretization is on the ParametricReference (README, generics) |
+| Generics.testTypeParameterAsType | passes |  |
+| Generics.testMethodParameterTypes | passes |  |
+| Generics.testTypeParameterInMethodParameter | passes |  |
+| Generics.testIteratorIsParametricInterface | passes |  |
+| Generics.testImplementationOfParametricInterface | passes |  |
+| Generics.testTypeParameterInheritances | passes | also asserts the upper bound of `B extends String & Animal & Interface2` is `String` (README, generics) |
+| Generics.testParametricReference | documented difference | 0 References and 1 EntityTyping, VerveineJ 1 ParametricReference: a cast is no Reference (README, behavioural associations) |
+| Generics.testSparqlListenerBug | documented difference | signature `copyOf(Collection<? extends E>)`, VerveineJ `copyOf(delegates)` (README, behavioural associations) |
 
 The sources of `jdk_import` (a `Toto` calling `String.length()`, minimal `java/lang/String.java` and `Object.java`) were written for
 this port: VerveineJ reads its own from a directory outside its test resources.
