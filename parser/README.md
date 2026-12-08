@@ -31,6 +31,10 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   copy, so the writers put the elements back in id order (`output/SerialOrderClient`).
 - Fame does not export a boolean that is false: `isStub=false` is absent from the JSON/MSE. Moose reads an absent
   boolean as false.
+- Fame's JSON printer escapes only `"` and `\\` in a string: a newline, a tab or any other control character (a
+  multi-line comment `content`) would be written raw, which is invalid JSON. `output/StrictJsonPrinter` extends it and
+  escapes them (`\n`, `\r`, `\t`, `\b`, `\f`, else `\u00XX`); everything else is Fame's. MSE needs nothing: its strings
+  may hold line breaks.
 - Fame's exporters close the stream they are given; `ModelWriter.write` closes it.
 
 ## Layout
@@ -348,7 +352,15 @@ decisions on #18); the points they leave open are the choices below. Made after 
   to a parameter or a local variable (a comment in a lambda that initializes a local is on the method), else to the
   Package of the file (a header before `package`, comments between types, a trailing comment after the last type).
   The ranges are JDT's: a declaration starts at its Javadoc, so a trailing `// c` after a statement is on the method.
-- A comment in a record or documenting one is dropped: a record has no entity.
+- A record and everything in it are not represented (decision on #19): no entity for the record, for a type nested in
+  it (class, interface, enum, annotation type, record, local or anonymous class), for their members, and so no
+  annotation, no comment (documenting a member of the record or inside it) and no association. Every visitor skips the
+  record subtree, and `DeclaredEntities.inRecord` makes sure an entity is not created for it on the way.
+- A comment between the declarators of a field (`int a = 0 /* mid */, /* x */ b = 2;`), or between its type and its name,
+  is on the first declarator, as the Javadoc is; one inside the declarator of `b` (`b = /* c */ 2`) is on `b`.
+- Invalid source: the run goes on after source errors, so a few cases have a guard that the valid programs never reach:
+  an annotation with no binding or an element that does not exist in its annotation type (`@A(5)` when `A` has no
+  `value`, `@A(b = 1)` when `A` has no `b`) gives the instance and no attribute for that element (a test pins it).
 
 ## The jars in `libs/`
 

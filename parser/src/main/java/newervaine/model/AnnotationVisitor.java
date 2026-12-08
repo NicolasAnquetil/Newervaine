@@ -83,7 +83,8 @@ final class AnnotationVisitor extends ASTVisitor {
 
     @Override
     public boolean visit(SingleMemberAnnotation node) {
-        // the element `value`: JDT's binding of the pair, absent when the annotation type has no such element
+        // the element `value`: JDT's binding of the pair. Invalid source only (the run goes on after source errors):
+        // no annotation binding, or an annotation type without an element `value`
         IMemberValuePairBinding[] pairs = node.resolveAnnotationBinding() == null
                 ? new IMemberValuePairBinding[0]
                 : node.resolveAnnotationBinding().getDeclaredMemberValuePairs();
@@ -105,7 +106,7 @@ final class AnnotationVisitor extends ASTVisitor {
         return false;
     }
 
-    /** An element-value pair: the element name, its binding (null if JDT has none), the node to anchor, the value. */
+    /** An element-value pair: the element name, its binding (null for invalid source: no such element), the node to anchor, the value. */
     private record Pair(String name, IMethodBinding element, ASTNode anchored, Expression value) { }
 
     /**
@@ -122,7 +123,7 @@ final class AnnotationVisitor extends ASTVisitor {
             for (NamedEntity each : annotated) {
                 AnnotationInstance instance = instance(each, (AnnotationType) types.entityOf(binding), node);
                 for (Pair pair : pairs) {
-                    if (pair.element() != null) { // designed: the element does not exist in the annotation type
+                    if (pair.element() != null) { // null for invalid source only: the element does not exist in the annotation type
                         attribute(instance, members.annotationTypeAttribute(pair.element()), pair);
                     }
                 }

@@ -260,4 +260,20 @@ class AnnotationRulesTest {
         assertEquals(List.of(anchored("@Missing on Method A.a()", source, "@Missing").replace("@Missing on", "@Missing(stub) on")),
                 AnnotationRows.anchorRows(model).stream().filter(row -> row.startsWith("@Missing")).toList());
     }
+
+    @Test
+    void invalidSourceGivesTheInstanceButNoAttributeForAnElementThatDoesNotExist() throws IOException {
+        // the parser goes on after source errors: @Q(5) has no element `value`, `b` is not an element of Q
+        String source = """
+                package p;
+                @interface Q { int a(); }
+                class A {
+                    @Q(5) void m() { }
+                    @Q(a = 1, b = 2) void n() { }
+                }
+                """;
+        var model = parse(source);
+        assertEquals(List.of("@Q on Method A.m()", "@Q on Method A.n()"), AnnotationRows.instances(model));
+        assertEquals(List.of("@Q on Method A.n() | a=1"), AnnotationRows.attributes(model));
+    }
 }
