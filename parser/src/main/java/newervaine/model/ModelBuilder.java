@@ -17,7 +17,7 @@ import java.nio.file.Path;
  * Invariants: one {@link TypeResolver} for the whole model, so a type has one entity across units.
  * Scope of this slice: Packages, types (declared and stubs) and the anchors of declared types; methods,
  * attributes and associations come later.
- * Main API: {@link #visit(CompilationUnit, Path, String)}.
+ * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
 
@@ -43,5 +43,10 @@ public final class ModelBuilder {
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         unit.accept(new TypeDeclarationVisitor(types, new SourceAnchors(model, fileName, text)));
         unit.accept(new ReferencedTypesVisitor(types));
+    }
+
+    /** To call once after the last unit: creates the stubs of the unresolved types, whose kind needs all their uses. */
+    public void finish() {
+        types.createUnresolvedTypes();
     }
 }

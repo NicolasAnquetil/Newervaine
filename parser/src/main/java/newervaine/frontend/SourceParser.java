@@ -56,6 +56,7 @@ public final class SourceParser {
                 }
             }
         }, null);
+        builder.finish();
     }
 
     /** Path of a file relative to the project root, with {@code /} separators. */

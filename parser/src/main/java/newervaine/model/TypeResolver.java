@@ -3,6 +3,7 @@ package newervaine.model;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.moosetechnology.model.famix.famixjavaentities.AnnotationType;
+import org.moosetechnology.model.famix.famixjavaentities.Class;
 import org.moosetechnology.model.famix.famixjavaentities.Enum;
 import org.moosetechnology.model.famix.famixjavaentities.Exception;
 import org.moosetechnology.model.famix.famixjavaentities.Interface;
@@ -15,6 +16,7 @@ import org.moosetechnology.model.famix.famixtraits.TWithAnnotationTypes;
 import org.moosetechnology.model.famix.famixtraits.TWithTypes;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -29,7 +31,7 @@ import java.util.Map;
  * any other is a stub: {@code isStub}, its real kind from the binding, its package nested and stub, no
  * visibility, no modifiers. A primitive type is a stub without container.
  * Unresolved types (recovered bindings, unreliable: no package, wrong key) are not
- * resolved from their binding: the visitors name them from the source and call {@link #unresolved}.
+ * resolved from their binding: the visitors name them from the source and call {@link #unresolved} (stubs created by {@link #createUnresolvedTypes()}).
  * Type variables and captures have no entity here (type parameters come with the generics slice); nor
  * records, which are declared but not represented (decision on #19).
  * Main API: {@link #entityOf(ITypeBinding)} (the entity of a type that has one), {@link #reference(ITypeBinding)}
@@ -41,6 +43,7 @@ public final class TypeResolver {
 
     private final FamixModel model;
     private final Map<String, Type> types = new HashMap<>();
+    private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
 
     public TypeResolver(FamixModel model) {
         this.model = model;
@@ -65,31 +68,36 @@ public final class TypeResolver {
         }
     }
 
-    /** What a use of an unresolved type implies about its kind (docs/traits/TCanBeStub.md). */
+    /** What a use of an unresolved type implies about its kind (docs/traits/TCanBeStub.md), in increasing precedence. */
     public enum UseKind {
+        /** {@code extends X} in a class, an import, and any other use: a Class. */
+        CLASS,
         /** {@code implements X}: an Interface. */
         INTERFACE,
-        /** {@code extends X} in a class, and any other use: a Class. */
-        CLASS,
         /** {@code throws X}, {@code catch (X e)}, {@code throw new X()}: an Exception. */
         EXCEPTION
     }
 
     /**
-     * The stub of a type JDT could not resolve (absent from the classpath), known by the qualified name written
-     * or imported in the source ({@code lib.Foo}), or by its simple name if nothing tells its package. Its kind
-     * is inferred from the use; the first use of the type decides. The package is nested and stub; without package
-     * the stub has no container.
+     * Records a use of a type JDT could not resolve (absent from the classpath), known by the qualified name written
+     * or imported in the source ({@code lib.Foo}), or by its simple name if nothing tells its package. The stubs are
+     * created by {@link #createUnresolvedTypes()}, once all the uses are known: the kind is the one of the use with the
+     * highest precedence (Exception, then Interface, then Class), whatever the order of the uses.
      */
-    public Type unresolved(String qualifiedName, UseKind use) {
-        String key = "unresolved:" + qualifiedName;
-        Type existing = types.get(key);
-        if (existing != null) {
-            return existing;
-        }
-        Type created = switch (use) {
+    public void unresolved(String qualifiedName, UseKind use) {
+        unresolvedKinds.merge(qualifiedName, use, (known, other) -> known.compareTo(other) >= 0 ? known : other);
+    }
+
+    /** Creates the stub of each unresolved type used; the package is nested and stub, without package no container. */
+    public void createUnresolvedTypes() {
+        unresolvedKinds.forEach(this::createUnresolved);
+        unresolvedKinds.clear();
+    }
+
+    private void createUnresolved(String qualifiedName, UseKind kind) {
+        Type created = switch (kind) {
             case INTERFACE -> new Interface();
-            case CLASS -> new org.moosetechnology.model.famix.famixjavaentities.Class();
+            case CLASS -> new Class();
             case EXCEPTION -> new Exception();
         };
         int lastDot = qualifiedName.lastIndexOf('.');
@@ -100,13 +108,11 @@ public final class TypeResolver {
             if (created instanceof Interface anInterface) {
                 anInterface.setParentPackage(aPackage);
             } else {
-                ((org.moosetechnology.model.famix.famixjavaentities.Class) created).setParentPackage(aPackage);
+                ((Class) created).setParentPackage(aPackage);
             }
             created.setTypeContainer(aPackage);
         }
-        types.put(key, created);
         model.repository().add(created);
-        return created;
     }
 
     /** The entity of a type that has one (not a type variable, capture, array or wildcard), created if needed. */
@@ -160,6 +166,9 @@ public final class TypeResolver {
 
     /** The kind of the type: its real kind from the binding. */
     private Type newEntity(ITypeBinding binding) {
+        if (binding.isAnonymous()) {
+            return new Class(); // checked first: JDT says isEnum() for the body of an enum constant
+        }
         if (binding.isAnnotation()) {
             return new AnnotationType();
         }
@@ -172,7 +181,7 @@ public final class TypeResolver {
         if (isThrowable(binding)) {
             return new Exception();
         }
-        return binding.isGenericType() ? new ParametricClass() : new org.moosetechnology.model.famix.famixjavaentities.Class();
+        return binding.isGenericType() ? new ParametricClass() : new Class();
     }
 
     /** A class that is {@code java.lang.Throwable} or whose superclass chain reaches it (docs/entities/Exception.md). */
@@ -218,8 +227,8 @@ public final class TypeResolver {
             anInterface.setParentPackage(aPackage);
             anInterface.setTypeContainer(aPackage);
         } else {
-            org.moosetechnology.model.famix.famixjavaentities.Class aClass =
-                    (org.moosetechnology.model.famix.famixjavaentities.Class) type;
+            Class aClass =
+                    (Class) type;
             aClass.setParentPackage(aPackage);
             aClass.setTypeContainer(aPackage);
         }
@@ -254,8 +263,8 @@ public final class TypeResolver {
             anInterface.setIsFinal(Modifier.isFinal(modifiers));
             anInterface.setIsClassSide(Modifier.isStatic(modifiers)); // no isAbstract on an Interface
         } else {
-            org.moosetechnology.model.famix.famixjavaentities.Class aClass =
-                    (org.moosetechnology.model.famix.famixjavaentities.Class) type;
+            Class aClass =
+                    (Class) type;
             aClass.setVisibility(visibility);
             aClass.setIsAbstract(Modifier.isAbstract(modifiers));
             aClass.setIsFinal(Modifier.isFinal(modifiers));
