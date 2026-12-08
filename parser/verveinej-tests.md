@@ -2,9 +2,9 @@
 
 ## Summary (all three batches)
 
-246 tests of VerveineJ's 22 test classes, one row each: 121 pass, 83 documented differences, 15 bugs fixed, 2 bugs open, 25 not applicable.
+246 tests of VerveineJ's 22 test classes, one row each: 121 pass, 83 documented differences, 17 bugs fixed, 0 bugs open, 25 not applicable.
 
-Parser bugs fixed thanks to the port (one commit each; the rule test is in the matching `*RulesTest`):
+Parser bugs fixed thanks to the port (one commit each, except the last; the rule test is in the matching `*RulesTest`):
 - an invalid method declaration (`private myMethod()`, no return type) crashed the run: its Method is built from the declaration (Inner);
 - the call-site signature of an anonymous class argument (`f(new Patate() { })`) is named by its supertype (Inner);
 - an unresolved type imported by a simple name (invalid `import Name;`) is named from the import (batch 2);
@@ -12,11 +12,9 @@ Parser bugs fixed thanks to the port (one commit each; the rule test is in the m
 - a comment that directly precedes a declaration is attached to it (batch 2);
 - the name of an invalid `import static Foo;` is the imported type (batch 2).
 
-Parser bugs open (tests disabled, `@Disabled("parser bug: ...")`): both are one bug. An anonymous class whose binding JDT
-does not give (the diamond of an unresolved type, `new LinkedHashMap<>() {{ }}`; a `throw new X() { }` in a lambda cast to
-an unresolved type) crashes the run with a NullPointerException in `TypeResolver.entityOf`. The entity, its members and its
-associations would have to be built from the declaration, not from the binding: `TypeResolver`, `MemberResolver` (members
-are keyed by the binding of their owner) and four visitors. Tests: AdHoc.testJunit5Bug1, AdHoc.testJunit5Bug2.
+- an anonymous class JDT gives no binding (the diamond of an unresolved type, `new LinkedHashMap<>() {{ }}`; a `throw new X() { }` in a lambda cast to an unresolved type) crashed the run with a NullPointerException: it is now one entity found by its declaration node, `_Anonymous(<written supertype>)`, whose members and associations are built as usual (AdHoc.testJunit5Bug1, testJunit5Bug2).
+
+No parser bug is open.
 
 One row per test of VerveineJ's `fr.inria.verveine.extractor.java.VerveineJTest_<Class>`; the ported test is
 `newervaine.verveinej.VerveineJ<Class>Test.<test>`. Status: passes, documented difference (the ported test asserts the
@@ -191,8 +189,8 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | AdHoc.testClassImplementfullyQualifiedName | passes | |
 | AdHoc.testSeveralFieldsOneInit | passes | |
 | AdHoc.testCharTypeReference | documented difference | a plain Reference to `char`, VerveineJ a ParametricReference to `Array` with `char` (README, EntityTyping: an array is its element type) |
-| AdHoc.testJunit5Bug1 | bug open | crash (NullPointerException) on an anonymous class whose binding JDT does not give: `throw new X() { }` in a lambda cast to an unresolved type (`@Disabled`) |
-| AdHoc.testJunit5Bug2 | bug open | same crash for the diamond `new LinkedHashMap<>() {{ }}` of an unresolved type (`@Disabled`) |
+| AdHoc.testJunit5Bug1 | bug fixed | crash (NullPointerException) on an anonymous class JDT gives no binding (`throw new X() { }` in a lambda cast to an unresolved type): now built from its declaration (README, types and stubs) |
+| AdHoc.testJunit5Bug2 | bug fixed | same crash for the diamond `new LinkedHashMap<>() {{ }}` of an unresolved type |
 | AdHoc.testClassConvertionToException | not applicable | tests VerveineJ's EntityDictionary.asException (`@Disabled`) |
 | AdHoc.testUnresolvedDeclaration | passes | |
 | AdHoc.testInvocationOfOwnMethodWithUnresolvedTypes | passes | |
