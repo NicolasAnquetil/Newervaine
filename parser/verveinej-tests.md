@@ -105,11 +105,11 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | CommentsMethod.testSourceAnchorHasFile | documented difference | file name relative to the project root, VerveineJ the given path (IndexedFileAnchor.md) |
 | CommentsMethod.testAllComments | passes | 16 |
 | CommentsMethod.testInitializerComment | passes |  |
-| CommentsMethod.testBlockCommentBeforeMethod | documented difference | the block comment before `method1` is on the class, VerveineJ on the method (README, annotations and comments); position in bytes |
+| CommentsMethod.testBlockCommentBeforeMethod | documented difference | positions in bytes (+1 after the `é`), IndexedFileAnchor.md; the comment is on the method as VerveineJ expects (README, annotations and comments: a comment that directly precedes a declaration) |
 | CommentsMethod.testJavadocBeforeMethod | documented difference | positions in bytes (+1 after the `é`) |
-| CommentsMethod.testLineCommentBeforeMethod | documented difference | the line comment before `method5` is on the class (README, annotations and comments) |
+| CommentsMethod.testLineCommentBeforeMethod | documented difference | positions in bytes (+1 after the `é`), IndexedFileAnchor.md; on the method as VerveineJ expects (README, annotations and comments) |
 | CommentsMethod.testJavadocBeforeAttribute | passes |  |
-| CommentsMethod.testBlockCommentAttribute | documented difference | the block comment before `y` is on the class (README, annotations and comments) |
+| CommentsMethod.testBlockCommentAttribute | passes | the block comment before `y` is on it (README, annotations and comments: a comment that directly precedes a declaration) |
 | CommentsMethod.testEmptyClassWithComment | passes |  |
 | CommentsMethod.testAnnotationMemberContextIsPoppedBeforeNestedEnum | passes |  |
 | CommentsMethod.testFieldInitializerLambdaLocalCommentIsPreservedWithoutAttributeComment | documented difference | the comment is on the attribute `task` that contains it, VerveineJ 0 (README, annotations and comments) |

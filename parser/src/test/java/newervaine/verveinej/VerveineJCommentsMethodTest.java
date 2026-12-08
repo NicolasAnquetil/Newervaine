@@ -109,12 +109,10 @@ class VerveineJCommentsMethodTest {
         Method mth = detect(model, Method.class, "method1");
         assertNotNull(mth);
 
-        // VerveineJ expected the block comment before method1 (730 to 754) on the method. A comment that is not a
-        // Javadoc is on the innermost declaration that contains it, here the class (README, annotations and comments)
-        assertEquals(0, mth.getComments().size());
-        Comment comment = (Comment) detect(model, Class.class, "ClassWithComments").getComments().stream()
-                .filter(c -> startPos((Comment) c) == 731).findFirst().get();
-        assertEquals(755, endPos(comment));
+        // a comment that directly precedes a declaration is on it, like a Javadoc (README, annotations and comments)
+        assertEquals(1, mth.getComments().size());
+        assertEquals(afterAccent(730), startPos(firstComment(mth)));
+        assertEquals(afterAccent(754), endPos(firstComment(mth)));
     }
 
     @Test
@@ -132,11 +130,9 @@ class VerveineJCommentsMethodTest {
         Method mth = detect(model, Method.class, "method5");
         assertNotNull(mth);
 
-        // VerveineJ expected the line comment before method5 on the method; on the class here (README, annotations and
-        // comments: a comment that is not a Javadoc is on the innermost declaration that contains it)
-        assertEquals(0, mth.getComments().size());
-        assertTrue(detect(model, Class.class, "ClassWithComments").getComments().stream()
-                .anyMatch(c -> startPos((Comment) c) == afterAccent(1086) && endPos((Comment) c) == afterAccent(1129)));
+        assertEquals(1, mth.getComments().size());
+        assertEquals(afterAccent(1086), startPos(firstComment(mth)));
+        assertEquals(afterAccent(1129), endPos(firstComment(mth)));
     }
 
     @Test
@@ -154,11 +150,9 @@ class VerveineJCommentsMethodTest {
         Attribute att = detect(model, Attribute.class, "y");
         assertNotNull(att);
 
-        // VerveineJ expected the block comment before y (139 to 188) on the attribute; on the class here (README,
-        // annotations and comments: a comment that is not a Javadoc is on the innermost declaration that contains it)
-        assertEquals(0, att.getComments().size());
-        assertTrue(detect(model, Class.class, "ClassWithComments").getComments().stream()
-                .anyMatch(c -> startPos((Comment) c) == 139 && endPos((Comment) c) == 188));
+        assertEquals(1, att.getComments().size());
+        assertEquals(139, startPos(firstComment(att)));
+        assertEquals(188, endPos(firstComment(att)));
     }
 
     @Test
