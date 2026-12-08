@@ -21,7 +21,7 @@ import java.nio.file.Path;
  * member has one entity across units.
  * Scope of this slice: Packages, types (declared and stubs), methods, attributes, variables and the anchors
  * of declared entities; Inheritance, Implementation, EntityTyping, Import, the exceptions of methods, Access,
- * Invocation and Reference. The Parametric* associations come later.
+ * Invocation and Reference, the TypeParameters, the Parametric* associations and their Concretizations.
  * Main API: {@link #visit(CompilationUnit, Path, String)} for each unit, then {@link #finish()}.
  */
 public final class ModelBuilder {
@@ -49,6 +49,7 @@ public final class ModelBuilder {
         } else {
             model.packageNamed(declaration.getName().getFullyQualifiedName());
         }
+        types.knowObject(unit.getAST().resolveWellKnownType("java.lang.Object"));
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         SourceAnchors anchors = new SourceAnchors(model, fileName, text);
         unit.accept(new TypeDeclarationVisitor(types, anchors));

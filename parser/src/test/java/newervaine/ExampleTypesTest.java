@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Purpose: the Type rows and the type anchors (S rows) of the five worked examples (docs/examples) hold for the
  * parser's model: kind, name, isStub, visibility, modifiers, containers.
- * The members and variables are in {@link ExampleMembersTest}. Left for a later slice (not types): TypeParameters
- * (their rows of examples 3: T, R, E), annotation instances, and every association.
+ * The members and variables are in {@link ExampleMembersTest}. The TypeParameters (T, R, E of example 3) are here;
+ * left for a later slice: annotation instances.
  * Collaborators: {@link TypeRows}.
  */
 class ExampleTypesTest {
@@ -64,9 +64,30 @@ class ExampleTypesTest {
                 "ParametricInterface List stub | parentPackage=java.util typeContainer=Package:java.util",
                 "PrimitiveType int stub |",
                 "ParametricClass Box public | parentPackage=util typeContainer=Package:util",
-                "Class IntBox package | parentPackage=util typeContainer=Package:util"),
+                "Class IntBox package | parentPackage=util typeContainer=Package:util",
+                "TypeParameter E stub | typeContainer=ParametricInterface:List",
+                "TypeParameter T | typeContainer=ParametricClass:Box",
+                "TypeParameter R | typeContainer=Method:pick(R)"),
                 Set.of("Box util/Box.java 40-298 UTF-8",
-                        "IntBox util/Box.java 301-337 UTF-8"));
+                        "IntBox util/Box.java 301-337 UTF-8",
+                        "T util/Box.java 57-72 UTF-8",
+                        "R util/Box.java 188-188 UTF-8"));
+    }
+
+    @Test
+    void typeParametersOfGenericsHaveTheirGenericEntityAndUpperBound() throws IOException {
+        var model = TypeRows.parse(ExamplePackages.example("03-generics"));
+        var rows = new java.util.TreeSet<String>();
+        for (var each : model.repository().all(org.moosetechnology.model.famix.famixjavaentities.TypeParameter.class)) {
+            var generic = each.getGenericEntity();
+            rows.add(each.getName() + " of " + generic.getClass().getSimpleName() + " "
+                    + (generic instanceof org.moosetechnology.model.famix.famixjavaentities.Method method
+                            ? method.getSignature()
+                            : ((org.moosetechnology.model.famix.famixjavaentities.Type) generic).getName())
+                    + " upperBound=" + ((org.moosetechnology.model.famix.famixjavaentities.Type) each.getUpperBound()).getName());
+        }
+        assertEquals(Set.of("E of ParametricInterface List upperBound=Object", "T of ParametricClass Box upperBound=Number",
+                "R of ParametricMethod pick(R) upperBound=Object"), rows);
     }
 
     @Test

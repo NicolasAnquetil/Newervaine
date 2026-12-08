@@ -1,10 +1,10 @@
 # Newervaine parser
 
-Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54 and #56: the pipeline
+Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56 and #58: the pipeline
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
 and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
-Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference.
-Generics (Parametric*, Concretization, TypeParameter), annotations and metrics come later.
+Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference; the
+generics (TypeParameter, Parametric*, Concretization). Annotations and metrics come later.
 
 ## Build and run
 
@@ -55,14 +55,15 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   AnnotationTypeAttributes, Parameters, LocalVariables and ImplicitVariables (declared and stubs) and their anchors,
   and the Inheritance, Implementation, EntityTyping and Import rows (H, L, E, G) with their anchors and the exceptions
   of the methods (`ExampleAssociationsTest`, `AssociationRulesTest`), and the Access, Invocation and Reference rows
-  (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`); the Parametric* rows, the
-  Concretizations and the stored metrics are for later slices.
+  (X, I, R) with their anchors (`ExampleAssociationsTest`, `BehaviourRulesTest`), the TypeParameters, the Parametric*
+  rows and the Concretizations (`ExampleTypesTest`, `ExampleAssociationsTest`, `GenericsRulesTest`); the stored
+  metrics are for a later slice.
 - `libs/`: jars of FameJava and of the FamixJava model classes.
 
 ## Types and stubs (#50)
 
 - Kinds: Class, Interface, Enum, AnnotationType, Exception (a class whose superclass chain reaches
-  `java.lang.Throwable`), ParametricClass / ParametricInterface for generic ones (TypeParameters later). A record
+  `java.lang.Throwable`), ParametricClass / ParametricInterface for generic ones (their TypeParameters: see Generics). A record
   gets no entity (nor its members, nor a stub for references to it): one warning per record on stderr, until Record
   is added to Famix (decision on #19). A library type gets its real kind from its binding.
 - Containers: top-level type in a package (`parentPackage` and `typeContainer`; an Enum only `typeContainer`; an
@@ -72,8 +73,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
   without container. The implicit superclass (`Object`, `java.lang.Enum`) is referenced like a written one.
 - Unresolved types (absent from the classpath): a stub is created, named from the source (matching single-type
   import, or the qualified name written, else no package and no container), kind from the use: `implements X`
-  Interface; `throws`, `catch`, `throw new X()` Exception; any other use, `extends X` included, Class. Type arguments of an unresolved generic
-  type (`Missing<A>`) are not handled yet (generics slice).
+  Interface; `throws`, `catch`, `throw new X()` Exception; any other use, `extends X` included, Class. An unresolved generic
+  type (`Missing<A>`) is generic: see Generics.
 - Unresolved names are keyed by the name written or imported: without a classpath `Foo` (no import) and `lib.Foo`
   for the same missing type can give two stubs, and `a.B.C` is split as package `a.B`, name `C`. The kind does not
   depend on the order of the uses: Exception, then Interface, then Class (a single-type or static import is a Class-only
@@ -93,8 +94,7 @@ Everything comes from the pages of `../docs`; the choices below are the points t
   varargs written (`m(List<String>, int...)`; rendered from the binding, so `Map<String,Integer>` written without
   a space is `Map<String, Integer>`); visibility from the modifiers, `public` for a non-private interface method;
   `isAbstract` for `abstract` and for an interface method without body; `isClassSide`, `isFinal`, `isSynchronized`;
-  `kind` `default` for a default method, no other kind. A generic method is a ParametricMethod (its TypeParameters
-  come with the generics slice). Implicit modifiers are those the language defines, as for interface members (G20):
+  `kind` `default` for a default method, no other kind. A generic method (or constructor) is a ParametricMethod (its TypeParameters: see Generics). Implicit modifiers are those the language defines, as for interface members (G20):
   a constructor of an enum is `private` (JLS 8.9.2).
 - `<Initializer>`: at most one static and one instance per type, created at the first field initializer of that
   kind; no anchor, no visibility, signature `<Initializer>()`. An initialization block is its own Initializer
@@ -180,10 +180,9 @@ Rules for every association built from an expression or an inferred type (this s
   are in `caughtExceptions`. Arrays and varargs (`int[]`, `String...`): typed by the element type, the anchor is the
   type node (`int[]` for an array, `String` for `String... xs`); no page says what to do (PrimitiveType.md only says
   there is no array entity), this is the choice made here.
-- A parameterized use (`List<String>`, `Box<Integer>`) gives the plain association to the generic type, anchored with
-  its type arguments; a use of a type variable (`T value`, `R other`) gives no association and no EntityTyping: the
-  TypeParameters, the Parametric* associations and the Concretizations come with the generics slice. A type with no
-  entity (type of a record) gives none either.
+- A parameterized use (`List<String>`, `Box<Integer>`) gives the Parametric* association to the generic type, anchored
+  with its type arguments (see Generics); a use of a type variable (`T value`, `R other`) is typed by its TypeParameter.
+  A type with no entity (type of a record) gives no association.
 - Import: one per import declaration and per top-level class, interface or enum of the file (G28; a record has no
   entity, an annotation type is not a `TWithImports`), anchored on the whole `import ...;`, the same range for each type.
   Imported entity: the imported type; for `import p.*;` the Package `p` (a stub, unless the analysed code declares
@@ -198,7 +197,7 @@ Rules for every association built from an expression or an inferred type (this s
   `catch` (each alternative of a multi-catch), `thrownExceptions` from the static type of the expression of each
   `throw` (`throw e;` throws the type of `e`). They belong to the method, constructor or `<Initializer>` that owns the
   code: a lambda body counts for the enclosing method (Method.md), a method of an anonymous class for itself. A type
-  variable gives nothing (no TypeParameter yet). An unresolved name in a `throw` is an Exception stub (like in
+  variable is its TypeParameter (`throws X`, `throw e` with `e` of type `X`). An unresolved name in a `throw` is an Exception stub (like in
   `throws` and `catch`). A name whose stub has another kind than a `throws` or an `implements` needs
   (invalid source) is reported on stderr and gives no association.
 - Unresolved supertypes and types (absent from the classpath): the association is created at the end of the run, once
@@ -256,7 +255,53 @@ the points they leave open are the choices. No `previous` / `next`.
 - Annotations are not visited (generics and annotations come later), so a constant used as an annotation value, or as the
   default value of an annotation type member, makes no Access (pinned by a test, to be rewritten by the annotations
   slice). Enum constant arguments (`A(1)`) do not invoke the enum constructor: a documented gap (the pages do not say).
-- Not covered yet: the Parametric* variants (`ParametricInvocation`, `ParametricReference`), the metrics.
+- Not covered yet: the metrics. The Parametric variants (`ParametricInvocation`, `ParametricReference`) are in Generics.
+
+## Generics (#58)
+
+The rules come from the pages (TypeParameter, Concretization, the Parametric* entities, TBounded, decisions on #18);
+the points they leave open are the choices below.
+
+- TypeParameter: made with its generic entity (`TypeResolver.declareTypeParameters`, called for a generic type and by
+  `MemberResolver.method` for a generic method or constructor), one per binding key, so declared and stub generics
+  (`List`'s `E`) are treated alike: `genericEntity` and `typeContainer` the generic entity, `isStub` iff it is,
+  anchor (declared ones) from the name to the end of the last bound (`MemberDeclarationVisitor`). `upperBound`: the
+  first written bound (`T extends A & B`: the metamodel has one bound only, so `A`; the others are lost; a bound that
+  is a type parameter or a parameterized type is the TypeParameter or the generic type), `Object` when unbounded.
+  An unresolved first bound is the stub of the missing type, set once it exists.
+- A type variable has no type entity but its TypeParameter: `T value`, `R other`, `T[]` give an EntityTyping to it, a
+  `throws X` or `throw e` an exception that is the TypeParameter. Casts and `instanceof` give nothing, as before.
+- A use of a parameterized type gives the Parametric* variant to the generic entity, with exactly one Concretization
+  per type parameter of the target, in order; if one argument has no entity (type of a record, unresolvable) or the
+  number of arguments differs from the number of parameters (invalid source), the association is plain, with no
+  Concretization (never fewer than the parameters): EntityTyping, Inheritance (`extends`, anonymous class of a class),
+  Implementation, Reference (`new Box<Integer>()`, `new Comparator<String>() { }`), and the Invocation of a generic
+  method. A raw use (`List raw`), the implicit superclass (`Enum<E>`: nothing is written) and the static call of a
+  method of a generic class (`Box.make()`) stay plain. The constructor of `new Box<Integer>()` is a plain Invocation
+  (the constructor is not generic).
+- Concretization: `typeParameter`, `typeArgument`, `triggeringAssociation`, anchored on the argument as written
+  (the whole wildcard for `? extends X`). The argument is a type; a type variable is its TypeParameter; a wildcard its
+  bound (`? extends X` and `? super X`: `X`), `Object` for `?`; an array its element type (as for typings); an
+  unresolved type its stub. No anchor when nothing is written: the diamond `new Box<>()` (the arguments are the
+  inferred ones) and an inferred method type argument. `Map<String, int[]>` gives `V` by `int` (a consequence of
+  the array-by-element rule above).
+- A nested argument (`Map<String, List<Integer>>`): the outer Concretization has the generic `List`; a second
+  ParametricEntityTyping to `List`, anchored on `List<Integer>`, carries `E` by `Integer`. The page does not say what it
+  types: a typed entity has only one typing (`typing` is a single-valued property), so that EntityTyping has no
+  `typedEntity`. It is made for any outer association (also `extends HashMap<String, List<Integer>>`), recursively, and only for a
+  nested argument written in the source: an inferred one (diamond, `var`, inferred method argument) has the generic
+  type in the Concretization but no typing, as nothing anchors it.
+- Generic method call: the type arguments written (`A.<String>id(x)`) or else the inferred ones of the binding give a
+  ParametricInvocation with one Concretization per type parameter of the method. A plain Invocation when an inferred
+  argument cannot be resolved (a capture, an intersection or an unresolved type) and for a non generic method.
+  `Outer<A>.Inner<B>`: only the arguments of the last segment (`B`) are concretized.
+- Unresolved generic types (`Missing<A>`, G24): the stub is a ParametricClass (or ParametricInterface after an
+  `implements`) with `T1`, `T2`... (stub, `upperBound` `Object`), as many as the most arguments written for it; the
+  use is parametric. An Exception stub is never generic. JDT gives the written name of such a type no binding (and
+  no variable binding for a field of that type): the stub is made from the source, the field by its node
+  (`MemberResolver.attributeDeclaredBy`). `List<lib.Missing>` is recovered by JDT although `List` resolves:
+  `TypeResolver.isUnresolved` looks at the type declaration.
+- `Object` for the implicit bounds is found by `AST.resolveWellKnownType` on each unit.
 
 ## The jars in `libs/`
 

@@ -19,6 +19,7 @@ import org.eclipse.jdt.core.dom.SuperMethodInvocation;
 import org.eclipse.jdt.core.dom.SuperMethodReference;
 import org.eclipse.jdt.core.dom.ThisExpression;
 import org.eclipse.jdt.core.dom.Type;
+import org.eclipse.jdt.core.dom.TypeParameter;
 import org.eclipse.jdt.core.dom.TypeDeclarationStatement;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
@@ -106,6 +107,13 @@ class MemberDeclarationVisitor extends ASTVisitor {
         ((TWithTypes) currentBehaviour()).addTypes(type);
     }
 
+    /** A type parameter of a generic type or method: its anchor runs from the name to the end of its bounds (G1). */
+    @Override
+    public boolean visit(TypeParameter node) {
+        types.typeParameterOf(node.resolveBinding()).setSourceAnchor(anchors.ofNode(node));
+        return true;
+    }
+
     @Override
     public boolean visit(MethodDeclaration node) {
         Method method = members.method(node.resolveBinding());
@@ -166,11 +174,14 @@ class MemberDeclarationVisitor extends ASTVisitor {
 
     private void attribute(FieldDeclaration field, VariableDeclarationFragment fragment) {
         IVariableBinding binding = fragment.resolveBinding();
-        Attribute attribute = (Attribute) members.variable(binding);
+        ITypeBinding owner = declaringClassOf(field);
+        Attribute attribute = binding == null // no binding when the type is an unresolved generic type (Missing<A>)
+                ? members.attributeDeclaredBy(owner, field.getModifiers(), fragment.getName().getIdentifier(), fragment)
+                : (Attribute) members.variable(binding);
         attribute.setSourceAnchor(anchors.ofDeclarator(field, fragment));
         if (fragment.getInitializer() != null) {
             // the initializer belongs to the static or instance <Initializer> of the type (G16)
-            Method initializer = members.fieldInitializer(binding.getDeclaringClass(), attribute.getIsClassSide());
+            Method initializer = members.fieldInitializer(owner, attribute.getIsClassSide());
             behaviours.push(() -> initializer);
         }
     }

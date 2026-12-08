@@ -143,20 +143,21 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aParameterizedSupertypeGivesThePlainAssociationAnchoredWithItsTypeArguments() throws IOException {
+    void aParameterizedSupertypeGivesTheParametricAssociationAnchoredWithItsTypeArguments() throws IOException {
         String source = """
                 package p;
                 import java.util.List;
                 class A extends java.util.ArrayList<String> implements Comparable<A>, List<String> { }
                 """;
         var model = parse(source);
-        assertEquals(sorted("Inheritance A -> ArrayList", "Implementation A -> Comparable",
-                "Implementation A -> List"), rows(model, "Inheritance", "Implementation"));
+        assertEquals(sorted("Inheritance A -> ArrayList parametric", "Implementation A -> Comparable parametric",
+                "Implementation A -> List parametric"), rows(model, "Inheritance", "Implementation"));
         assertEquals(sorted(
-                "Inheritance A -> ArrayList p/A.java " + at(source, "java.util.ArrayList<String>") + " UTF-8",
-                "Implementation A -> Comparable p/A.java " + at(source, "Comparable<A>") + " UTF-8",
-                "Implementation A -> List p/A.java " + at(source, "implements", "List<String>") + " UTF-8"),
+                "Inheritance A -> ArrayList parametric p/A.java " + at(source, "java.util.ArrayList<String>") + " UTF-8",
+                "Implementation A -> Comparable parametric p/A.java " + at(source, "Comparable<A>") + " UTF-8",
+                "Implementation A -> List parametric p/A.java " + at(source, "implements", "List<String>") + " UTF-8"),
                 anchors(model, "Inheritance", "Implementation"));
+        // the Concretizations are in GenericsRulesTest
     }
 
     @Test
@@ -211,9 +212,9 @@ class AssociationRulesTest {
         var model = parse(source);
         assertEquals(sorted("EntityTyping LocalVariable A.m(List<String>).s -> String",
                 "EntityTyping LocalVariable A.m(List<String>).n -> int",
-                "EntityTyping LocalVariable A.m(List<String>).l -> List",
+                "EntityTyping LocalVariable A.m(List<String>).l -> List parametric",
                 "EntityTyping LocalVariable A.m(List<String>).x -> String",
-                "EntityTyping Parameter A.m(List<String>).xs -> List",
+                "EntityTyping Parameter A.m(List<String>).xs -> List parametric",
                 "EntityTyping Method A.m(List<String>) -> void"), rows(model, "EntityTyping"));
         assertEquals("EntityTyping LocalVariable A.m(List<String>).s -> String p/A.java " + at(source, "var") + " UTF-8",
                 anchors(model, "EntityTyping").stream().filter(r -> r.contains(".s ")).findFirst().orElseThrow());
@@ -251,8 +252,8 @@ class AssociationRulesTest {
                 }
                 """;
         var model = parse(source);
-        assertEquals(sorted("EntityTyping LocalVariable A.m().f -> Function",
-                "EntityTyping LocalVariable A.m().g -> Function", "EntityTyping LocalVariable A.m().t -> String",
+        assertEquals(sorted("EntityTyping LocalVariable A.m().f -> Function parametric",
+                "EntityTyping LocalVariable A.m().g -> Function parametric", "EntityTyping LocalVariable A.m().t -> String",
                 "EntityTyping LocalVariable A.m().s -> String", "EntityTyping Method A.m() -> void"),
                 rows(model, "EntityTyping"));
         assertTrue(anchors(model, "EntityTyping").contains(
@@ -260,7 +261,7 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aDeclaratorEachHasItsTypingAndATypeVariableOrAnUnresolvedType() throws IOException {
+    void aDeclaratorEachHasItsTypingAndATypeVariableIsTypedByItsTypeParameter() throws IOException {
         String source = """
                 package p;
                 class A<T> {
@@ -272,11 +273,14 @@ class AssociationRulesTest {
                 """;
         var model = parse(source);
         assertEquals(sorted("EntityTyping Attribute A.a -> int", "EntityTyping Attribute A.b -> int",
-                "EntityTyping Attribute A.m -> Missing"), rows(model, "EntityTyping"));
+                "EntityTyping Attribute A.m -> Missing", "EntityTyping Attribute A.t -> T",
+                "EntityTyping Method A.get() -> T"), rows(model, "EntityTyping"));
         assertEquals(sorted(
                 "EntityTyping Attribute A.a -> int p/A.java " + at(source, "int") + " UTF-8",
                 "EntityTyping Attribute A.b -> int p/A.java " + at(source, "int") + " UTF-8",
-                "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8"),
+                "EntityTyping Attribute A.m -> Missing p/A.java " + at(source, "lib.Missing[]") + " UTF-8",
+                "EntityTyping Attribute A.t -> T p/A.java " + at(source, "T t", "T") + " UTF-8",
+                "EntityTyping Method A.get() -> T p/A.java " + at(source, "T get", "T") + " UTF-8"),
                 anchors(model, "EntityTyping"));
     }
 
@@ -371,7 +375,7 @@ class AssociationRulesTest {
     }
 
     @Test
-    void aThrowOfAVariableThrowsItsStaticTypeAndAThrowOfATypeVariableNothing() throws IOException {
+    void aThrowOfAVariableThrowsItsStaticTypeAndATypeVariableIsItsTypeParameter() throws IOException {
         var model = parse("""
                 package p;
                 class A<E extends Exception> {
@@ -385,7 +389,9 @@ class AssociationRulesTest {
                     }
                 }
                 """);
-        assertEquals(sorted("Method A.m(RuntimeException, Throwable, E) throws RuntimeException",
+        assertEquals(sorted("Method A.m(RuntimeException, Throwable, E) declares E",
+                "Method A.m(RuntimeException, Throwable, E) throws E",
+                "Method A.m(RuntimeException, Throwable, E) throws RuntimeException",
                 "Method A.m(RuntimeException, Throwable, E) throws Throwable",
                 "Method A.n() throws IllegalStateException"), rows(model, "Method"));
     }

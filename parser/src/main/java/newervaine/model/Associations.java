@@ -6,6 +6,7 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.NameQualifiedType;
@@ -14,7 +15,9 @@ import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
+import org.eclipse.jdt.core.dom.WildcardType;
 import org.moosetechnology.model.famix.famixjavaentities.Access;
+import org.moosetechnology.model.famix.famixjavaentities.Concretization;
 import org.moosetechnology.model.famix.famixjavaentities.EntityTyping;
 import org.moosetechnology.model.famix.famixjavaentities.Implementation;
 import org.moosetechnology.model.famix.famixjavaentities.Import;
@@ -22,13 +25,23 @@ import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Inheritance;
 import org.moosetechnology.model.famix.famixjavaentities.Invocation;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricEntityTyping;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricImplementation;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricInheritance;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricInvocation;
+import org.moosetechnology.model.famix.famixjavaentities.ParametricReference;
 import org.moosetechnology.model.famix.famixjavaentities.Reference;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
+import org.moosetechnology.model.famix.famixjavaentities.TypeParameter;
 import org.moosetechnology.model.famix.famixtraits.TAccessible;
+import org.moosetechnology.model.famix.famixjavaentities.TBound;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
 import org.moosetechnology.model.famix.famixtraits.TImportable;
 import org.moosetechnology.model.famix.famixtraits.TInvocationsReceiver;
+import org.moosetechnology.model.famix.famixtraits.TParametricAssociation;
+import org.moosetechnology.model.famix.famixtraits.TParametricEntity;
+import org.moosetechnology.model.famix.famixtraits.TTypeArgument;
 import org.moosetechnology.model.famix.famixtraits.TWithImports;
 import org.moosetechnology.model.famix.famixtraits.TThrowable;
 import org.moosetechnology.model.famix.famixtraits.TType;
@@ -47,12 +60,17 @@ import java.util.function.Supplier;
  * Collaborators: {@link AssociationVisitor} calls it for each construct; {@link TypeResolver} gives the entity of a
  * type; {@link SourceAnchors} the anchor (the type as written); {@link ModelBuilder} owns the one instance and calls
  * {@link #createDeferred()} from {@code finish()}.
+ * Parametric associations (docs/entities/Concretization.md): a use of a parameterized type ({@code Box<Integer>},
+ * {@code new Box<>()}) gives the Parametric* variant of the association (Inheritance, Implementation, EntityTyping,
+ * Reference), a call of a generic method the ParametricInvocation, to the generic entity, with one
+ * {@link Concretization} per type parameter of the target: the type argument as written ({@link Argument}), or
+ * inferred when nothing is written (diamond, inferred method type arguments: no anchor on the Concretization).
  * Invariants: an association whose target is an unresolved type (absent from the classpath) cannot be created before
  * {@link TypeResolver#createUnresolvedTypes()}, which needs all the uses: it is kept and created by
- * {@link #createDeferred()}. A parameterized use ({@code Box<Integer>}) gives the plain association to the generic
- * type (Parametric* associations and Concretizations come with the generics slice). An array type is typed by its
- * element type (the metamodel has no array entity). A type with no entity (type variable, type of a record) gives no
- * association (TypeParameters come with the generics slice). No {@code previous} / {@code next}. An Access,
+ * {@link #createDeferred()}. A raw use ({@code List}), the implicit superclass ({@code Enum<E>}: nothing is
+ * written) and a static call on a generic class give the plain association. An array type is typed by its
+ * element type (the metamodel has no array entity). A type variable is its TypeParameter; a type with no entity (type of a record)
+ * gives no association. No {@code previous} / {@code next}. An Access,
  * Invocation or Reference is created only when its target exists as an entity: a variable or method that has none (an
  * array {@code length}, the default constructor, a member of a record) gives no association; the stubs of the
  * members of an unresolved type are looked up at the end of the run, like the unresolved types. An anchor is made when
@@ -67,6 +85,8 @@ final class Associations {
     private final TypeResolver types;
     private final MemberResolver members;
     private final List<Runnable> deferred = new ArrayList<>();
+    /** True once the stubs of the unresolved types exist: what would wait for them runs at once. */
+    private boolean stubsExist;
 
     Associations(FamixModel model, TypeResolver types, MemberResolver members) {
         this.model = model;
@@ -100,7 +120,18 @@ final class Associations {
      * @param receiver the variable or type the message is sent to, null when none is written
      */
     void invocation(Method sender, TInvocationsReceiver receiver, Method candidate, Supplier<IndexedFileAnchor> anchor) {
-        Invocation invocation = new Invocation();
+        invocation(sender, receiver, candidate, anchor, List.of(), null);
+    }
+
+    /**
+     * The Invocation of a generic method, with the type arguments written or inferred
+     * ({@link #methodArguments}): a ParametricInvocation with one Concretization per type parameter of the method;
+     * a plain Invocation when there is none.
+     */
+    void invocation(Method sender, TInvocationsReceiver receiver, Method candidate, Supplier<IndexedFileAnchor> anchor,
+            List<Argument> arguments, SourceAnchors anchors) {
+        boolean parametric = isParametric(candidate, arguments);
+        Invocation invocation = parametric ? new ParametricInvocation() : new Invocation();
         invocation.setSender(sender);
         if (receiver != null) { // designed value: no receiver for m() and new X()
             invocation.setReceiver(receiver);
@@ -109,6 +140,35 @@ final class Associations {
         invocation.addCandidates(candidate);
         invocation.setSourceAnchor(anchor.get());
         model.repository().add(invocation);
+        if (parametric) {
+            concretizations((ParametricInvocation) invocation, candidate, arguments, anchors);
+        }
+    }
+
+    /**
+     * The type arguments of a call of a generic method: the ones written ({@code Util.<String>m()}), else the ones the
+     * compiler inferred, one per type parameter of the method. Empty (so a plain Invocation) when the method is not
+     * generic, or when an inferred argument cannot be resolved (a capture, an intersection, an unresolved type).
+     */
+    List<Argument> methodArguments(IMethodBinding method, List<?> written) {
+        if (!method.getMethodDeclaration().isGenericMethod()) {
+            return List.of();
+        }
+        List<Argument> arguments = new ArrayList<>();
+        if (!written.isEmpty()) {
+            for (Object each : written) {
+                arguments.add(new Argument(((org.eclipse.jdt.core.dom.Type) each).resolveBinding(),
+                        (org.eclipse.jdt.core.dom.Type) each));
+            }
+        } else if (method.isParameterizedMethod()) {
+            for (ITypeBinding each : method.getTypeArguments()) {
+                if (each.isCapture() || each.isWildcardType() || each.isIntersectionType() || each.isRecovered()) {
+                    return List.of();
+                }
+                arguments.add(new Argument(each, null));
+            }
+        }
+        return arguments;
     }
 
     /**
@@ -126,7 +186,8 @@ final class Associations {
 
     /** The Reference of a behaviour to the type written (as a creation or a class literal), anchored on it. */
     void reference(Method referencer, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
-        target(written, entity -> reference(referencer, entity, () -> anchors.ofNode(written)));
+        target(written, entity -> reference(referencer, entity, () -> anchors.ofNode(written), argumentsOf(written),
+                anchors));
     }
 
     /**
@@ -136,26 +197,208 @@ final class Associations {
      */
     void reference(Method referencer, Name named, SourceAnchors anchors) {
         if (named.resolveBinding() instanceof ITypeBinding type && !type.isRecovered()) {
-            target(type, entity -> reference(referencer, entity, () -> anchors.ofNode(named)));
+            target(type, entity -> reference(referencer, entity, () -> anchors.ofNode(named), List.of(), anchors));
         } else {
             String owner = TypeResolver.unresolvedOwner(named);
             types.unresolved(owner, TypeResolver.UseKind.CLASS);
-            deferred.add(() -> reference(referencer, types.unresolvedType(owner), () -> anchors.ofNode(named)));
+            deferred.add(() -> reference(referencer, types.unresolvedType(owner), () -> anchors.ofNode(named), List.of(),
+                    anchors));
         }
     }
 
-    private void reference(Method referencer, Type referred, Supplier<IndexedFileAnchor> anchor) {
-        Reference reference = new Reference();
+    private void reference(Method referencer, Type referred, Supplier<IndexedFileAnchor> anchor,
+            List<Argument> arguments, SourceAnchors anchors) {
+        boolean parametric = isParametric(referred, arguments);
+        Reference reference = parametric ? new ParametricReference() : new Reference();
         reference.setReferencer(referencer);
         reference.setReferredEntity(referred);
         reference.setSourceAnchor(anchor.get());
         model.repository().add(reference);
+        if (parametric) {
+            concretizations((ParametricReference) reference, referred, arguments, anchors);
+        }
     }
 
     /** Creates what waited for the stubs of the unresolved types; to call after {@link TypeResolver#createUnresolvedTypes()}. */
     void createDeferred() {
-        deferred.forEach(Runnable::run);
+        stubsExist = true;
+        for (int i = 0; i < deferred.size(); i++) { // what runs may add more (an argument of a deferred association)
+            deferred.get(i).run();
+        }
         deferred.clear();
+    }
+
+    /** Runs the action after the stubs of the unresolved types exist: at once if they already do. */
+    private void defer(Runnable action) {
+        if (stubsExist) {
+            action.run();
+        } else {
+            deferred.add(action);
+        }
+    }
+
+    /**
+     * The upper bound of a type parameter whose first bound does not resolve ({@code T extends Missing}): the stub of
+     * the unresolved type, named from the source. A resolved bound is set when the TypeParameter is made.
+     */
+    void unresolvedBound(TypeParameter parameter, org.eclipse.jdt.core.dom.Type bound) {
+        ITypeBinding binding = bound.resolveBinding();
+        if (binding != null && TypeResolver.isUnresolved(binding)) { // designed value: null when JDT could not resolve it at all
+            String name = unresolvedName(bound);
+            defer(() -> parameter.setUpperBound((TBound) types.unresolvedType(name)));
+        }
+    }
+
+    /**
+     * A type argument of a parameterized use: its binding, and the node that writes it (null when nothing is written:
+     * a diamond, an inferred method type argument).
+     */
+    record Argument(ITypeBinding binding, org.eclipse.jdt.core.dom.Type node) { }
+
+    /**
+     * The type arguments of a use of a parameterized type: the ones written, else (diamond, {@code var}) the ones of its
+     * binding; none for a raw or a plain type. An array is its element type.
+     */
+    private static List<Argument> argumentsOf(org.eclipse.jdt.core.dom.Type written) {
+        org.eclipse.jdt.core.dom.Type element = written instanceof ArrayType array ? array.getElementType() : written;
+        if (element instanceof ParameterizedType parameterized && !parameterized.typeArguments().isEmpty()) {
+            List<Argument> arguments = new ArrayList<>();
+            for (Object each : parameterized.typeArguments()) {
+                org.eclipse.jdt.core.dom.Type node = (org.eclipse.jdt.core.dom.Type) each;
+                arguments.add(new Argument(node.resolveBinding(), node));
+            }
+            return arguments;
+        }
+        ITypeBinding binding = written.resolveBinding();
+        return binding == null ? List.of() : argumentsOf(binding);
+    }
+
+    /** The arguments of an inferred parameterized type, none written. */
+    private static List<Argument> argumentsOf(ITypeBinding binding) {
+        ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
+        List<Argument> arguments = new ArrayList<>();
+        if (element.isParameterizedType()) {
+            for (ITypeBinding each : element.getTypeArguments()) {
+                arguments.add(new Argument(each, null));
+            }
+        }
+        return arguments;
+    }
+
+    /**
+     * One Concretization per type parameter of the generic target: the type parameter, the type argument, anchored on
+     * the argument as written. A nested argument ({@code Map<String, List<Integer>>}) is the generic type, and a second
+     * ParametricEntityTyping to it, anchored on the argument, carries its own Concretizations (docs/entities/Concretization.md).
+     * That typing has no {@code typedEntity}: the entity is typed by the outer association (a typed entity has one
+     * typing), and the page does not say more.
+     */
+    private void concretizations(TParametricAssociation association, Object generic, List<Argument> arguments,
+            SourceAnchors anchors) {
+        List<TypeParameter> parameters = types.typeParametersOf((TParametricEntity) generic);
+        for (int i = 0; i < parameters.size(); i++) { // isParametric made sure: one argument per type parameter
+            TypeParameter parameter = parameters.get(i);
+            Argument argument = arguments.get(i);
+            argument(argument, anchors, entity -> {
+                Concretization concretization = new Concretization();
+                concretization.setTriggeringAssociation(association);
+                concretization.setTypeParameter(parameter);
+                concretization.setTypeArgument((TTypeArgument) entity);
+                if (argument.node() != null) { // designed value: an inferred argument is not written
+                    concretization.setSourceAnchor(anchors.ofNode(argument.node()));
+                }
+                model.repository().add(concretization);
+            });
+        }
+    }
+
+    /**
+     * True if a use of this target with these arguments is parametric: the target is generic and every one of its type
+     * parameters has an argument with an entity. Otherwise the association is plain, with no Concretization: the
+     * invariant is one Concretization per type parameter, never fewer (an argument of a record type, an argument that
+     * does not resolve, a count that differs: invalid source).
+     */
+    private boolean isParametric(Object target, List<Argument> arguments) {
+        return !arguments.isEmpty() && target instanceof TParametricEntity generic
+                && arguments.size() == types.typeParametersOf(generic).size()
+                && arguments.stream().allMatch(Associations::hasEntity);
+    }
+
+    /**
+     * The argument stripped of what has no entity of its own: a capture is its wildcard, a wildcard its bound, an array
+     * its element type (as typings do). A bare wildcard stays (it stands for {@code Object}). Null without binding.
+     */
+    private static Argument reduced(Argument argument) {
+        ITypeBinding binding = argument.binding();
+        org.eclipse.jdt.core.dom.Type node = argument.node();
+        while (binding != null) {
+            if (binding.isCapture()) {
+                binding = binding.getWildcard();
+            } else if (binding.isWildcardType() && binding.getBound() != null) {
+                node = node instanceof WildcardType wildcard ? wildcard.getBound() : null;
+                binding = binding.getBound();
+            } else if (binding.isArray()) {
+                node = node instanceof ArrayType array ? array.getElementType() : null;
+                binding = binding.getElementType();
+            } else {
+                return new Argument(binding, node);
+            }
+        }
+        return null;
+    }
+
+    /** True if the argument stands for a type: a type variable, {@code Object} for {@code ?}, a type with an entity. */
+    private static boolean hasEntity(Argument argument) {
+        Argument reduced = reduced(argument);
+        if (reduced == null) {
+            return false;
+        }
+        ITypeBinding binding = reduced.binding();
+        if (binding.isWildcardType() || binding.isTypeVariable()) {
+            return true;
+        }
+        // an unresolved type is named from the source, so only when written
+        return TypeResolver.isUnresolved(binding) ? reduced.node() != null : TypeResolver.hasEntity(binding);
+    }
+
+    /**
+     * Gives the action the type that stands for an argument that {@link #hasEntity(Argument)}: a type variable is its
+     * TypeParameter, a wildcard its bound ({@code Object} for {@code ?}), an array its element type, the others their
+     * entity; an unresolved type once its stub exists. A nested parameterized argument also gets its
+     * ParametricEntityTyping (see {@link #concretizations}).
+     */
+    private void argument(Argument argument, SourceAnchors anchors, Consumer<Type> action) {
+        Argument reduced = reduced(argument);
+        ITypeBinding binding = reduced.binding();
+        if (binding.isWildcardType()) {
+            action.accept(types.objectEntity());
+        } else if (binding.isTypeVariable()) {
+            action.accept(typeParameter(binding));
+        } else if (TypeResolver.isUnresolved(binding)) {
+            String name = unresolvedName(reduced.node());
+            defer(() -> nested(types.unresolvedType(name), reduced, anchors, action));
+        } else {
+            nested(types.entityOf(binding), reduced, anchors, action);
+        }
+    }
+
+    /**
+     * The action on the entity of a type argument; when the argument is itself a parameterized type written in the
+     * source, also its ParametricEntityTyping. An inferred argument (diamond, {@code var}, inferred method argument)
+     * has none: nothing is written to anchor it.
+     */
+    private void nested(Type entity, Argument argument, SourceAnchors anchors, Consumer<Type> action) {
+        action.accept(entity);
+        if (argument.node() == null) {
+            return;
+        }
+        List<Argument> inner = argumentsOf(argument.node());
+        if (isParametric(entity, inner)) {
+            ParametricEntityTyping typing = new ParametricEntityTyping();
+            typing.setDeclaredType((TType) entity);
+            typing.setSourceAnchor(anchors.ofNode(argument.node()));
+            model.repository().add(typing);
+            concretizations(typing, entity, inner, anchors);
+        }
     }
 
     /** The Inheritance of a type to its (implicit) superclass: nothing in the source is its text, no anchor. */
@@ -176,11 +419,16 @@ final class Associations {
             report(written, anchors, "cannot extend " + superclass.getName() + ": no Inheritance");
             return;
         }
-        Inheritance inheritance = new Inheritance();
+        List<Argument> arguments = written == null ? List.of() : argumentsOf(written);
+        boolean parametric = isParametric(superclass, arguments);
+        Inheritance inheritance = parametric ? new ParametricInheritance() : new Inheritance();
         inheritance.setSubclass((TWithInheritances) subclass);
         inheritance.setSuperclass(inherited);
         anchor(inheritance, written, anchors);
         model.repository().add(inheritance);
+        if (parametric) {
+            concretizations((ParametricInheritance) inheritance, superclass, arguments, anchors);
+        }
     }
 
     /** The Implementation of an interface by a class, anchored on the interface as written. */
@@ -190,11 +438,16 @@ final class Associations {
                 report(written, anchors, "cannot implement " + entity.getName() + ": not an interface, no Implementation");
                 return;
             }
-            Implementation implementation = new Implementation();
+            List<Argument> arguments = argumentsOf(written);
+            boolean parametric = isParametric(entity, arguments);
+            Implementation implementation = parametric ? new ParametricImplementation() : new Implementation();
             implementation.setImplementingClass((TCanImplement) implementingClass);
             implementation.setMyInterface(implemented);
             implementation.setSourceAnchor(anchors.ofNode(written));
             model.repository().add(implementation);
+            if (parametric) {
+                concretizations((ParametricImplementation) implementation, entity, arguments, anchors);
+            }
         });
     }
 
@@ -206,7 +459,7 @@ final class Associations {
     /** As {@link #typing(TTypedEntity, org.eclipse.jdt.core.dom.Type, SourceAnchors)}, anchored on another node ({@code var}). */
     void typing(TTypedEntity typedEntity, org.eclipse.jdt.core.dom.Type target, ASTNode anchored,
             SourceAnchors anchors) {
-        target(target, entity -> typing(typedEntity, entity, anchors.ofNode(anchored)));
+        target(target, entity -> typing(typedEntity, entity, anchors.ofNode(anchored), argumentsOf(target), anchors));
     }
 
     /**
@@ -218,22 +471,27 @@ final class Associations {
         if (inferred == null) { // designed value: JDT could not infer a type
             return;
         }
-        target(inferred, entity -> typing(typedEntity, entity, anchors.ofNode(anchored)));
+        target(inferred, entity -> typing(typedEntity, entity, anchors.ofNode(anchored), argumentsOf(inferred), anchors));
     }
 
     /** The EntityTyping of an EnumValue to its enum: nothing is written, no anchor. */
     void typing(TTypedEntity typedEntity, Type declaredType) {
-        typing(typedEntity, declaredType, null);
+        typing(typedEntity, declaredType, null, List.of(), null);
     }
 
-    private void typing(TTypedEntity typedEntity, Type declaredType, IndexedFileAnchor anchor) {
-        EntityTyping typing = new EntityTyping();
+    private void typing(TTypedEntity typedEntity, Type declaredType, IndexedFileAnchor anchor, List<Argument> arguments,
+            SourceAnchors anchors) {
+        boolean parametric = isParametric(declaredType, arguments);
+        EntityTyping typing = parametric ? new ParametricEntityTyping() : new EntityTyping();
         typing.setTypedEntity(typedEntity);
         typing.setDeclaredType((TType) declaredType);
         if (anchor != null) { // designed value: the typing of an EnumValue has no anchor
             typing.setSourceAnchor(anchor);
         }
         model.repository().add(typing);
+        if (parametric) {
+            concretizations((ParametricEntityTyping) typing, declaredType, arguments, anchors);
+        }
     }
 
     /**
@@ -332,7 +590,7 @@ final class Associations {
             return;
         }
         ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
-        if (element.isRecovered()) {
+        if (TypeResolver.isUnresolved(element)) {
             String name = unresolvedName(written);
             if (name != null) { // designed value: a union or intersection type has no name
                 deferred.add(() -> action.accept(types.unresolvedType(name)));
@@ -342,12 +600,26 @@ final class Associations {
         }
     }
 
-    /** A recovered binding, a type variable or a type of a record have no entity: no association. */
+    /**
+     * A type variable is its TypeParameter; a recovered binding or a type of a record has no entity: no association.
+     */
     private void target(ITypeBinding binding, Consumer<Type> action) {
         ITypeBinding element = binding.isArray() ? binding.getElementType() : binding;
-        if (TypeResolver.hasEntity(element)) {
+        if (element.isTypeVariable()) {
+            action.accept(typeParameter(element));
+        } else if (TypeResolver.hasEntity(element)) {
             action.accept(types.entityOf(element));
         }
+    }
+
+    /** The TypeParameter of a type variable: its generic entity (declaring method or type) makes it. */
+    private TypeParameter typeParameter(ITypeBinding variable) {
+        if (variable.getDeclaringMethod() != null) {
+            members.method(variable.getDeclaringMethod());
+        } else {
+            types.entityOf(variable.getDeclaringClass());
+        }
+        return types.typeParameterOf(variable);
     }
 
     /** The name {@link TypeResolver#unresolved} knows an unresolved written type by; null for a union or intersection. */
