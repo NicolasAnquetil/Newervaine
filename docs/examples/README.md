@@ -58,9 +58,5 @@ The order of associations (`previous` / `next`) is not written.
 
 ## Still open
 
-- Uses of parameterized types the modularmoose.org post does not cover: generic method calls, a
-  static call on a generic class, a type parameter as type argument (example 03, `List<T> items`),
-  wildcards, nested arguments, raw types. See the open question of
-  [Concretization](../entities/Concretization.md).
 - The format of `value` for an array, an enum constant or a class literal. See the open question of
   [AnnotationInstanceAttribute](../entities/AnnotationInstanceAttribute.md). No example holds one yet.

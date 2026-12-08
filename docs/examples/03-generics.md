@@ -2,8 +2,8 @@
 
 Exercises: generic class with a bounded type parameter, generic method, a field typed by a type
 parameter, an import, uses of a parameterized type (`List<T>`, `Box<Integer>`), stubs.
-`IntBox extends Box<Integer>` follows the model of [Concretization](../entities/Concretization.md); the use `List<T>`
-(a type parameter as type argument) is UNSETTLED: see the open question of that page.
+`IntBox extends Box<Integer>` and the use `List<T>` (a type parameter as type argument) follow the model of
+[Concretization](../entities/Concretization.md).
 
 ## Program
 
@@ -69,7 +69,7 @@ Conventions: see [README](README.md). References between rows are `id (name)`. T
 | id | association | properties (non-default) |
 |---|---|---|
 | E1 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S12; typedEntity=V1 (value); declaredType=T9 (T) |
-| E2 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S13; typedEntity=V2 (items); declaredType=T4 (List); UNSETTLED: whether it is a ParametricEntityTyping and which concretization of `E` it carries (`T`, a type parameter, is the type argument): see [Concretization](../entities/Concretization.md) open question |
+| E2 | [ParametricEntityTyping](../entities/ParametricEntityTyping.md) | sourceAnchor=S13; typedEntity=V2 (items); declaredType=T4 (List); concretizations=[C2] |
 | E3 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S14; typedEntity=M1 (get()); declaredType=T9 (T) |
 | E4 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S15; typedEntity=M2 (pick(R)); declaredType=T10 (R) |
 | E5 | [EntityTyping](../entities/EntityTyping.md) | sourceAnchor=S16; typedEntity=V3 (other); declaredType=T10 (R) |
@@ -77,6 +77,7 @@ Conventions: see [README](README.md). References between rows are `id (name)`. T
 | H1 | [ParametricInheritance](../entities/ParametricInheritance.md) | sourceAnchor=S18; subclass=T8 (IntBox); superclass=T7 (Box); concretizations=[C1] |
 | H2 | [Inheritance](../entities/Inheritance.md) | subclass=T7 (Box); superclass=T3 (Object) (implicit: no anchor) |
 | C1 | [Concretization](../entities/Concretization.md) | sourceAnchor=S24; triggeringAssociation=H1; typeArgument=T2 (Integer); typeParameter=T9 (T) |
+| C2 | [Concretization](../entities/Concretization.md) | sourceAnchor=S25; triggeringAssociation=E2; typeArgument=T9 (T); typeParameter=T5 (E) |
 | G1 | [Import](../entities/Import.md) | sourceAnchor=S11; importingEntity=T7 (Box); importedEntity=T4 (List) |
 | G2 | [Import](../entities/Import.md) | sourceAnchor=S23; importingEntity=T8 (IntBox); importedEntity=T4 (List) |
 | X1 | [Access](../entities/Access.md) | sourceAnchor=S19; accessor=M1 (get()); candidates=[V1 (value)] |
@@ -114,9 +115,10 @@ Every anchor has `encoding` `UTF-8`. A Concretization has no row here: no page s
 | S22 | I1 | `util/Box.java` | 278 | 289 |
 | S23 | G2 | `util/Box.java` | 16 | 37 |
 | S24 | C1 | `util/Box.java` | 326 | 332 |
+| S25 | C2 | `util/Box.java` | 115 | 115 |
 
-Totals: 21 entities (without anchors), 15 associations, 24 source anchors.
+Totals: 21 entities (without anchors), 16 associations, 25 source anchors.
 
 ## Unsettled
 
-- [Concretization](../entities/Concretization.md): the use `List<T> items`, where the type argument is itself a type parameter: which association (plain or Parametric*) and which Concretization it carries. Only row E2 leaves this out.
+None.
