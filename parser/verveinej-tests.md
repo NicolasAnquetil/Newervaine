@@ -254,8 +254,8 @@ documented behaviour, with a comment saying what VerveineJ expected), bug fixed,
 | Configuration.testParseFailsWhenJDTAcceptsNoSelectedSources | not applicable | VerveineJ's parser internals (`@Disabled`) |
 | Configuration.testLenientParseExportsAcceptedASTsAfterJDTFailure | not applicable | VerveineJ's lenient mode (`@Disabled`) |
 | Configuration.testStrictParseFailsAfterJDTFailure | not applicable | VerveineJ's `-strict` (`@Disabled`) |
-| Configuration.testCommentsAnchorWithoutOption | documented difference | the content is always set, VerveineJ none without `-commenttext` (README, annotations and comments) |
-| Configuration.testCommentsTextWithOption | documented difference | the anchor is always set, VerveineJ none with `-commenttext` (README, annotations and comments) |
+| Configuration.testCommentsAnchorWithoutOption | documented difference | the content is never written (Moose 14 has no such property, #68), VerveineJ set it only with `-commenttext`; the anchor is always set (README, annotations and comments) |
+| Configuration.testCommentsTextWithOption | documented difference | the anchor is always set, VerveineJ none with `-commenttext`; the text is checked on the anchor, the content is never written (#68) (README, annotations and comments) |
 | Configuration.testClassDeclsInExpr | passes | without `-alllocals` |
 | Configuration.testAlllocalsAndInitializerAndField | passes | without `-alllocals` |
 | Configuration.testAnchorsAssoc | documented difference | an Access is anchored on the variable name (`printer`, 589-595), VerveineJ on `this.printer` (584-595) (README, behavioural associations, Access); the Invocation anchor is the same; `-anchor assoc` is always on |

@@ -4,8 +4,8 @@ import ch.akuhn.fame.internal.JSONPrinter;
 
 /**
  * Purpose: Fame's {@link JSONPrinter} with valid JSON strings. Fame escapes only {@code "} and {@code \}, so a
- * newline, a tab or any other control character (below 0x20) of a value, such as the content of a multi-line
- * comment, would be written raw: invalid JSON. This printer escapes them too ({@code \n}, {@code \r}, {@code \t},
+ * newline, a tab or any other control character (below 0x20) of a value, such as the text of a multi-line
+ * string value, would be written raw: invalid JSON. This printer escapes them too ({@code \n}, {@code \r}, {@code \t},
  * {@code \b}, {@code \f}, else a six-character escape with the code in hex).
  * Collaborators: {@link JsonWriter}.
  * Invariants: everything but the strings is printed by Fame, unchanged.

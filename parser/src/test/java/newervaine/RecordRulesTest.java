@@ -51,7 +51,7 @@ class RecordRulesTest {
                 "Class A package | parentPackage=p typeContainer=Package:p"), names);
         assertEquals(List.of(), MemberRows.rows(model).stream().filter(row -> !row.contains(" stub")).toList());
         assertEquals(List.of(), AnnotationRows.instances(model));
-        assertEquals(List.of(), AnnotationRows.comments(model));
+        assertEquals(List.of(), AnnotationRows.comments(model, dir));
         assertTrue(AssociationRows.rows(model).stream().noneMatch(row -> row.contains("N") && !row.contains("Null")),
                 AssociationRows.rows(model).toString());
     }
