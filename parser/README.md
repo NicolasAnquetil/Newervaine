@@ -1,6 +1,8 @@
 # Newervaine parser
 
 Java to FamixJava parser (#19), written from the documentation in `../docs`. Slices #48, #50, #52, #54, #56, #58, #60 and #62: the pipeline
+
+Architecture overview: [../README.md](../README.md#parser-architecture).
 (command line, JDT front end, Fame model, JSON/MSE writers) and the Packages; the types (declared and library stubs)
 and their source anchors; the methods, attributes and variables; the structural associations (Inheritance,
 Implementation, EntityTyping, Import) and the exceptions of the methods; the Access, Invocation and Reference; the
