@@ -43,6 +43,19 @@ class VerveineJConfigurationTest {
         return ((TNamedEntity) entity).getName();
     }
 
+    /** The text of the anchor of a comment: its UTF-8 bytes (from 1, inclusive) of its file, at the same path under the resources. */
+    private static String anchorText(Comment comment) {
+        IndexedFileAnchor anchor = (IndexedFileAnchor) comment.getSourceAnchor();
+        try {
+            byte[] bytes = Files.readAllBytes(RESOURCES.resolve(anchor.getFileName()));
+            return new String(bytes, anchor.getStartPos().intValue() - 1,
+                anchor.getEndPos().intValue() - anchor.getStartPos().intValue() + 1,
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private void run(String... arguments) throws IOException {
         Main.main(arguments);
     }
@@ -197,8 +210,9 @@ class VerveineJConfigurationTest {
         assertEquals(16, all(model, Comment.class).size());
         for (Comment comment : all(model, Comment.class)) {
             assertNotNull(comment.getSourceAnchor());
-            // VerveineJ expected no content without -commenttext; the content is always set (README, annotations and comments)
-            assertNotNull(comment.getContent());
+            // VerveineJ expected no content without -commenttext; its content is never written: Moose 14 has no such
+            // property, the text is the anchor's (README, annotations and comments, #68)
+            assertNull(comment.getContent());
         }
     }
 
@@ -207,12 +221,14 @@ class VerveineJConfigurationTest {
         FamixModel model = parse("comments/ClassWithComments.java");
         assertEquals(16, all(model, Comment.class).size());
         for (Comment comment : all(model, Comment.class)) {
-            // VerveineJ expected no source anchor with -commenttext (anchor or text); both are always set (README,
-            // annotations and comments)
+            // VerveineJ expected no source anchor with -commenttext (anchor or text) and its content; the anchor is
+            // always set, the content never: Moose 14 has no such property, the text is the anchor's (README,
+            // annotations and comments, #68)
             assertNotNull(comment.getSourceAnchor());
-            assertNotNull(comment.getContent());
-            assertTrue(comment.getContent().length() > 10); // none of the comments have less than 20 characters
-            assertEquals('/', comment.getContent().charAt(0));
+            assertNull(comment.getContent());
+            String text = anchorText(comment);
+            assertTrue(text.length() > 10); // none of the comments have less than 20 characters
+            assertEquals('/', text.charAt(0));
         }
     }
 

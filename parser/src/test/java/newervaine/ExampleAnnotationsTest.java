@@ -19,7 +19,7 @@ class ExampleAnnotationsTest {
         var model = TypeRows.parse(ExamplePackages.example("04-annotations-exceptions"));
         assertEquals(List.of("@Retry on Method Job.run()"), AnnotationRows.instances(model));
         assertEquals(List.of("@Retry on Method Job.run() | times=3"), AnnotationRows.attributes(model));
-        assertEquals(List.of(), AnnotationRows.comments(model));
+        assertEquals(List.of(), AnnotationRows.comments(model, ExamplePackages.example("04-annotations-exceptions")));
         // S9: the whole annotation, S10: the element-value pair
         assertEquals(List.of(
                 "@Retry on Method Job.run() app/Job.java 38-54 UTF-8",
@@ -32,6 +32,7 @@ class ExampleAnnotationsTest {
                 "05-lambdas-inner-classes")) {
             var model = TypeRows.parse(ExamplePackages.example(example));
             assertEquals(List.of(), AnnotationRows.anchorRows(model), example);
+            assertEquals(List.of(), AnnotationRows.commentAnchorRows(model, ExamplePackages.example(example)), example);
         }
     }
 }

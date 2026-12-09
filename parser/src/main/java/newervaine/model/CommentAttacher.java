@@ -14,8 +14,8 @@ import org.moosetechnology.model.famix.famixjavaentities.Parameter;
 import org.moosetechnology.model.famix.famixtraits.TWithComments;
 
 /**
- * Purpose: gives each comment of a compilation unit its {@link Comment} entity: {@code content} with the delimiters,
- * anchor on the comment's range, {@code commentedEntity}.
+ * Purpose: gives each comment of a compilation unit its {@link Comment} entity: anchor on the comment's range (its text,
+ * delimiters included, is the comment's text) and {@code commentedEntity}; no {@code content}: Moose 14 has none.
  * Collaborators: {@link DeclaredEntities} (the entity of a declaration), {@link SourceAnchors}, {@link FamixModel};
  * {@link ModelBuilder} runs it after the visitors that create the entities.
  * Invariants (the pages leave the attachment open: choices made here): a Javadoc is attached to the declaration it
@@ -49,7 +49,6 @@ final class CommentAttacher {
             if (owner != null) { // designed: a comment of a record has no entity
                 int end = node.getStartPosition() + node.getLength();
                 Comment comment = new Comment();
-                comment.setContent(anchors.textOf(node.getStartPosition(), end));
                 comment.setSourceAnchor(anchors.ofRange(node.getStartPosition(), end));
                 comment.setCommentedEntity(owner);
                 model.repository().add(comment);

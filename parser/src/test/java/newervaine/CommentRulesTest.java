@@ -11,10 +11,11 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Purpose: the comment rules (docs/entities/Comment.md, TComment, TWithComments), each on a small program: content
- * with its delimiters, Javadoc attached to the declaration it documents, other comments to the innermost declared
+ * Purpose: the comment rules (docs/entities/Comment.md, TComment, TWithComments), each on a small program: the text
+ * of the anchor with its delimiters, no content, Javadoc attached to the declaration it documents, other comments to the innermost declared
  * entity containing them (else the package), the Javadoc of a field with several declarators, a Javadoc that
  * documents nothing, a comment of a record, the comment of a {@code package-info.java}, anchors in bytes with
  * non-ASCII text. The pages leave the attachment open: the choices are in {@code parser/README.md}.
@@ -45,7 +46,7 @@ class CommentRulesTest {
     }
 
     @Test
-    void contentHoldsTheWholeCommentWithItsDelimiters() throws IOException {
+    void theTextOfACommentIsItsAnchorTextWithItsDelimitersAndItHasNoContent() throws IOException {
         String source = """
                 package p;
                 class A {
@@ -63,13 +64,17 @@ class CommentRulesTest {
                 "Comment on Class A | /* two\\n       lines */",
                 "Comment on Method A.m() | /* block */",
                 "Comment on Method A.m() | /** javadoc */",
-                "Comment on Method A.m() | // line"), AnnotationRows.comments(model));
+                "Comment on Method A.m() | // line"), AnnotationRows.comments(model, dir));
         assertEquals(List.of(
                 anchored("Comment on Class A | /* two\\n       lines */", source, "/* two\n       lines */"),
                 anchored("Comment on Method A.m() | /* block */", source, "/* block */"),
                 anchored("Comment on Method A.m() | /** javadoc */", source, "/** javadoc */"),
                 anchored("Comment on Method A.m() | // line", source, "// line")),
-                AnnotationRows.anchorRows(model));
+                AnnotationRows.commentAnchorRows(model, dir));
+        // Moose 14 has no content: the text is the anchor's (#68)
+        for (var comment : model.repository().all(org.moosetechnology.model.famix.famixjavaentities.Comment.class)) {
+            assertNull(comment.getContent());
+        }
     }
 
     @Test
@@ -103,7 +108,7 @@ class CommentRulesTest {
                 "Comment on Enum E | /** nested */",
                 "Comment on EnumValue E.ONE | /** value */",
                 "Comment on Initializer A.<Initializer>() | /** init */",
-                "Comment on Method A.A() | /** constructor */"), AnnotationRows.comments(model));
+                "Comment on Method A.A() | /** constructor */"), AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -138,7 +143,7 @@ class CommentRulesTest {
                 "Comment on Method _Anonymous(Runnable).run() | /* in run */",
                 "Comment on Class A | // between",
                 "Comment on Package p | // footer",
-                "Comment on Package p | // header").stream().sorted().toList(), AnnotationRows.comments(model));
+                "Comment on Package p | // header").stream().sorted().toList(), AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -162,7 +167,7 @@ class CommentRulesTest {
                 "Comment on Attribute A.c | /* second lead */",
                 "Comment on Attribute A.c | // lead of c",
                 "Comment on Class A | // trailing a",
-                "Comment on Method A.m() | // body"), AnnotationRows.comments(model));
+                "Comment on Method A.m() | // body"), AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -179,7 +184,7 @@ class CommentRulesTest {
                 """;
         var model = parse(source);
         assertEquals(List.of("Comment on Method A.m(int) | /* in param */", "Comment on Method A.m(int) | // in lambda"),
-                AnnotationRows.comments(model));
+                AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -194,7 +199,7 @@ class CommentRulesTest {
         var model = parse(source);
         assertEquals(List.of("Comment on Attribute A.a | /* mid */", "Comment on Attribute A.a | /* x */",
                 "Comment on Attribute A.c | /* type */", "Comment on Class A | // after"),
-                AnnotationRows.comments(model));
+                AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -212,7 +217,7 @@ class CommentRulesTest {
                 """;
         var model = parse(source);
         assertEquals(List.of("Comment on Attribute A.a | /** both */", "Comment on Method A.m() | /** orphan */"),
-                AnnotationRows.comments(model));
+                AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -228,14 +233,14 @@ class CommentRulesTest {
                 class A { }
                 """;
         var model = parse(source);
-        assertEquals(List.of("Comment on Class A | // after the record"), AnnotationRows.comments(model));
+        assertEquals(List.of("Comment on Class A | // after the record"), AnnotationRows.comments(model, dir));
     }
 
     @Test
     void thePackageInfoJavadocIsOnThePackage() throws IOException {
         parseFile("p/A.java", "package p;\nclass A { }\n");
         var model = parseFile("p/package-info.java", "/** The package. */\n@Deprecated\npackage p;\n");
-        assertEquals(List.of("Comment on Package p | /** The package. */"), AnnotationRows.comments(model));
+        assertEquals(List.of("Comment on Package p | /** The package. */"), AnnotationRows.comments(model, dir));
     }
 
     @Test
@@ -251,6 +256,6 @@ class CommentRulesTest {
         assertEquals(List.of(
                 anchored("Comment on Class A | /* é€ */", source, "/* é€ */"),
                 anchored("Comment on Class A | // naïve 😀", source, "// naïve 😀")).stream().sorted().toList(),
-                AnnotationRows.anchorRows(model));
+                AnnotationRows.commentAnchorRows(model, dir));
     }
 }

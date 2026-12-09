@@ -9,9 +9,10 @@ sourced entity. The commented entity is its container (`commentedEntity`).
 
 A Java comment (JLS 3.7): end-of-line `//`, traditional `/* */`, or Javadoc
 `/** */` (a traditional comment by syntax). Famix makes no distinction
-between these forms: a `Comment` has a `content` string, which holds the whole comment,
-delimiters included (`//`, `/*`, `*/`), and, like any sourced
-entity, a source anchor locating it in the file (positions count bytes).
+between these forms: the text of a `Comment` is the text of its source anchor (`sourceText`,
+derived), delimiters included (`//`, `/*`, `*/`); there is no `content`. Like
+any sourced entity, a `Comment` has a source anchor locating it in the file
+(positions count bytes).
 
 ```java
 // end-of-line form
@@ -47,7 +48,7 @@ derived):
 
 From [TComment](../traits/TComment.md): `commentedEntity` (one
 [TWithComments](../traits/TWithComments.md), container, opposite `comments`:
-the commented entity), `content` (String).
+the commented entity), `content` (String; not written: Moose 14 has no such property).
 
 From [TSourceEntity](../traits/TSourceEntity.md): `sourceAnchor` (opposite
 `element`, derived), `numberOfLinesOfCode`, derived

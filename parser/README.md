@@ -32,7 +32,7 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
 - Fame does not export a boolean that is false: `isStub=false` is absent from the JSON/MSE. Moose reads an absent
   boolean as false.
 - Fame's JSON printer escapes only `"` and `\\` in a string: a newline, a tab or any other control character (a
-  multi-line comment `content`) would be written raw, which is invalid JSON. `output/StrictJsonPrinter` extends it and
+  multi-line string value) would be written raw, which is invalid JSON. `output/StrictJsonPrinter` extends it and
   escapes them (`\n`, `\r`, `\t`, `\b`, `\f`, else `\u00XX`); everything else is Fame's. MSE needs nothing: its strings
   may hold line breaks.
 - Fame's exporters close the stream they are given; `ModelWriter.write` closes it.
@@ -349,8 +349,8 @@ decisions on #18); the points they leave open are the choices below. Made after 
 - Nested annotations are not represented: no instance for the `@B` in `@A(b = @B)`, and the attribute that holds it
   (or an array holding one: `bs = {@B, @B(x = 2)}`) is not made, the other pairs of `@A` are. A default value
   (`int x() default 1`) is held nowhere (the pages).
-- Comment: one per comment of the file (line, block, Javadoc), `content` the source text with its delimiters,
-  anchor the range of the comment (a line comment: to the end of its line, without the line break), in bytes. The
+- Comment: one per comment of the file (line, block, Javadoc), no `content` (choice, #68: Moose 14 has no such property, the text of a comment is its `sourceText`, derived from its
+  anchor), anchor the range of the comment (a line comment: to the end of its line, without the line break), in bytes. The
   entities that hold comments are the ones of `TWithComments`; the pages do not say which entity a comment is
   attached to, so (choices made here): a **Javadoc** goes to the declaration it documents (type, method, field,
   enum constant, annotation type element, initializer, package for `package-info.java`; the first variable of a

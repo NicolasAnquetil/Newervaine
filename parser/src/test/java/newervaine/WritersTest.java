@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -85,13 +87,20 @@ class WritersTest {
         ModelWriter.forFormat("json").write(modelWithMultiLineComment(dir).repository(), out);
         // Jackson rejects an unescaped control character in a string by default
         JsonNode root = new ObjectMapper().readTree(out.toByteArray());
-        String content = null;
+        int comments = 0;
+        java.util.Set<Integer> anchored = new java.util.HashSet<>();
         for (JsonNode element : root) {
             if (element.get("FM3").asText().equals("Famix-Java-Entities.Comment")) {
-                content = element.get("content").asText();
+                comments++;
+                assertNull(element.get("content"));
+                anchored.add(element.get("id").asInt());
             }
         }
-        assertEquals(COMMENT, content);
+        assertEquals(1, comments);
+        // the comment's text is its anchor's: the anchor is there, pointing at the comment
+        assertTrue(java.util.stream.StreamSupport.stream(root.spliterator(), false)
+                .anyMatch(element -> element.get("FM3").asText().equals("Famix-Java-Entities.IndexedFileAnchor")
+                        && anchored.contains(element.get("element").get("ref").asInt())));
     }
 
     @Test
@@ -102,6 +111,8 @@ class WritersTest {
         readBack.importMSE(out.toString(StandardCharsets.UTF_8));
         var comments = readBack.all(org.moosetechnology.model.famix.famixjavaentities.Comment.class);
         assertEquals(1, comments.size());
-        assertEquals(COMMENT, comments.iterator().next().getContent());
+        var comment = comments.iterator().next();
+        assertNull(comment.getContent());
+        assertNotNull(comment.getSourceAnchor());
     }
 }
