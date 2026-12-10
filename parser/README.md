@@ -30,7 +30,8 @@ and exit with status 2. JDT errors in the analysed sources are reported on stder
 
 - The output is deterministic: Fame keeps its elements in a HashSet (identity-hash order, so ids changed between
   runs); `model/OrderedRepository` keeps insertion order instead (the ids). Fame's exporter still walks a HashSet
-  copy, so the writers put the elements back in id order (`output/SerialOrderClient`).
+  copy, so the writers use their own, `output/OrderedExporter`: the same events as Fame's, in id order, streamed to
+  the printer (nothing of the document is kept in memory).
 - Fame does not export a boolean that is false: `isStub=false` is absent from the JSON/MSE. Moose reads an absent
   boolean as false.
 - Fame's JSON printer escapes only `"` and `\\` in a string: a newline, a tab or any other control character (a

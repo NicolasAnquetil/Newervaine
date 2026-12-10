@@ -60,8 +60,8 @@ flowchart LR
 - **`model/FamixModel`** wraps a Fame `Repository` holding the FamixJava metamodel (the model classes in
   `parser/libs/`), the model's single `SourceLanguage` and the package lookup (one entity per package, nested:
   `java.lang` is `lang` in `java`). Its `OrderedRepository` keeps insertion order, so ids are stable.
-- **`output/`** wraps Fame's exporters. `SerialOrderClient` replays the elements in id order (Fame walks a
-  `HashSet`), so the same sources always give the same file; `StrictJsonPrinter` escapes the control characters that
+- **`output/`** wraps Fame's printers. `OrderedExporter` is Fame's exporter walking the elements in id order (Fame's
+  walks a `HashSet`) and streaming them to the printer, so the same sources always give the same file; `StrictJsonPrinter` escapes the control characters that
   Fame's JSON printer writes raw. A new format is one more `ModelWriter`.
 
 ### One compilation unit: the passes
