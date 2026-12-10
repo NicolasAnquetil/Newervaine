@@ -43,7 +43,7 @@ public final class SourceParser {
 
     public void parseInto(FamixModel model) throws IOException {
         List<String> files = javaFiles();
-        ModelBuilder builder = new ModelBuilder(model, this::findTypes);
+        ModelBuilder builder = new ModelBuilder(model, this::findTypes, options.anchorsAssociations());
         ASTParser parser = newParser();
         parser.createASTs(files.toArray(String[]::new), utf8(files.size()), new String[0], new FileASTRequestor() {
             @Override

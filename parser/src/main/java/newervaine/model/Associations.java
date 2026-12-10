@@ -33,6 +33,7 @@ import org.moosetechnology.model.famix.famixjavaentities.Reference;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixjavaentities.TypeParameter;
 import org.moosetechnology.model.famix.famixtraits.TAccessible;
+import org.moosetechnology.model.famix.famixtraits.TAssociation;
 import org.moosetechnology.model.famix.famixjavaentities.TBound;
 import org.moosetechnology.model.famix.famixtraits.TCanImplement;
 import org.moosetechnology.model.famix.famixtraits.TImplementable;
@@ -73,7 +74,8 @@ import java.util.function.Supplier;
  * Invocation or Reference is created only when its target exists as an entity: a variable or method that has none (an
  * array {@code length}, the default constructor, a member of a record) gives no association; the stubs of the
  * members of an unresolved type are looked up at the end of the run, like the unresolved types. An anchor is made when
- * the association is, never for one that is not created.
+ * the association is, never for one that is not created, and only when the associations are anchored
+ * ({@code --anchor assoc}, the default): with {@code --anchor entity} no association has an anchor, none is made.
  * Main API: {@link #access}, {@link #invocation}, {@link #reference}, {@link #unresolvedAccess},
  * {@link #unresolvedInvocation}, {@link #inheritance}, {@link #implementation}, {@link #typing}, {@link #importing}, {@link #declaredException}, {@link #caughtException},
  * {@link #thrownException}, {@link #createDeferred()}.
@@ -86,11 +88,24 @@ final class Associations {
     private final List<Runnable> deferred = new ArrayList<>();
     /** True once the stubs of the unresolved types exist: what would wait for them runs at once. */
     private boolean stubsExist;
+    /** Whether the associations get a source anchor ({@code --anchor assoc}). */
+    private final boolean anchored;
 
-    Associations(FamixModel model, TypeResolver types, MemberResolver members) {
+    Associations(FamixModel model, TypeResolver types, MemberResolver members, boolean anchored) {
         this.model = model;
         this.types = types;
         this.members = members;
+        this.anchored = anchored;
+    }
+
+    /**
+     * Gives the association its anchor when the associations are anchored. A supplier: the anchor is added to the
+     * repository when made, so it is made only when it is used.
+     */
+    private void anchor(TAssociation association, Supplier<IndexedFileAnchor> anchor) {
+        if (anchored) {
+            association.setSourceAnchor(anchor.get());
+        }
     }
 
     /**
@@ -103,7 +118,7 @@ final class Associations {
         access.setAccessor(accessor);
         access.addCandidates(variable);
         access.setIsWrite(isWrite);
-        access.setSourceAnchor(anchor.get());
+        anchor(access, anchor);
         model.repository().add(access);
     }
 
@@ -137,7 +152,7 @@ final class Associations {
         }
         invocation.setSignature(candidate.getSignature());
         invocation.addCandidates(candidate);
-        invocation.setSourceAnchor(anchor.get());
+        anchor(invocation, anchor);
         model.repository().add(invocation);
         if (parametric) {
             concretizations((ParametricInvocation) invocation, candidate, arguments, anchors);
@@ -211,7 +226,7 @@ final class Associations {
         Reference reference = parametric ? new ParametricReference() : new Reference();
         reference.setReferencer(referencer);
         reference.setReferredEntity(referred);
-        reference.setSourceAnchor(anchor.get());
+        anchor(reference, anchor);
         model.repository().add(reference);
         if (parametric) {
             concretizations((ParametricReference) reference, referred, arguments, anchors);
@@ -303,7 +318,7 @@ final class Associations {
                 concretization.setTypeParameter(parameter);
                 concretization.setTypeArgument((TTypeArgument) entity);
                 if (argument.node() != null) { // designed value: an inferred argument is not written
-                    concretization.setSourceAnchor(anchors.ofNode(argument.node()));
+                    anchor(concretization, () -> anchors.ofNode(argument.node()));
                 }
                 model.repository().add(concretization);
             });
@@ -394,7 +409,7 @@ final class Associations {
         if (isParametric(entity, inner)) {
             ParametricEntityTyping typing = new ParametricEntityTyping();
             typing.setDeclaredType((TType) entity);
-            typing.setSourceAnchor(anchors.ofNode(argument.node()));
+            anchor(typing, () -> anchors.ofNode(argument.node()));
             model.repository().add(typing);
             concretizations(typing, entity, inner, anchors);
         }
@@ -442,7 +457,7 @@ final class Associations {
             Implementation implementation = parametric ? new ParametricImplementation() : new Implementation();
             implementation.setImplementingClass((TCanImplement) implementingClass);
             implementation.setMyInterface(implemented);
-            implementation.setSourceAnchor(anchors.ofNode(written));
+            anchor(implementation, () -> anchors.ofNode(written));
             model.repository().add(implementation);
             if (parametric) {
                 concretizations((ParametricImplementation) implementation, entity, arguments, anchors);
@@ -458,7 +473,7 @@ final class Associations {
     /** As {@link #typing(TTypedEntity, org.eclipse.jdt.core.dom.Type, SourceAnchors)}, anchored on another node ({@code var}). */
     void typing(TTypedEntity typedEntity, org.eclipse.jdt.core.dom.Type target, ASTNode anchored,
             SourceAnchors anchors) {
-        target(target, entity -> typing(typedEntity, entity, anchors.ofNode(anchored), argumentsOf(target), anchors));
+        target(target, entity -> typing(typedEntity, entity, () -> anchors.ofNode(anchored), argumentsOf(target), anchors));
     }
 
     /**
@@ -470,7 +485,7 @@ final class Associations {
         if (inferred == null) { // designed value: JDT could not infer a type
             return;
         }
-        target(inferred, entity -> typing(typedEntity, entity, anchors.ofNode(anchored), argumentsOf(inferred), anchors));
+        target(inferred, entity -> typing(typedEntity, entity, () -> anchors.ofNode(anchored), argumentsOf(inferred), anchors));
     }
 
     /** The EntityTyping of an EnumValue to its enum: nothing is written, no anchor. */
@@ -478,14 +493,14 @@ final class Associations {
         typing(typedEntity, declaredType, null, List.of(), null);
     }
 
-    private void typing(TTypedEntity typedEntity, Type declaredType, IndexedFileAnchor anchor, List<Argument> arguments,
-            SourceAnchors anchors) {
+    private void typing(TTypedEntity typedEntity, Type declaredType, Supplier<IndexedFileAnchor> anchor,
+            List<Argument> arguments, SourceAnchors anchors) {
         boolean parametric = isParametric(declaredType, arguments);
         EntityTyping typing = parametric ? new ParametricEntityTyping() : new EntityTyping();
         typing.setTypedEntity(typedEntity);
         typing.setDeclaredType((TType) declaredType);
         if (anchor != null) { // designed value: the typing of an EnumValue has no anchor
-            typing.setSourceAnchor(anchor);
+            anchor(typing, anchor);
         }
         model.repository().add(typing);
         if (parametric) {
@@ -523,7 +538,7 @@ final class Associations {
                 Import association = new Import();
                 association.setImportingEntity((TWithImports) importing);
                 association.setImportedEntity(importable);
-                association.setSourceAnchor(anchors.ofNode(node));
+                anchor(association, () -> anchors.ofNode(node));
                 model.repository().add(association);
             }
         }
@@ -573,9 +588,9 @@ final class Associations {
         System.err.println(anchors.fileName() + ":" + line + ": " + message);
     }
 
-    private static void anchor(Inheritance inheritance, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
+    private void anchor(Inheritance inheritance, org.eclipse.jdt.core.dom.Type written, SourceAnchors anchors) {
         if (written != null) { // designed value: the implicit Inheritance has no anchor
-            inheritance.setSourceAnchor(anchors.ofNode(written));
+            anchor(inheritance, () -> anchors.ofNode(written));
         }
     }
 

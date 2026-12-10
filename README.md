@@ -34,6 +34,7 @@ build/install/newervaine-parser/bin/newervaine-parser \
 
 Options: `--source <dir>` (repeatable), `--classpath <path>` (path-separated jars and directories), `--java <level>`
 (default 21), `--root <dir>` (source anchors are relative to it), `--format json|mse` (default json),
+`--anchor assoc|entity` (default assoc; entity leaves the associations without source anchor),
 `--output <file>`. Import the file in Moose and set the model's root folder to `--root` to see the source code.
 
 ## Parser architecture

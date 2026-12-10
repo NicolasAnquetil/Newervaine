@@ -25,7 +25,8 @@ import java.util.List;
  * Command line: {@code --source <dir>} (repeatable), {@code --classpath <path>} (path-separated jars and
  * directories), {@code --java <level>} (default 21), {@code --format json|mse} (default json),
  * {@code --output <file>}, {@code --root <dir>} (project root, default the current directory; the file names
- * of source anchors are relative to it; every source directory must be under it).
+ * of source anchors are relative to it; every source directory must be under it), {@code --anchor assoc|entity}
+ * (default assoc: the associations are anchored as well as the named entities; entity: the named entities only).
  */
 public final class Main {
 
@@ -65,6 +66,7 @@ public final class Main {
         String format = Options.DEFAULT_FORMAT;
         Path output = null;
         Path root = Path.of("").toAbsolutePath();
+        boolean anchorsAssociations = true;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             if (i + 1 >= args.length) {
@@ -84,6 +86,11 @@ public final class Main {
                 case "--format" -> format = value;
                 case "--output" -> output = Path.of(value);
                 case "--root" -> root = Path.of(value).toAbsolutePath().normalize();
+                case "--anchor" -> anchorsAssociations = switch (value) {
+                    case "assoc" -> true;
+                    case "entity" -> false;
+                    default -> throw usage("unknown anchor setting " + value + " (assoc or entity)");
+                };
                 default -> throw usage("unknown option " + option);
             }
         }
@@ -104,12 +111,12 @@ public final class Main {
         if (output == null) {
             throw usage("--output is required");
         }
-        return new Options(sources, classpath, level, format, output, root);
+        return new Options(sources, classpath, level, format, output, root, anchorsAssociations);
     }
 
     private static IllegalArgumentException usage(String problem) {
         return new IllegalArgumentException(problem
                 + "\nusage: --source <dir> [--source <dir>...] [--classpath <path>] [--java <level>]"
-                + " [--format json|mse] [--root <dir>] --output <file>");
+                + " [--format json|mse] [--root <dir>] [--anchor assoc|entity] --output <file>");
     }
 }

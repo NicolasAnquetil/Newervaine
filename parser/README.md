@@ -21,9 +21,10 @@ cd parser
 
 Options: `--source <dir>` (repeatable), `--classpath <path>` (path-separated jars and directories),
 `--java <level>` (default 21), `--root <dir>` (project root, default the current directory: the file names of
-source anchors are relative to it; every source directory must be under it), `--format json|mse` (default json), `--output <file>`.
+source anchors are relative to it; every source directory must be under it), `--format json|mse` (default json), `--anchor assoc|entity` (default assoc: the associations get a source anchor
+as well as the named entities; entity: only the named entities, as VerveineJ's default), `--output <file>`.
 
-Usage errors (unknown option or Java level, missing source directory, unknown format) print a message on stderr
+Usage errors (unknown option or Java level, missing source directory, unknown format or anchor setting) print a message on stderr
 and exit with status 2. JDT errors in the analysed sources are reported on stderr and do not stop the run.
 
 ## Output notes

@@ -51,6 +51,13 @@ class MainTest {
         assertEquals(List.of(dir.resolve("src")), o.sourceDirs());
         assertEquals(dir.resolve("out"), o.output());
         assertEquals(dir, o.root());
+        assertTrue(o.anchorsAssociations());
+    }
+
+    @Test
+    void anchorSetting() throws IOException {
+        assertFalse(Main.parseArguments(args("--anchor", "entity")).anchorsAssociations());
+        assertTrue(Main.parseArguments(args("--anchor", "assoc")).anchorsAssociations());
     }
 
     @Test
@@ -84,6 +91,7 @@ class MainTest {
         assertUsageError("unknown option --bogus", args("--bogus", "x"));
         assertUsageError("missing value for --format", args("--format"));
         assertUsageError("unknown Java level 99", args("--java", "99"));
+        assertUsageError("unknown anchor setting none", args("--anchor", "none"));
         assertUsageError("source directory not found", "--source", dir.resolve("nope").toString(), "--output", "o");
         assertUsageError("at least one --source", "--output", "o");
         assertUsageError("--output is required", "--source", dir.toString(), "--root", dir.toString());

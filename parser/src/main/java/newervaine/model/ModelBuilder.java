@@ -35,12 +35,13 @@ public final class ModelBuilder {
     private final Associations associations;
     private final TypeLookup lookup;
 
-    public ModelBuilder(FamixModel model, TypeLookup lookup) {
+    /** @param anchorsAssociations whether the associations get a source anchor (the named entities always do) */
+    public ModelBuilder(FamixModel model, TypeLookup lookup, boolean anchorsAssociations) {
         this.model = model;
         this.lookup = lookup;
         this.types = new TypeResolver(model);
         this.members = new MemberResolver(model, types);
-        this.associations = new Associations(model, types, members);
+        this.associations = new Associations(model, types, members, anchorsAssociations);
     }
 
     /**
