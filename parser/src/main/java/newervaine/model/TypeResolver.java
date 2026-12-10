@@ -71,12 +71,13 @@ public final class TypeResolver {
     private final Map<String, UseKind> unresolvedKinds = new LinkedHashMap<>();
     private final Map<String, Type> unresolvedTypes = new HashMap<>();
     /**
-     * The qualified names a type written with no binding may stand for, in the order Java looks them up, by unit and
-     * written name (the same simple name can be another type in another package or with other imports).
+     * The qualified names a type written with no binding may stand for, in the order Java looks them up, by
+     * {@link Scope} of the unit and written name (the same simple name can be another type in another package or with
+     * other imports).
      */
-    private final Map<CompilationUnit, Map<String, List<String>>> bindinglessCandidates = new IdentityHashMap<>();
-    /** The entity a written name with no binding turned out to be, by unit and written name. */
-    private final Map<CompilationUnit, Map<String, Type>> bindinglessResolved = new IdentityHashMap<>();
+    private final Map<Scope, Map<String, List<String>>> bindinglessCandidates = new LinkedHashMap<>();
+    /** The entity a written name with no binding turned out to be, by scope and written name. */
+    private final Map<Scope, Map<String, Type>> bindinglessResolved = new HashMap<>();
     /** The names some use of which is plainly unresolved (not binding-less): their stub is made whatever else is found. */
     private final Set<String> plainlyUnresolved = new HashSet<>();
     private final Map<String, Integer> unresolvedArities = new HashMap<>();
@@ -153,22 +154,39 @@ public final class TypeResolver {
      */
     void unresolvedBindingless(String qualifiedName, UseKind use, int arity, CompilationUnit unit) {
         unresolvedUse(qualifiedName, use, arity);
-        Map<String, List<String>> inUnit = bindinglessCandidates.computeIfAbsent(unit, key -> new LinkedHashMap<>());
+        Scope scope = Scope.of(unit);
+        Map<String, List<String>> inScope = bindinglessCandidates.computeIfAbsent(scope, key -> new LinkedHashMap<>());
         if (qualifiedName.contains(".")) {
-            inUnit.putIfAbsent(qualifiedName, List.of(qualifiedName));
+            inScope.putIfAbsent(qualifiedName, List.of(qualifiedName));
             return;
         }
         List<String> candidates = new ArrayList<>();
-        String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
-        candidates.add(unitPackage + qualifiedName);
-        for (Object each : unit.imports()) {
-            ImportDeclaration imported = (ImportDeclaration) each;
-            if (imported.isOnDemand() && !imported.isStatic()) {
-                candidates.add(imported.getName().getFullyQualifiedName() + "." + qualifiedName);
-            }
+        candidates.add(scope.packagePrefix() + qualifiedName);
+        for (String imported : scope.onDemandImports()) {
+            candidates.add(imported + "." + qualifiedName);
         }
         candidates.add("java.lang." + qualifiedName);
-        inUnit.putIfAbsent(qualifiedName, candidates);
+        inScope.putIfAbsent(qualifiedName, candidates);
+    }
+
+    /**
+     * What a simple type name written in a unit may stand for: the unit's package (as a prefix, empty for the default
+     * package) and its on-demand imports of types and packages ({@code import p.*;}), in source order. A value: units
+     * with the same scope find the same type for a name, and it keeps no AST.
+     */
+    record Scope(String packagePrefix, List<String> onDemandImports) {
+
+        static Scope of(CompilationUnit unit) {
+            String unitPackage = unit.getPackage() == null ? "" : unit.getPackage().getName().getFullyQualifiedName() + ".";
+            List<String> onDemand = new ArrayList<>();
+            for (Object each : unit.imports()) {
+                ImportDeclaration imported = (ImportDeclaration) each;
+                if (imported.isOnDemand() && !imported.isStatic()) {
+                    onDemand.add(imported.getName().getFullyQualifiedName());
+                }
+            }
+            return new Scope(unitPackage, List.copyOf(onDemand));
+        }
     }
 
     /**
@@ -177,15 +195,15 @@ public final class TypeResolver {
      */
     public void createUnresolvedTypes(TypeLookup lookup) {
         Set<String> wanted = new LinkedHashSet<>();
-        bindinglessCandidates.values().forEach(inUnit -> inUnit.values().forEach(wanted::addAll));
+        bindinglessCandidates.values().forEach(inScope -> inScope.values().forEach(wanted::addAll));
         Map<String, ITypeBinding> found = wanted.isEmpty() ? Map.of() : lookup.find(wanted);
         Set<String> notFound = new HashSet<>(plainlyUnresolved); // the names that still need their stub
-        bindinglessCandidates.forEach((unit, inUnit) -> inUnit.forEach((name, candidates) -> {
+        bindinglessCandidates.forEach((scope, inScope) -> inScope.forEach((name, candidates) -> {
             ITypeBinding binding = candidates.stream().map(found::get).filter(each -> each != null).findFirst().orElse(null);
             if (binding == null) { // designed value: the name is no type for the compiler either
                 notFound.add(name);
             } else {
-                bindinglessResolved.computeIfAbsent(unit, key -> new HashMap<>()).put(name, entityOf(binding));
+                bindinglessResolved.computeIfAbsent(scope, key -> new HashMap<>()).put(name, entityOf(binding));
             }
         }));
         unresolvedKinds.keySet().removeIf(name -> !notFound.contains(name));
@@ -297,9 +315,9 @@ public final class TypeResolver {
         return unresolvedTypes.get(qualifiedName);
     }
 
-    /** As {@link #unresolvedType(String)}, for a type written in this unit with no binding: it may be a type that exists. */
-    Type bindinglessType(String name, CompilationUnit unit) {
-        Type resolved = bindinglessResolved.getOrDefault(unit, Map.of()).get(name);
+    /** As {@link #unresolvedType(String)}, for a type written with no binding in a unit of this scope: it may be a type that exists. */
+    Type bindinglessType(String name, Scope scope) {
+        Type resolved = bindinglessResolved.getOrDefault(scope, Map.of()).get(name);
         return resolved != null ? resolved : unresolvedTypes.get(name); // designed value: the stub if the name is no type
     }
 

@@ -46,7 +46,6 @@ import org.eclipse.jdt.core.dom.UnionType;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
-import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
 import org.moosetechnology.model.famix.famixjavaentities.Method;
 import org.moosetechnology.model.famix.famixjavaentities.Type;
 import org.moosetechnology.model.famix.famixjavaentities.Variable;
@@ -54,9 +53,10 @@ import org.moosetechnology.model.famix.famixtraits.TAccessible;
 import org.moosetechnology.model.famix.famixtraits.TInvocationsReceiver;
 import org.moosetechnology.model.famix.famixtraits.TTypedEntity;
 
+import newervaine.model.SourceAnchors.Position;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * Purpose: visits a compilation unit and creates the associations of its declarations and of the code they hold:
@@ -227,7 +227,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         TTypedEntity variable = variable(node.resolveBinding(), node);
         if (node.getInitializer() != null) {
             // an initialized local variable is written (G40), a field initializer is written by its <Initializer> (G16)
-            associations.access(currentBehaviour(), (TAccessible) variable, () -> anchors.ofNode(node.getName()), true);
+            associations.access(currentBehaviour(), (TAccessible) variable, anchors.positionOf(node.getName()), true);
         }
         switch (node.getParent()) {
             case FieldDeclaration field -> associations.typing(variable, field.getType(), anchors);
@@ -256,7 +256,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (node.getParent() instanceof EnhancedForStatement) {
             // the loop writes its variable, like an initialized local variable (G40); anchored on the name in the header
             associations.access(currentBehaviour(), (TAccessible) variable(node.resolveBinding(), node),
-                    () -> anchors.ofNode(node.getName()), true);
+                    anchors.positionOf(node.getName()), true);
         }
         return true;
     }
@@ -393,14 +393,14 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
 
     private void accessToKeyword(String keyword, int start) {
         associations.access(currentBehaviour(), implicitVariable(keyword),
-                () -> anchors.ofRange(start, start + keyword.length()), false);
+                anchors.positionOf(start, start + keyword.length()), false);
     }
 
     /** The Access to a variable used at {@code name}; none for what has no entity (the {@code length} of an array, a field of a record). */
     private void access(IVariableBinding binding, ASTNode name, boolean isWrite) {
         TAccessible variable = accessible(binding);
         if (variable != null) { // designed value: no entity for the length of an array or a member of a record
-            associations.access(currentBehaviour(), variable, () -> anchors.ofNode(name), isWrite);
+            associations.access(currentBehaviour(), variable, anchors.positionOf(name), isWrite);
         }
     }
 
@@ -413,7 +413,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         if (owner != null) { // designed value: null when the qualifier has no unresolved type
             members.unresolvedAttribute(owner, field.getIdentifier(), TypeResolver.namesUnresolvedType(qualifier));
             associations.unresolvedAccess(currentBehaviour(), owner, field.getIdentifier(),
-                    () -> anchors.ofNode(field), isWrite);
+                    anchors.positionOf(field), isWrite);
         }
     }
 
@@ -500,7 +500,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(ConstructorInvocation node) {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the constructor does not resolve
-            invoke(constructor, null, node, () -> anchors.ofCall(node), node.typeArguments());
+            invoke(constructor, null, node, anchors.callPositionOf(node), node.typeArguments());
         }
         return true;
     }
@@ -510,7 +510,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     public boolean visit(SuperConstructorInvocation node) {
         IMethodBinding constructor = node.resolveConstructorBinding();
         if (constructor != null) { // designed value: null when the constructor does not resolve
-            invoke(constructor, null, node, () -> anchors.ofCall(node), node.typeArguments());
+            invoke(constructor, null, node, anchors.callPositionOf(node), node.typeArguments());
         }
         return true;
     }
@@ -529,11 +529,11 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
         boolean anonymous = node.getAnonymousClassDeclaration() != null;
         if (constructor != null) {
             if (!anonymous) {
-                invoke(constructor, null, node, () -> anchors.ofNode(written), node.typeArguments());
+                invoke(constructor, null, node, anchors.positionOf(written), node.typeArguments());
             } else if (!written.resolveBinding().isInterface()) {
                 IMethodBinding invoked = superConstructor(constructor);
                 if (invoked != null) { // designed value: none when the superclass has no declared constructor
-                    invoke(invoked, null, node, () -> anchors.ofNode(written), List.of());
+                    invoke(invoked, null, node, anchors.positionOf(written), List.of());
                 }
             }
         } else {
@@ -542,8 +542,8 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
                 String name = ReferencedTypesVisitor.simpleName(owner);
                 String signature = ReferencedTypesVisitor.callSignature(name, node.arguments());
                 members.unresolvedMethod(owner, name, signature, false);
-                associations.unresolvedInvocation(currentBehaviour(), null, owner, signature,
-                        () -> anchors.ofNode(written));
+                associations.unresolvedInvocation(currentBehaviour(), null, false, owner, signature,
+                        anchors.positionOf(written));
             }
         }
         return true;
@@ -584,7 +584,7 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
     }
 
     private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node, List<?> typeArguments) {
-        invoke(method, receiver, node, () -> anchors.ofNode(node), typeArguments);
+        invoke(method, receiver, node, anchors.positionOf(node), typeArguments);
     }
 
     /**
@@ -594,10 +594,10 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
      * ({@code typeArguments}) or inferred.
      */
     private void invoke(IMethodBinding method, TInvocationsReceiver receiver, ASTNode node,
-            Supplier<IndexedFileAnchor> anchor, List<?> typeArguments) {
+            Position at, List<?> typeArguments) {
         if (hasEntity(method)) {
-            associations.invocation(currentBehaviour(), receiver, members.method(method), anchor,
-                    associations.methodArguments(method, typeArguments), anchors);
+            associations.invocation(currentBehaviour(), receiver, members.method(method), at,
+                    associations.methodArguments(method, typeArguments, anchors));
         }
     }
 
@@ -634,16 +634,10 @@ final class AssociationVisitor extends MemberDeclarationVisitor {
             String signature = ReferencedTypesVisitor.callSignature(name, node.arguments());
             boolean classSide = TypeResolver.namesUnresolvedType(receiver);
             members.unresolvedMethod(owner, name, signature, classSide);
-            Supplier<TInvocationsReceiver> typeOrVariable = classSide
-                    ? () -> (TInvocationsReceiver) types.unresolvedType(owner)
-                    : receiverSupplier(receiverOf(receiver));
-            associations.unresolvedInvocation(currentBehaviour(), typeOrVariable, owner, signature,
-                    () -> anchors.ofNode(node));
+            associations.unresolvedInvocation(currentBehaviour(), classSide ? null : receiverOf(receiver), classSide,
+                    owner, signature,
+                    anchors.positionOf(node));
         }
-    }
-
-    private static Supplier<TInvocationsReceiver> receiverSupplier(TInvocationsReceiver receiver) {
-        return receiver == null ? null : () -> receiver;
     }
 
 

@@ -57,7 +57,7 @@ public final class ModelBuilder {
         }
         types.knowObject(unit.getAST().resolveWellKnownType("java.lang.Object"));
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-        SourceAnchors anchors = new SourceAnchors(model, fileName, text);
+        SourceAnchors anchors = new SourceAnchors(model, fileName, text, unit);
         unit.accept(new TypeDeclarationVisitor(types, anchors));
         AssociationVisitor declarations = new AssociationVisitor(types, members, anchors, associations);
         unit.accept(declarations);

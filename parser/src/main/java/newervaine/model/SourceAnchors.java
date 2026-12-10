@@ -2,6 +2,7 @@ package newervaine.model;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
+import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.moosetechnology.model.famix.famixjavaentities.IndexedFileAnchor;
@@ -17,10 +18,14 @@ import java.util.Map;
  * Collaborators: {@link FamixModel} (the anchors are added to its repository), {@link ModelBuilder} creates
  * one per compilation unit, the AST visitors use it.
  * Invariants: {@code fileName} is the path relative to the project root, with {@code /}
- * separators; {@code encoding} is always {@code UTF-8}; the text is the file as JDT parsed it.
+ * separators; {@code encoding} is always {@code UTF-8}; the text is the file as JDT parsed it, into {@code unit}
+ * (its line numbers). One lives while its unit is visited: what waits for the end of the run keeps a
+ * {@link Position}, never this object.
  * Main API: {@link #lineCount(IndexedFileAnchor)} (the lines of the text of an anchor of this file),
  * {@link #ofDeclaration(BodyDeclaration)} (first modifier or annotation to the closing brace,
- * Javadoc excluded), {@link #ofDeclarator}, {@link #ofSpan}, {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)}.
+ * Javadoc excluded), {@link #ofDeclarator}, {@link #ofSpan}, {@link #ofNode(ASTNode)}, {@link #ofRange(int, int)};
+ * {@link #positionOf(ASTNode)}, {@link #positionOf(int, int)}, {@link #callPositionOf(ASTNode)} for an anchor made
+ * later, from a {@link Position} that does not keep this object.
  */
 final class SourceAnchors {
 
@@ -29,15 +34,18 @@ final class SourceAnchors {
     private final FamixModel model;
     private final String fileName;
     private final String text;
+    /** The unit parsed from the text: its line numbers. */
+    private final CompilationUnit unit;
     /** {@code bytesBefore[i]}: number of UTF-8 bytes of the {@code i} first chars of the text. */
     private final int[] bytesBefore;
     /** The chars {start, end} (end exclusive) of each anchor made here, to count its lines. */
     private final Map<IndexedFileAnchor, int[]> ranges = new IdentityHashMap<>();
 
-    SourceAnchors(FamixModel model, String fileName, String text) {
+    SourceAnchors(FamixModel model, String fileName, String text, CompilationUnit unit) {
         this.model = model;
         this.fileName = fileName;
         this.text = text;
+        this.unit = unit;
         this.bytesBefore = new int[text.length() + 1];
         for (int i = 0; i < text.length(); i++) {
             bytesBefore[i + 1] = bytesBefore[i] + utf8Length(text.charAt(i));
@@ -112,6 +120,40 @@ final class SourceAnchors {
     /** The anchor covering a whole node (for example the {@code new X() { ... }} of an anonymous class). */
     IndexedFileAnchor ofNode(ASTNode node) {
         return ofRange(node.getStartPosition(), end(node));
+    }
+
+    /**
+     * Where an element is in its file, in the terms of its anchor (byte positions), and its line (to report a
+     * problem). A value: it keeps neither the text nor the AST, so it can wait for the end of the run; the anchor is
+     * made, and added to the repository, by {@link #anchor(FamixModel)}. Its lines are not counted
+     * ({@link #lineCount} is for the anchors of declarations).
+     */
+    record Position(String fileName, int startPos, int endPos, int line) {
+
+        IndexedFileAnchor anchor(FamixModel model) {
+            IndexedFileAnchor anchor = new IndexedFileAnchor();
+            anchor.setFileName(fileName);
+            anchor.setEncoding(ENCODING);
+            anchor.setStartPos(startPos);
+            anchor.setEndPos(endPos);
+            model.repository().add(anchor);
+            return anchor;
+        }
+    }
+
+    /** The position of a whole node, as {@link #ofNode(ASTNode)}. */
+    Position positionOf(ASTNode node) {
+        return positionOf(node.getStartPosition(), end(node));
+    }
+
+    /** The position of a call statement, as {@link #ofCall(ASTNode)}. */
+    Position callPositionOf(ASTNode node) {
+        return positionOf(node.getStartPosition(), text.lastIndexOf(')', end(node) - 1) + 1);
+    }
+
+    /** The position of the chars {@code startChar} (inclusive) to {@code endChar} (exclusive), as {@link #ofRange}. */
+    Position positionOf(int startChar, int endChar) {
+        return new Position(fileName, bytesBefore[startChar] + 1, bytesBefore[endChar], unit.getLineNumber(startChar));
     }
 
     /** The anchor of the chars {@code startChar} (inclusive) to {@code endChar} (exclusive). */
